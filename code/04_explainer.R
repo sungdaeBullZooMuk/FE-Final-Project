@@ -3,7 +3,8 @@
 # Beginner-friendly explanation of the whole project (Korean), from
 # code/explainer_template.html with numbers filled from output/Team_result.RData.
 # Uses the same result objects as the paper draft (design v8: the rising US share and its
-# decomposition as the core; v6 conditions and shock type, v7 volatility as supporting analyses).
+# decomposition as the core; design v9: persistence and variance channel as supporting analyses;
+# v6 conditions and shock type, v7 volatility forecasts as the first question in the appendix).
 # Run from "Final Project":  Rscript code/04_explainer.R
 # Output: output/report/explainer.html and reports/연구_쉬운설명.pdf (headless Chrome).
 # Not part of the submission file.
@@ -87,12 +88,14 @@ p5 <- res$part5; ps5 <- p5$period_stats; t5x <- p5$tests; vf5 <- p5$var_fevd; rb
 psv <- function(tg, k, col) ps5[ps5$target == tg, col][k]
 dcv <- function(tg, col) p5$decomposition[p5$decomposition$target == tg, col]
 fpb <- function(p) ifelse(p < 0.001, formatC(p, format = "f", digits = 4), formatC(p, format = "f", digits = 3))
+gvr <- function(tg, k) { cv <- p5$cond_vr[p5$cond_vr$target == tg, ]; late <- cv$date >= as.Date("2020-01-01")
+  mean(cv$vr[if (k == 1) !late else late]) }
 per_rows <- paste(sapply(c("k3", "k10"), function(tg) paste(sapply(1:2, function(k) {
   v <- vf5[vf5$response == sub("k", "kr", tg), ]
   paste0("<tr><td>", if (k == 1) ifelse(tg == "k3", "3년물", "10년물") else "", "</td><td>", c("2010–2019", "2020–2026")[k],
          "</td><td class='n'>", f(psv(tg, k, "beta"), 3), "</td><td class='n'>", f(sqrt(psv(tg, k, "var_s")), 1),
          "</td><td class='n'>", f(sqrt(psv(tg, k, "var_e")), 1), "</td><td class='n'><b>", pct(psv(tg, k, "vr"), 1),
-         "</b></td><td class='n'>", pct(c(v$share_early, v$share_late)[k], 1), "</td></tr>") }), collapse = "\n")), collapse = "\n")
+         "</b></td><td class='n'>", pct(c(v$share_early, v$share_late)[k], 1), "</td><td class='n'>", pct(gvr(tg, k), 1), "</td></tr>") }), collapse = "\n")), collapse = "\n")
 L_KO <- c(L1 = "L1 미국 몫 증가", L2 = "L2 충격 확대 C_s", L3 = "L3 전이 강화 C_β", L4 = "L4 국내 변동 C_e", L5 = "L5 충격 확대 − 전이 강화")
 l_rows <- paste(sapply(names(L_KO), function(k) {
   cell <- function(tg) { r <- t5x[startsWith(t5x$test, k) & t5x$target == tg, ]
@@ -101,6 +104,32 @@ l_rows <- paste(sapply(names(L_KO), function(k) {
     hp <- if (is.na(r$p_holm)) paste0("(", fpb(r$p), ")") else bold(fpb(r$p_holm), r$p_holm)
     paste0("<td class='n'>", val, "</td><td class='n'>", ci, "</td><td class='n'>", hp, "</td>") }
   paste0("<tr><td>", L_KO[k], "</td>", cell("k3"), cell("k10"), "</tr>") }), collapse = "\n")
+
+# design v9: persistence (VAR cumulative responses by period) and variance channel (GARCH-X by period)
+p6 <- res$part6; mt6 <- p6$tests; cr6 <- p6$cirf; dr6 <- p6$direct; gc6 <- p6$variance_channel
+PER <- c("2010-2019", "2020-2026")
+cv6 <- function(tg, k, h) cr6$cirf[cr6$target == tg & cr6$period == PER[k] & cr6$h == h]
+mrow <- function(lab, val, test = NULL, lp = FALSE) {
+  cell <- function(tg) {
+    e <- val(tg, 1); l <- val(tg, 2)
+    d <- if (!is.null(test)) { r <- mt6[startsWith(mt6$test, test) & mt6$target == tg, ]
+      paste0(f(r$estimate, 2), " [", f(r$lo, 2), ", ", f(r$hi, 2), "], ", bold(fpb(r$p_holm), r$p_holm))
+    } else if (lp) { r <- dr6[dr6$target == tg & dr6$h == 10, ]; paste0(f(r$diff, 2), " (z ", f(r$z, 1), ", p ", fpb(r$p_one), ")")
+    } else f(l - e, 2)
+    paste0("<td class='n'>", f(e, 2), "</td><td class='n'>", f(l, 2), "</td><td class='n'>", d, "</td>") }
+  paste0("<tr><td>", lab, "</td>", cell("k3"), cell("k10"), "</tr>") }
+m_rows <- paste(c(
+  mrow("다음 날 반응 CIRF(1)", function(tg, k) cv6(tg, k, 1)),
+  mrow("<b>M1</b> 10일 누적 CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
+  mrow("<b>M2</b> 첫날 뒤 추가 D", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
+  mrow("확인: 직접 다단계 회귀 10일 누적", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, c("b_early", "b_late")[k]], lp = TRUE)), collapse = "\n")
+g_rows <- paste(sapply(seq_len(nrow(gc6)), function(i) { r <- gc6[i, ]
+  paste0("<tr><td>", if (r$period == PER[1]) ifelse(r$target == "k3", "3년물", "10년물") else "", "</td><td>", sub("-", "–", r$period),
+         "</td><td class='n'>", f(r$c, 2), "</td><td class='n'>", bold(fpb(r$lr_p), r$lr_p), "</td><td class='n'>", pct(r$VS, 1),
+         "</td><td class='n'>", f(r$E_h, 1), "</td><td class='n'>", f(r$var_e_ols, 1), "</td></tr>") }), collapse = "\n")
+gy <- function(tg, col) { y <- p5$cond_vr_year[p5$cond_vr_year$target == tg, ]; mean(y[[col]][y$year >= 2020]) - mean(y[[col]][y$year < 2020]) }
+mtv <- function(tg, code) mt6$estimate[startsWith(mt6$test, code) & mt6$target == tg]
+vs6 <- function(tg, k) gc6$VS[gc6$target == tg & gc6$period == PER[k]]
 
 jwr <- function(tg) { p <- unlist(jw[jw$target == tg, c("p_A", "p_B")]); r <- unique(fp(range(p))); paste(r, collapse = "–") }
 
@@ -166,7 +195,14 @@ v <- list(
   var_rm3 = pct(vr$rate[vr$target == "k3" & vr$level == 0.01 & vr$model == "RiskMetrics"], 1),
   var_rm10 = pct(vr$rate[vr$target == "k10" & vr$level == 0.01 & vr$model == "RiskMetrics"], 1),
   var_g3 = pct(vr$rate[vr$target == "k3" & vr$level == 0.01 & vr$model == "G0"], 1),
-  var_g10 = pct(vr$rate[vr$target == "k10" & vr$level == 0.01 & vr$model == "G0"], 1)
+  var_g10 = pct(vr$rate[vr$target == "k10" & vr$level == 0.01 & vr$model == "G0"], 1),
+  ci10_e3 = f(cv6("k3", 1, 10)), ci10_l3 = f(cv6("k3", 2, 10)), ci10_e10 = f(cv6("k10", 1, 10)), ci10_l10 = f(cv6("k10", 2, 10)),
+  m_rows = m_rows, g_rows = g_rows, m1_d3 = f(mtv("k3", "M1")), m1_d10 = f(mtv("k10", "M1")),
+  lp_e3 = f(dr6$b_early[dr6$target == "k3" & dr6$h == 10]), lp_l3 = f(dr6$b_late[dr6$target == "k3" & dr6$h == 10]),
+  lp_e10 = f(dr6$b_early[dr6$target == "k10" & dr6$h == 10]), lp_l10 = f(dr6$b_late[dr6$target == "k10" & dr6$h == 10]),
+  vs_e10 = pct(vs6("k10", 1), 1), vs_l10 = pct(vs6("k10", 2), 1),
+  gy_cs3 = f(gy("k3", "c_s")), gy_cb3 = f(gy("k3", "c_beta")), gy_cs10 = f(gy("k10", "c_s")), gy_cb10 = f(gy("k10", "c_beta")),
+  cbp_e10 = f(10 * cv6("k10", 1, 10), 1), cbp_l10 = f(10 * cv6("k10", 2, 10), 1)
 )
 stopifnot(all(lengths(v) == 1), !any(is.na(unlist(v))))
 

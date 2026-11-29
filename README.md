@@ -12,7 +12,7 @@
 ```
 Final Project/
 ├── reports/       읽을 결과물
-│   ├── 연구_쉬운설명.pdf     처음 보는 사람용 설명서 13쪽 (원본 code/explainer_template.html)
+│   ├── 연구_쉬운설명.pdf     처음 보는 사람용 설명서 15쪽 (원본 code/explainer_template.html)
 │   ├── 연구_프로세스_도식.pdf 연구 전체 흐름 도식 6쪽 (원본 code/process_map.html)
 │   ├── 본문_초안.pdf         논문 전체 초안 13쪽 (제목·초록, 1–7절, 참고문헌, 부록 A–C)
 │   ├── 본문_표_초안.pdf      논문 본문 그림·표 초안
