@@ -37,4 +37,4 @@
 
 ### C. 재현 방법
 
-제출물은 R 파일(`Team#_rcode.R`), 자료(`Data_team#.csv`), 결과 파일(`Team#_result.RData`) 세 개다. 두 파일을 같은 폴더에 두고 `Rscript Team#_rcode.R`을 실행하면 약 27분 뒤(대부분 변동성 예측의 롤링 GARCH와 블록 부트스트랩) `output/`에 결과 파일과 모든 표·그림이 생긴다. 필요한 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars다. 앞부분의 자료 수집 코드는 ECOS API 키와 KRX·금융감독원 수동 자료가 필요해 `if (FALSE)` 블록 안에 두었다. 표 3과 그림 3은 `res$part5`, 표 4–5와 그림 4, 부록 표 A3의 GARCH-X·VAR 진단은 `res$part6`, 공적분 검정은 `res$part4`, 나머지 표는 `res$paper`와 `res$diagnostics`에 있다. 난수는 `set.seed(2026)`으로 고정했다. 설계 문서(v6–v9)는 각 분석을 돌리기 전에 커밋했다.
+제출물은 R 파일(`Team#_rcode.R`), 자료(`Data_team#.csv`), 결과 파일(`Team#_result.RData`) 세 개다. 두 파일을 같은 폴더에 두고 `Rscript Team#_rcode.R`을 실행하면 약 10–30분 뒤(컴퓨터에 따라 다르며, 대부분 변동성 예측의 롤링 GARCH와 블록 부트스트랩) `output/`에 결과 파일과 모든 표·그림이 생긴다. 필요한 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars다. 앞부분의 자료 수집 코드는 ECOS API 키와 KRX·금융감독원 수동 자료가 필요해 `if (FALSE)` 블록 안에 두었다. 표 3과 그림 3은 `res$part5`, 표 4–5와 그림 4, 부록 표 A3의 GARCH-X·VAR 진단은 `res$part6`, 공적분 검정은 `res$part4`, 나머지 표는 `res$paper`와 `res$diagnostics`에 있다. 난수는 `set.seed(2026)`으로 고정했다. 설계 문서(v6–v9)는 각 분석을 돌리기 전에 커밋했다.
