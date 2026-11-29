@@ -1155,6 +1155,18 @@ if (STAGE >= 3) {
   mt$verdict <- ifelse(mt$p_holm < 0.05, "confirmed", ifelse(mt$p < 0.05, "significant before correction", "not confirmed"))
   P6$tests <- mt; P6$cirf <- do.call(rbind, m_curves); P6$robustness <- do.call(rbind, m_rob)
 
+  # VAR stability (appendix diagnostics): largest modulus of the companion-matrix eigenvalues, < 1 = stable
+  var_maxroot <- function(Z, p) {
+    Z <- as.matrix(Z); n <- nrow(Z); K <- ncol(Z)
+    X <- cbind(1, do.call(cbind, lapply(1:p, function(l) Z[(p - l + 1):(n - l), , drop = FALSE])))
+    Bc <- qr.solve(X, Z[(p + 1):n, , drop = FALSE])
+    Cm <- rbind(do.call(cbind, lapply(1:p, function(l) t(Bc[1 + (l - 1) * K + 1:K, , drop = FALSE]))),
+                if (p > 1) cbind(diag(K * (p - 1)), matrix(0, K * (p - 1), K)))
+    max(Mod(eigen(Cm, only.values = TRUE)$values))
+  }
+  P6$var_roots <- do.call(rbind, lapply(unique(c(pv6, 2)), function(p) data.frame(lag = p,
+    full = var_maxroot(Y6, p), early = var_maxroot(Y6[isE, ], p), late = var_maxroot(Y6[!isE, ], p))))
+
   # ---- check: direct multi-horizon regressions by period (horizons stay inside the period) ----
   lp6 <- list()
   for (tg in names(TARGETS)) {
@@ -1214,7 +1226,7 @@ if (STAGE >= 3) {
   res$part6 <- P6
   save_tab(P6$tests, "table11_part6_confirmatory"); save_tab(P6$cirf, "table11b_part6_cirf")
   save_tab(P6$robustness, "table11c_part6_robustness"); save_tab(P6$direct, "table11d_part6_direct")
-  save_tab(P6$variance_channel, "table11e_part6_variance_channel")
+  save_tab(P6$variance_channel, "table11e_part6_variance_channel"); save_tab(P6$var_roots, "table11f_part6_var_roots")
 }
 
 # ---- Part 3 Holm family (design v6, 3-3): N2, N3, N5, N7 x 2 maturities ----------

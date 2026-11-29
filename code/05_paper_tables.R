@@ -36,6 +36,7 @@ src <- function(...) paste0("<br><span class='src'>출처: ", paste(..., sep = "
 
 # ---- 표 1 --------------------------------------------------------------------------
 t1 <- pt$table1
+t1 <- t1[t1$variable %in% c("dy_kr3y", "dy_kr10y", "s_us2y", "s_us10y"), ]   # main-text variables only (11-29 trim)
 lab1 <- c(dy_kr3y = "국고채 3년 일별 변화 Δy (bp)", dy_kr10y = "국고채 10년 일별 변화 Δy (bp)",
           s_us2y = "미 2년 충격 s (bp)", s_us10y = "미 10년 충격 s (bp)",
           abs_kr1y_gap = "|국고채 1년 − 기준금리| (%p)", fut3_cum = "외국인 3년 선물 누적 순매수 (250일 z)", vix = "log VIX",
@@ -48,8 +49,8 @@ body1 <- sapply(seq_len(nrow(t1)), function(i) with(t1[i, ], tr(c(lab1[variable]
     c(format(n, big.mark = ","), f(mean, 3), f(sd, 3), f(min, 2), f(median, 2), f(max, 2), f(kurt, 1))))))
 T1 <- tbl(tr(c("변수", "N", "평균", "표준편차", "최소", "중앙값", "최대", "첨도"), "th"), body1,
   "표 1. 기술통계 (2010-01-04 ~ 2026-10-30, 한국 거래일 쌍)",
-  paste0("Δy는 한국 t일 종가 → t+1일 종가 변화, s는 그사이 끝난 미국 거래일 변화의 합이다. 조건은 한국 t일 마감 때 알려진 값이다. ",
-         "비율은 s ≠ 0인 날 기준이다. 첨도는 정규분포에서 3이다.", src("paper_table1.csv", "table1_descriptive.csv(첨도)")))
+  paste0("Δy는 한국 t일 종가 → t+1일 종가 변화, s는 그사이 끝난 미국 거래일 변화의 합이다. 첨도는 정규분포에서 3이다. ",
+         "부록 B의 조건 변수 통계는 결과 파일에 있다.", src("paper_table1.csv", "table1_descriptive.csv(첨도)")))
 
 # ---- 표 2 --------------------------------------------------------------------------
 t2 <- pt$table2
@@ -250,13 +251,15 @@ F2 <- paste0("<figure class='fig'><figcaption>그림 2. 250일 롤링 전이 계
 # ---- 부록 표 A1-A5 ------------------------------------------------------------------
 # A1 unit roots
 ur <- res$unit_root
+ur <- ur[ur$series %in% c("kr3y (level)", "kr10y (level)", "us2y (level)", "us10y (level)", "dy_kr3y", "dy_kr10y",
+                        "s_us2y", "s_us10y", "abs_kr1y_gap", "fut3_cum", "vix"), ]   # main text + appendix B conditions (11-29 trim)
 used_ko <- function(x) ifelse(x == "level", "수준", ifelse(x == "250-day rolling z", "250일 z", "–"))
 TA1 <- tbl(tr(c("계열", "N", "ADF τ", "5% 임계값", "KPSS", "KPSS p", "I(1) 판정", "분석에 쓴 형태"), "th"),
   sapply(seq_len(nrow(ur)), function(i) with(ur[i, ], tr(c(series, format(n, big.mark = ","), f(adf_tau, 2), f(adf_cv5, 2), f(kpss, 3),
     fp(kpss_p), ifelse(I1, "예", "아니오"), used_ko(used_as))))),
   "표 A1. 단위근 검정",
   paste0("ADF는 상수항과 AIC 시차, KPSS는 수준 정상성 귀무가설. I(1) 판정 = ADF가 단위근을 기각하지 못하고 KPSS가 정상성을 기각한 경우(사전 규칙). ",
-         "I(1) 조건은 250일 이동 z점수로 바꿔 LASSO 후보(st_spread는 견고성 R8)에만 쓴다. 본문의 세 대표 조건은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
+         "금리 수준은 I(1)이라 분석에는 차분을 쓴다. 부록 B의 세 조건(|kr1y_gap|, fut3_cum, log VIX)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
 # A2 diagnostics
 dg <- res$diagnostics
 TA2 <- tbl(c(th_span(c("", "Ljung–Box Q(10)", "ARCH LM(5)", "VIF (설정 A 식)"), c(1, 2, 2, 3)),
@@ -568,6 +571,29 @@ TG <- tbl(tr(c("", "기간", "ω", "α + b", "c (robust se)", "c = 0 LR p", "분
          src("res$part6$variance_channel")))
 TG <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TG, fixed = TRUE)
 
+# ---- appendix A3 (11-29): model diagnostics for the main text ------------------------------------
+dgm <- res$diagnostics; gcx <- res$part6$variance_channel; vrt <- res$part6$var_roots; cox <- res$part4$coint
+gcell <- function(tg, col) paste(f(gcx[[col]][gcx$target == tg & gcx$period == "2010-2019"], 3),
+                                 f(gcx[[col]][gcx$target == tg & gcx$period == "2020-2026"], 3), sep = " / ")
+gpz <- function(tg) paste(sapply(c("2010-2019", "2020-2026"), function(k) {
+  r <- gcx[gcx$target == tg & gcx$period == k, ]; paste0(fp(r$lb_z), ", ", fp(r$lb_z2)) }), collapse = " / ")
+cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "기각", "유지"), ")")
+vr1 <- vrt[vrt$lag == 1, ]; vr2 <- vrt[vrt$lag == 2, ]
+TDX <- tbl(tr(c("점검", "3년물", "10년물"), "th"),
+  c(tr(c("식 (1) 잔차 Ljung–Box Q(10) p", fp(dgm$lb_p[dgm$target == "k3"]), fp(dgm$lb_p[dgm$target == "k10"]))),
+    tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$arch_p[dgm$target == "k3"]), ")"),
+         paste0(f(dgm$arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$arch_p[dgm$target == "k10"]), ")"))),
+    tr(c("GARCH-X 표준화 잔차 Ljung–Box(10) p: z, z² (전기 / 후기)", gpz("k3"), gpz("k10")), cls = "sec"),
+    tr(c("GARCH-X 지속성 α + b (전기 / 후기)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
+    tr(c("공적분 Phillips–Ouliaris Pz (5% 임계값, 판정)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
+    tr(c("공적분 Johansen trace r = 0 (5% 임계값, 판정)", cocell(2, "jo_r0", "jo_r0_cv5", "jo_reject_r0"), cocell(1, "jo_r0", "jo_r0_cv5", "jo_reject_r0"))),
+    paste0("<tr class='sec'><td colspan='3'>VAR 안정성(4변수, 두 만기 공통): 동반행렬 고유값의 최대 절댓값 · 시차 1: 전기 ", f(vr1$early, 3), ", 후기 ", f(vr1$late, 3),
+           " · 시차 2: 전기 ", f(vr2$early, 3), ", 후기 ", f(vr2$late, 3), "</td></tr>")),
+  "표 A3. 모형 진단",
+  paste0("식 (1)은 전체 표본, GARCH-X는 식 (5)의 기간별 추정(전기 2010–2019, 후기 2020–2026)이다. Ljung–Box와 ARCH LM의 귀무가설은 자기상관 없음, ARCH 효과 없음이다. ",
+         "공적분의 귀무가설은 공적분 없음이고, 짝은 국고 3년–미 2년, 국고 10년–미 10년 금리 수준이다. VAR는 고유값 절댓값이 모두 1보다 작으면 안정이다.",
+         src("diagnostics.csv", "table11e_part6_variance_channel.csv", "table11f_part6_var_roots.csv", "table9j_part4_cointegration.csv")))
+
 css <- "
 @page { size: A4; margin: 22mm 20mm; }
 body { font-family: 'AppleMyungjo', 'Nanum Myeongjo', serif; font-size: 11pt; line-height: 1.3; color: #0b0b0b; background: #fff; }
@@ -593,7 +619,7 @@ html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><titl
   "<h1>본문 표·그림 초안</h1>",
   "<p class='sub'>보고서 구성안 기준 · 수치는 output/Team_result.RData의 res$paper에서 자동 생성 · ", format(Sys.Date()),
   "</p>",
-  F1, T1, T2, F2, TD, FD, TM, FM, TG, T3, T4, T5, T7, T6, TA1, TA2, TA3, TA4, TA5, TA6, TA7, "</body></html>")
+  F1, T1, T2, F2, TD, FD, TM, FM, TG, T3, T4, T5, T7, T6, TA1, TA2, TA3, TA4, TA5, TA6, TA7, TDX, "</body></html>")
 writeLines(html, OUT_HTML, useBytes = TRUE)
 message("wrote ", OUT_HTML)
 

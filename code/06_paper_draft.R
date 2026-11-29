@@ -13,15 +13,15 @@ OUT_HTML <- "output/report/paper_draft.html"
 OUT_PDF  <- "reports/본문_초안.pdf"
 
 # design v9 layout: main text = baseline, US share and decomposition (v8), persistence and variance channel (v9);
-# appendix B = the first question (v6-v7). Tables built under older numbers get their caption number replaced.
+# appendix A3 = model diagnostics; appendix B = the first question (v6-v7), one table (11-29 trim). Tables built under older numbers get their caption number replaced.
 relabel <- function(b, k, from = NULL, to = NULL) {
   b <- sub("<figcaption>(표|그림) [^.]+\\.", paste0("<figcaption>", k, "."), b)
   if (!is.null(from)) for (i in seq_along(from)) b <- gsub(from[i], to[i], b, fixed = TRUE)
   b }
 blocks <- c("표 1" = E$T1, "표 2" = E$T2, "표 3" = E$TD, "표 4" = E$TM, "표 5" = E$TG,
             "그림 1" = E$F1, "그림 2" = E$F2, "그림 3" = E$FD, "그림 4" = E$FM,
-            "표 A1" = E$TA1, "표 A2" = relabel(E$TA6, "표 A2"), "표 A3" = relabel(E$TA7, "표 A3", "표 A3은", "표 A2는"),
-            "표 B1" = relabel(E$T3, "표 B1", "식 (4)", "식 (B1)"), "표 B2" = relabel(E$T4, "표 B2"), "표 B3" = relabel(E$T7, "표 B3"))
+            "표 A1" = E$TA1, "표 A2" = relabel(E$TA6, "표 A2"), "표 A3" = E$TDX,
+            "표 B1" = relabel(E$T3, "표 B1", "식 (4)", "식 (B1)"))
 blocks <- gsub("<br><span class='src'>.*?</span>", "", blocks, perl = TRUE)   # source-file lines are for the table preview only
 files <- sort(list.files("paper", pattern = "\\.md$", full.names = TRUE))
 stopifnot(length(files) > 0)

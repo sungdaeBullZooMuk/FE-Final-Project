@@ -2,6 +2,7 @@
 참고문헌 (초안). 본문에서 인용한 것만 싣는다. 제출 전에 서지 정보를 원문과 한 번 더 대조한다.
 한국은행(2024)와 강현주·이효섭(2023)은 11-24에 발행처 게시본으로 제목·번호를 확인했다.
 11-26 추가(v8): Baele 2005, Bekaert and Harvey 1997, Christiansen 2007, Künsch 1989, Ng 2000, Swanson and Williams 2014. 원문 대조 필요.
+11-29 분량 조절: Miranda-Agrippino and Rey 2020 삭제(본문 인용 뺌).
 11-29(v9): Engle, Ito and Lin 1990, Hamao, Masulis and Ng 1990, Jordà 2005 추가(서지 정보는 EconPapers·학회 게시본으로 확인). 본문에서 빠진 Adrian, Crump and Moench 2013, Kim and Wright 2005, J.P. Morgan/Reuters 1996 삭제.
 -->
 
@@ -33,7 +34,6 @@
 - Kearns, J., Schrimpf, A., and Xia, F. D. (2023). Explaining monetary spillovers: The matrix reloaded. *Journal of Money, Credit and Banking*, 55(6), 1535–1568.
 - Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations. *Annals of Statistics*, 17(3), 1217–1241.
 - Kupiec, P. H. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2), 73–84.
-- Miranda-Agrippino, S., and Rey, H. (2020). U.S. monetary policy and the global financial cycle. *Review of Economic Studies*, 87(6), 2754–2776.
 - Miyajima, K., Mohanty, M. S., and Chan, T. (2012). Emerging market local currency bonds: Diversification and stability. BIS Working Paper No. 391.
 - Newey, W. K., and West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. *Econometrica*, 55(3), 703–708.
 - Newey, W. K., and West, K. D. (1994). Automatic lag selection in covariance matrix estimation. *Review of Economic Studies*, 61(4), 631–653.
