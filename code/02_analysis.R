@@ -39,6 +39,11 @@
 #     variance (4-10); moving block bootstrap (20 days, 1,999 draws), L2-L5 x 2 maturities, Holm
 #     over 8. VAR FEVD by period, GARCH conditional variance ratio and a sup-Wald break in s^2
 #     are descriptive. P5_B sets the number of bootstrap draws (default 1999).
+#   - Design v9 (docs/미국몫_지속성_분산경로설계.md, committed before running): part 6 = does the
+#     stronger pass-through persist, and do US shocks also enter through the variance (4-11).
+#     VAR cumulative responses to a 1 bp US move by period, M1-M2 x 2 maturities, Holm over 4,
+#     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
+#     GARCH-X by period and the variance-channel share VS (descriptive).
 # =============================================================================
 
 suppressPackageStartupMessages({
@@ -1084,6 +1089,132 @@ if (STAGE >= 3) {
   save_tab(P5$tests, "table10_part5_confirmatory"); save_tab(P5$period_stats, "table10b_part5_period_stats")
   save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
+}
+
+# ---- 4-11. Part 6 (design v9, docs/미국몫_지속성_분산경로설계.md): persistence and variance channel ----
+# M: 4-variable VAR (part 5 specification) by period, paired US yield first in the Cholesky order,
+# cumulative response of the KTB yield to a 1 bp US move over 1..10 days; M1 dCIRF(10) > 0,
+# M2 dD != 0 with D = CIRF(10) - CIRF(1); moving block bootstrap as in part 5, Holm over 4.
+# Check: direct multi-horizon regressions by period (HAC). G: GARCH-X by period and the share of
+# the Korean residual variance created by US shocks, VS = c m / (omega + c m) (descriptive).
+if (STAGE >= 3) {
+  message("4-11 part 6: persistence by period (VAR CIRF, direct regressions), variance channel (GARCH-X by period)")
+  P6 <- list()
+  Y6  <- data.frame(us2 = A$s_us2y, us10 = A$s_us10y, kr3 = A$dy_kr3y, kr10 = A$dy_kr10y)
+  ORD <- list(k3 = c("us2", "us10", "kr3", "kr10"), k10 = c("us10", "us2", "kr3", "kr10"))
+  RSP <- c(k3 = "kr3", k10 = "kr10")
+  pv6 <- res$part4$var_model$lag_bic
+  # cumulative response over h = 1..H days to a shock that moves the first variable by 1 bp on impact
+  var_cirf <- function(Z, resp, p = pv6, H = 10) {
+    Z <- as.matrix(Z); n <- nrow(Z); K <- ncol(Z)
+    X <- cbind(1, do.call(cbind, lapply(1:p, function(l) Z[(p - l + 1):(n - l), , drop = FALSE])))
+    Yt <- Z[(p + 1):n, , drop = FALSE]
+    Bc <- qr.solve(X, Yt); U <- Yt - X %*% Bc
+    P <- t(chol(crossprod(U) / (nrow(U) - ncol(X))))
+    Al <- lapply(1:p, function(l) t(Bc[1 + (l - 1) * K + 1:K, , drop = FALSE]))
+    Phi <- list(diag(K))
+    for (h in seq_len(H - 1)) { M <- matrix(0, K, K)
+      for (l in 1:min(h, p)) M <- M + Al[[l]] %*% Phi[[h - l + 1]]
+      Phi[[h + 1]] <- M }
+    j <- match(resp, colnames(Z))
+    cumsum(sapply(Phi, function(F) (F %*% P[, 1])[j])) / P[1, 1]
+  }
+  isE <- A$date < SPLIT
+  m_stats <- function(cE, cL) c(dC10 = cL[10] - cE[10], dD = (cL[10] - cL[1]) - (cE[10] - cE[1]))
+  boot_cirf <- function(ZE, ZL, resp, L, B, p = pv6) {
+    lapply(seq_len(B), function(b) list(E = var_cirf(ZE[mbb(nrow(ZE), L), ], resp, p),
+                                        L = var_cirf(ZL[mbb(nrow(ZL), L), ], resp, p)))
+  }
+  m_tests <- list(); m_curves <- list(); m_rob <- list()
+  for (tg in names(TARGETS)) {
+    ZE <- Y6[isE, ORD[[tg]]]; ZL <- Y6[!isE, ORD[[tg]]]
+    cE <- var_cirf(ZE, RSP[[tg]]); cL <- var_cirf(ZL, RSP[[tg]]); th <- m_stats(cE, cL)
+    set.seed(2026); bt <- boot_cirf(ZE, ZL, RSP[[tg]], 20, B5)
+    bs <- t(sapply(bt, function(x) m_stats(x$E, x$L)))
+    ci <- function(v) quantile(v, c(0.025, 0.975), names = FALSE)
+    m_tests[[tg]] <- data.frame(
+      test = c("M1 dCIRF(10) > 0 (stronger pass-through persists)", "M2 dD != 0 (change after day 1)"),
+      target = tg, early = c(cE[10], cE[10] - cE[1]), late = c(cL[10], cL[10] - cL[1]), estimate = th,
+      lo = c(ci(bs[, "dC10"])[1], ci(bs[, "dD"])[1]), hi = c(ci(bs[, "dC10"])[2], ci(bs[, "dD"])[2]),
+      p = c(p_one(th[["dC10"]], bs[, "dC10"]), p_two(th[["dD"]], bs[, "dD"])), row.names = NULL)
+    bE <- sapply(bt, `[[`, "E"); bL <- sapply(bt, `[[`, "L")     # 10 x B
+    q <- function(M, pr) apply(M, 1, quantile, pr, names = FALSE)
+    m_curves[[tg]] <- data.frame(target = tg, period = rep(c("2010-2019", "2020-2026"), each = 10), h = rep(1:10, 2),
+                                 cirf = c(cE, cL), lo90 = c(q(bE, 0.05), q(bL, 0.05)), hi90 = c(q(bE, 0.95), q(bL, 0.95)),
+                                 row.names = NULL)
+    # robustness (reported only): block length 10 and 60, VAR lag 2
+    for (cfg in list(list(L = 10, p = pv6, nm = "block 10"), list(L = 60, p = pv6, nm = "block 60"),
+                     list(L = 20, p = 2, nm = "VAR lag 2"))) {
+      cE2 <- var_cirf(ZE, RSP[[tg]], cfg$p); cL2 <- var_cirf(ZL, RSP[[tg]], cfg$p); th2 <- m_stats(cE2, cL2)
+      set.seed(2026); b2 <- t(sapply(boot_cirf(ZE, ZL, RSP[[tg]], cfg$L, B5, cfg$p), function(x) m_stats(x$E, x$L)))
+      m_rob[[paste(tg, cfg$nm)]] <- data.frame(target = tg, check = cfg$nm, cirf10_early = cE2[10], cirf10_late = cL2[10],
+        dC10 = th2[["dC10"]], p_M1 = p_one(th2[["dC10"]], b2[, "dC10"]), dD = th2[["dD"]], p_M2 = p_two(th2[["dD"]], b2[, "dD"]),
+        row.names = NULL) }
+  }
+  mt <- do.call(rbind, m_tests); mt$p_holm <- p.adjust(mt$p, "holm")
+  mt$verdict <- ifelse(mt$p_holm < 0.05, "confirmed", ifelse(mt$p < 0.05, "significant before correction", "not confirmed"))
+  P6$tests <- mt; P6$cirf <- do.call(rbind, m_curves); P6$robustness <- do.call(rbind, m_rob)
+
+  # ---- check: direct multi-horizon regressions by period (horizons stay inside the period) ----
+  lp6 <- list()
+  for (tg in names(TARGETS)) {
+    D <- prep(tg, conds = character(0))
+    for (h in 1:10) {
+      est <- lapply(list(E = D[D$date < SPLIT, ], L = D[D$date >= SPLIT, ]), function(Dk) { n <- nrow(Dk)
+        Dk$yh <- sapply(seq_len(n), function(r) if (r + h - 1 <= n) sum(Dk$dy[r:(r + h - 1)]) else NA)
+        m <- lm(reformulate(c("s", "dy0", DUMMIES), "yh"), Dk)
+        cf <- coefs(m, NeweyWest(m, lag = max(L_NW, h), prewhite = FALSE)); cf[cf$term == "s", c("est", "se")] })
+      z <- (est$L$est - est$E$est) / sqrt(est$L$se^2 + est$E$se^2)
+      lp6[[length(lp6) + 1]] <- data.frame(target = tg, h = h, b_early = est$E$est, se_early = est$E$se,
+        b_late = est$L$est, se_late = est$L$se, diff = est$L$est - est$E$est, z = z, p_one = pnorm(-z), row.names = NULL)
+    }
+  }
+  P6$direct <- do.call(rbind, lp6)
+
+  # ---- G: GARCH-X by period, variance-channel share VS (descriptive) ----
+  gx_fit <- function(y, mx, vx) {
+    sp <- ugarchspec(variance.model = list(model = "sGARCH", garchOrder = c(1, 1), external.regressors = vx),
+                     mean.model = list(armaOrder = c(0, 0), include.mean = TRUE, external.regressors = mx),
+                     distribution.model = "std")
+    if (!is.null(vx)) { setbounds(sp) <- list(vxreg1 = c(0, 100)); setstart(sp) <- list(vxreg1 = 0.1) }
+    for (sv in c("hybrid", "solnp", "gosolnp")) {
+      set.seed(2026)
+      f <- tryCatch(ugarchfit(sp, y, solver = sv), error = function(e) NULL)
+      if (!is.null(f) && f@fit$convergence == 0) return(list(fit = f, solver = sv))
+    }
+    stop("GARCH-X by period did not converge with any solver")
+  }
+  ps <- res$part5$period_stats
+  gtab <- list()
+  for (tg in names(TARGETS)) {
+    D <- prep(tg, conds = character(0))
+    for (k in c("2010-2019", "2020-2026")) {
+      Dk <- if (k == "2010-2019") D[D$date < SPLIT, ] else D[D$date >= SPLIT, ]
+      cols <- c("s", "dy0", DUMMIES); cols <- cols[sapply(cols, function(v) var(Dk[[v]]) > 0)]   # drop all-zero dummies
+      mx <- as.matrix(Dk[, cols]); vx <- matrix(Dk$s^2 / 100, ncol = 1)
+      g1 <- gx_fit(Dk$dy, mx, vx); g0 <- gx_fit(Dk$dy, mx, NULL)
+      cf <- coef(g1$fit); rc <- g1$fit@fit$robust.matcoef
+      lr <- 2 * (likelihood(g1$fit) - likelihood(g0$fit))
+      om <- cf[["omega"]]; al <- cf[["alpha1"]]; bh <- cf[["beta1"]]; cc <- cf[["vxreg1"]]; m <- mean(vx)
+      pers <- al + bh; ok <- pers < 0.999
+      vs <- if (ok) cc * m / (om + cc * m) else NA
+      st <- ps[ps$target == tg & ps$period == k, ]
+      us <- st$beta^2 * st$var_s
+      z <- as.numeric(residuals(g1$fit, standardize = TRUE))
+      gtab[[paste(tg, k)]] <- data.frame(target = tg, period = k, n = nrow(Dk), omega = om, alpha = al, beta_h = bh,
+        persistence = pers, c = cc, se_c = rc["vxreg1", 2], lr_c = lr, lr_p = 0.5 * pchisq(max(lr, 0), 1, lower.tail = FALSE),
+        mean_x = m, E_h = if (ok) (om + cc * m) / (1 - pers) else NA, var_e_ols = st$var_e, VS = vs,
+        VR = st$vr, VR_star = if (ok) (us + vs * st$var_e) / (us + st$var_e) else NA,
+        lb_z = Box.test(z, 10, "Ljung-Box")$p.value, lb_z2 = Box.test(z^2, 10, "Ljung-Box")$p.value,
+        solver = g1$solver, solver_null = g0$solver, row.names = NULL)
+    }
+  }
+  P6$variance_channel <- do.call(rbind, gtab)
+
+  res$part6 <- P6
+  save_tab(P6$tests, "table11_part6_confirmatory"); save_tab(P6$cirf, "table11b_part6_cirf")
+  save_tab(P6$robustness, "table11c_part6_robustness"); save_tab(P6$direct, "table11d_part6_direct")
+  save_tab(P6$variance_channel, "table11e_part6_variance_channel")
 }
 
 # ---- Part 3 Holm family (design v6, 3-3): N2, N3, N5, N7 x 2 maturities ----------
