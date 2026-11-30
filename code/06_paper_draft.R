@@ -100,7 +100,7 @@ figure.fig figcaption { text-align: center; margin: 6pt 0 3pt; }
 span.nlab { font-weight: 600; }
 div.math { margin: 8pt 0 10pt; break-inside: avoid; }
 @page { @bottom-center { content: counter(page); font-family: 'Noto Serif KR', serif; font-size: 9pt; color: #555; }
-        @top-right { content: '국고채 금리에서 커진 미국의 몫'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
+        @top-right { content: '국고채 금리의 미국 의존은 왜 커졌나'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
 @page :first { @top-right { content: none; } }
 ul.refs { list-style: none; padding-left: 0; } ul.refs li { padding-left: 2em; text-indent: -2em; margin: 0 0 3pt; }
 h2.appendix { break-before: page; }

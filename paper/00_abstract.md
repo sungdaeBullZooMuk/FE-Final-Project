@@ -1,10 +1,10 @@
 <!--
-제목·초록 (설계 v8 주제 전환 11-26, v9 보조 분석 11-29, 분량 조절 11-29). 팀 번호와 저자 이름은 정해지면 채운다.
+제목·초록 (설계 v8 주제 전환 11-26, v9 보조 분석 11-29, 분량 조절 11-29, 제목 변경 11-30: 옛 제목 「미국 충격이 커졌나, 더 잘 넘어오나: 국고채 금리에서 커진 미국의 몫」). 팀 번호와 저자 이름은 정해지면 채운다.
 -->
 
-# 미국 충격이 커졌나, 더 잘 넘어오나: 국고채 금리에서 커진 미국의 몫
+# 국고채 금리의 미국 의존은 왜 커졌나: 충격 확대와 전이 강화의 분해
 
-**Bigger Shocks or Stronger Transmission? The Rising U.S. Share in Korean Government Bond Yields**
+**Why Has Korea's Dependence on U.S. Yields Grown?<br>Larger Shocks versus Stronger Pass-Through**
 
 금융계량경제학 기말 프로젝트 · 팀 ○ · ○○○, ○○○, ○○○ · 2026년 12월
 
