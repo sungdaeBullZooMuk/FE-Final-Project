@@ -56,6 +56,10 @@ for (i in rev(seq_along(MATH))) {
   else body <- sub(tok, paste0("<span class='math' data-display='0'>", esc(MATH[i]), "</span>"), body, fixed = TRUE)
 }
 if (grepl("@@MATH", body, fixed = TRUE)) stop("display math must stand alone in its paragraph")
+# journal layout: reference list without bullets (hanging indent), appendix from a new page
+stopifnot(grepl("<h2>참고문헌</h2>\n<ul>", body, fixed = TRUE), grepl("<h2>부록</h2>", body, fixed = TRUE))
+body <- sub("<h2>참고문헌</h2>\n<ul>", "<h2>참고문헌</h2>\n<ul class='refs'>", body, fixed = TRUE)
+body <- sub("<h2>부록</h2>", "<h2 class='appendix'>부록</h2>", body, fixed = TRUE)
 used <- character(0)
 for (k in names(blocks)) {
   tag <- paste0("<p>[[", k, "]]</p>")
@@ -72,6 +76,9 @@ body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-size
 p { margin: 0 0 7pt; } ul { margin: 0 0 8pt; padding-left: 16pt; } li { margin: 0 0 4pt; }
 figure { margin: 10pt 0 14pt; }
 div.math { margin: 8pt 0 10pt; break-inside: avoid; }
+@page { @bottom-center { content: counter(page); font-family: 'Apple SD Gothic Neo', sans-serif; font-size: 9pt; color: #555; } }
+ul.refs { list-style: none; padding-left: 0; } ul.refs li { padding-left: 2em; text-indent: -2em; margin: 0 0 3pt; }
+h2.appendix { break-before: page; }
 .katex { font-size: 1.05em; } .katex-display { margin: 0; }
 code { font-family: Menlo, monospace; font-size: 9.5pt; }
 pre code { font-family: inherit; font-size: inherit; }

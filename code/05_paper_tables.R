@@ -18,7 +18,7 @@ fp <- function(p) ifelse(is.na(p), "–", ifelse(p < 0.001, formatC(p, format = 
 bold_if <- function(txt, cond) ifelse(!is.na(cond) & cond, paste0("<b>", txt, "</b>"), txt)
 tg_ko <- c(k3 = "3년물 (← 미 2년)", k10 = "10년물 (← 미 10년)")
 tg_short_ko <- c(k3 = "3년물", k10 = "10년물")
-hyp_ko <- c(H1 = "P1 기대: s × |kr1y_gap|", H2 = "P2 수급: s⁺ × fut3", H3 = "P3 위험: s × log VIX")
+hyp_ko <- c(H1 = "P1 정책 기대: s × G", H2 = "P2 외국인 수급: s⁺ × F", H3 = "P3 위험회피: s × V")
 verdict_ko <- c("not rejected" = "기각 못 함", "spec-dependent" = "설정 의존",
                 "significant (opposite sign)" = "유의 (예측과 반대 부호)", "significant (predicted sign)" = "유의 (예측 부호)")
 
@@ -254,12 +254,17 @@ ur <- res$unit_root
 ur <- ur[ur$series %in% c("kr3y (level)", "kr10y (level)", "us2y (level)", "us10y (level)", "dy_kr3y", "dy_kr10y",
                         "s_us2y", "s_us10y", "abs_kr1y_gap", "fut3_cum", "vix"), ]   # main text + appendix B conditions (11-29 trim)
 used_ko <- function(x) ifelse(x == "level", "수준", ifelse(x == "250-day rolling z", "250일 z", "–"))
+ser_ko <- c("kr3y (level)" = "국고채 3년 금리 (수준)", "kr10y (level)" = "국고채 10년 금리 (수준)",
+            "us2y (level)" = "미국 2년 금리 (수준)", "us10y (level)" = "미국 10년 금리 (수준)",
+            dy_kr3y = "국고채 3년 일별 변화 Δy", dy_kr10y = "국고채 10년 일별 변화 Δy",
+            s_us2y = "미국 2년 충격 s", s_us10y = "미국 10년 충격 s", abs_kr1y_gap = "G: |국고채 1년 − 기준금리|",
+            fut3_cum = "F: 외국인 3년 선물 누적 순매수", vix = "V: log VIX")
 TA1 <- tbl(tr(c("계열", "N", "ADF τ", "5% 임계값", "KPSS", "KPSS p", "I(1) 판정", "분석에 쓴 형태"), "th"),
-  sapply(seq_len(nrow(ur)), function(i) with(ur[i, ], tr(c(series, format(n, big.mark = ","), f(adf_tau, 2), f(adf_cv5, 2), f(kpss, 3),
+  sapply(seq_len(nrow(ur)), function(i) with(ur[i, ], tr(c(ser_ko[[series]], format(n, big.mark = ","), f(adf_tau, 2), f(adf_cv5, 2), f(kpss, 3),
     fp(kpss_p), ifelse(I1, "예", "아니오"), used_ko(used_as))))),
   "표 A1. 단위근 검정",
   paste0("ADF는 상수항과 AIC 시차, KPSS는 수준 정상성 귀무가설. I(1) 판정 = ADF가 단위근을 기각하지 못하고 KPSS가 정상성을 기각한 경우(사전 규칙). ",
-         "금리 수준은 I(1)이라 분석에는 차분을 쓴다. 부록 B의 세 조건(|kr1y_gap|, fut3_cum, log VIX)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
+         "금리 수준은 I(1)이라 분석에는 차분을 쓴다. 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
 # A2 diagnostics
 dg <- res$diagnostics
 TA2 <- tbl(c(th_span(c("", "Ljung–Box Q(10)", "ARCH LM(5)", "VIF (설정 A 식)"), c(1, 2, 2, 3)),
