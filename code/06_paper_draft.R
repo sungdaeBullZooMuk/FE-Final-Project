@@ -68,15 +68,40 @@ for (k in names(blocks)) {
 left <- regmatches(body, gregexpr("\\[\\[[^]]+\\]\\]", body))[[1]]
 if (length(left)) stop("unknown placeholders: ", paste(left, collapse = ", "))
 
+# ---- journal layout (modelled on the course papers: Park and Ratti 2008, Energy Economics) ----
+# front matter: everything before the first section heading; title and byline centred, abstract block indented
+i <- regexpr("<h2>", body, fixed = TRUE); front <- substr(body, 1, i - 1); rest <- substring(body, i)
+for (cl in c("etitle", "byline")) front <- sub("<p>", paste0("<p class='", cl, "'>"), front, fixed = TRUE)
+front <- gsub("<p>", "<p class='abs'>", front, fixed = TRUE)
+body <- paste0("<header class='front'>", front, "</header>", rest)
+# captions: bold label, plain title; figure captions go below the figure (tables keep theirs above)
+body <- gsub("<figcaption>((표|그림) [A-Z]?[0-9]+\\.)", "<figcaption><b class='lab'>\\1</b>", body, perl = TRUE)
+body <- gsub("(?s)(<figure class='fig'>)(<figcaption>.*?</figcaption>)(.*?)(<p class='note'>|</figure>)", "\\1\\3\\2\\4", body, perl = TRUE)
+# notes under tables and figures start with "주:"
+body <- gsub("<p class='note'>(?!주)", "<p class='note'><span class='nlab'>주:</span> ", body, perl = TRUE)
+
 css <- paste0(E$css, "
-h1 { font-size: 16pt; line-height: 1.35; margin: 0 0 4pt; }
-h2 { font-family: 'Apple SD Gothic Neo', sans-serif; font-size: 13pt; margin: 18pt 0 8pt; break-after: avoid; }
-h3 { font-family: 'Apple SD Gothic Neo', sans-serif; font-size: 11pt; margin: 14pt 0 5pt; break-after: avoid; }
-body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-size: 11pt; line-height: 1.3; }  /* team decision 11-24; the serif face mangles χ², R² */
-p { margin: 0 0 7pt; } ul { margin: 0 0 8pt; padding-left: 16pt; } li { margin: 0 0 4pt; }
+/* body: serif, justified, first-line indent, no gap between paragraphs (journal style). Math is KaTeX, so the
+   11-24 reason for a sans face (serif mangled χ², R²) no longer applies; tables stay sans for tabular figures. */
+body { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-family: inherit; font-size: 16pt; line-height: 1.4; margin: 0 0 6pt; text-align: center; }
+h2 { font-family: inherit; font-size: 12.5pt; font-weight: 700; margin: 16pt 0 6pt; break-after: avoid; }
+h3 { font-family: inherit; font-size: 11pt; font-weight: 700; margin: 11pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 2pt; text-indent: 1em; text-align: justify; word-break: keep-all; }
+ul { margin: 2pt 0 6pt; padding-left: 1em; list-style: none; } li { margin: 0 0 3pt; text-align: justify; word-break: keep-all; }
+li p, figure p, p.note { text-indent: 0; }
+header.front { border-bottom: 0.8px solid #0b0b0b; padding-bottom: 10pt; margin-bottom: 16pt; }
+header.front p.etitle { text-align: center; text-indent: 0; font-size: 11.5pt; margin: 0 0 8pt; }
+header.front p.byline { text-align: center; text-indent: 0; font-size: 10pt; margin: 0 0 14pt; }
+header.front p.abs { text-indent: 0; font-size: 9.5pt; line-height: 1.5; margin: 0 5% 5pt; }
 figure { margin: 10pt 0 14pt; }
+figcaption { font-family: inherit; font-weight: 400; font-size: 10pt; } b.lab { font-weight: 700; }
+figure.fig figcaption { text-align: center; margin: 6pt 0 3pt; }
+span.nlab { font-weight: 600; }
 div.math { margin: 8pt 0 10pt; break-inside: avoid; }
-@page { @bottom-center { content: counter(page); font-family: 'Apple SD Gothic Neo', sans-serif; font-size: 9pt; color: #555; } }
+@page { @bottom-center { content: counter(page); font-family: 'Noto Serif KR', serif; font-size: 9pt; color: #555; }
+        @top-right { content: '국고채 금리에서 커진 미국의 몫'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
+@page :first { @top-right { content: none; } }
 ul.refs { list-style: none; padding-left: 0; } ul.refs li { padding-left: 2em; text-indent: -2em; margin: 0 0 3pt; }
 h2.appendix { break-before: page; }
 .katex { font-size: 1.05em; } .katex-display { margin: 0; }
@@ -87,6 +112,7 @@ KATEX <- "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/"
 render_js <- "document.querySelectorAll('.math').forEach(function (el) {
   katex.render(el.textContent, el, { displayMode: el.dataset.display === '1', throwOnError: true }); });"
 html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>본문 초안</title>",
+               "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=block'>",
                "<link rel='stylesheet' href='", KATEX, "katex.min.css'><script src='", KATEX, "katex.min.js'></script>",
                "<style>", css, "</style></head><body>", body, "<script>", render_js, "</script></body></html>")
 writeLines(html, OUT_HTML, useBytes = TRUE)
