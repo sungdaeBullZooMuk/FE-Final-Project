@@ -1031,6 +1031,15 @@ if (STAGE >= 3) {
     rob[[paste(tg, "no2020")]] <- data.frame(target = tg, check = "late period without 2020", t(d2),
       p_L2 = p_one(d2[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d2[["C_beta"]], bb[, "C_beta"]),
       p_L4 = p_two(d2[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d2[["C_s"]] - d2[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    # same-maturity shock for the 3y target (pre-registered 11-30, reported only)
+    if (tg == "k3") {
+      D3 <- prep(tg, conds = character(0), shock = "us3y")
+      E3 <- mk(D3[D3$date < SPLIT, ]); L3 <- mk(D3[D3$date >= SPLIT, ])
+      d3 <- dec(vr_stats(E3$X, E3$y), vr_stats(L3$X, L3$y)); set.seed(2026); bb <- boot_dec(E3$X, E3$y, L3$X, L3$y, 20, B5)
+      rob[[paste(tg, "us3y")]] <- data.frame(target = tg, check = "shock us3y", t(d3),
+        p_L2 = p_one(d3[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d3[["C_beta"]], bb[, "C_beta"]),
+        p_L4 = p_two(d3[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d3[["C_s"]] - d3[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    }
   }
   tst <- do.call(rbind, tests)
   fam <- !startsWith(tst$test, "L1")
