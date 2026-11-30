@@ -1,5 +1,5 @@
 <!--
-제목·초록 (설계 v8 주제 전환 11-26, v9 보조 분석 11-29, 분량 조절 11-29, 제목 변경 11-30: 옛 제목 「미국 충격이 커졌나, 더 잘 넘어오나: 국고채 금리에서 커진 미국의 몫」). 팀 번호와 저자 이름은 정해지면 채운다.
+제목·초록 (설계 v8 주제 전환 11-26, v9 보조 분석 11-29, 분량 조절 11-29, 제목 변경·초록 보강 11-30: 옛 제목 「미국 충격이 커졌나, 더 잘 넘어오나: 국고채 금리에서 커진 미국의 몫」). 팀 번호와 저자 이름은 정해지면 채운다.
 -->
 
 # 국고채 금리의 미국 의존은 왜 커졌나: 충격 확대와 전이 강화의 분해
@@ -8,13 +8,17 @@
 
 금융계량경제학 기말 프로젝트 · 팀 ○ · ○○○, ○○○, ○○○ · 2026년 12월
 
-**초록.** 2010–2026년 일별 자료로 보면, 국고채 금리의 하루 변동 가운데 간밤 미국 국채 금리 충격이 설명하는 몫은 2010–2019년 4%(3년물)·11%(10년물)에서 2020–2026년 18%·20%로 커졌다. 이 몫의 로짓을 미국 충격의 크기, 1bp당 전이, 한국 고유 변동의 세 기여로 정확히 나누고, 사전에 정한 가설을 이동 블록 부트스트랩과 Holm 보정으로 검정했다. 미국 충격이 커졌고(미국 2년물 변화의 분산은 네 배), 1bp당 다음 날 전이도 0.20–0.23에서 0.33–0.37로 커졌다. 한국 고유 변동은 오히려 커졌다. 10년물에서는 전이 강화의 기여가 충격 확대보다 컸다. 기간별 VAR에서 미국 1bp 충격의 10일 누적 반응도 0.13–0.15 커져, 강해진 전이는 되돌아가지 않는다. 기간별 GARCH-X에서는 미국 충격이 다음 날 국고채 변동성도 키운다. 국고채의 미국 의존이 커진 것은 미국 변동성 국면 탓만이 아니라 연계 자체가 강해진 결과다.
+**초록.** 국고채 금리는 점점 더 미국 금리를 따라 움직이지만, 그것이 미국 충격이 커졌기 때문인지 같은 크기의 충격이 더 많이 넘어오기 때문인지는 분명하지 않다. 두 경우의 함의는 다르다. 앞의 경우라면 미국 변동성이 가라앉을 때 의존도 줄지만, 뒤의 경우라면 연계가 남는다. 이 연구는 2010–2026년 일별 자료에서 한국 종가 기준으로 시점을 맞추고, 국고채 금리의 하루 변동 가운데 간밤 미국 국채 금리 충격이 설명하는 몫(분산 비율)을 구한다. 이 몫의 로짓을 미국 충격의 크기, 1bp당 전이, 한국 고유 변동의 세 기여로 정확히 나누고, 각 기여에 대한 가설을 추정 전에 정해 이동 블록 부트스트랩과 Holm 보정으로 검정했다.
+
+미국 몫은 2010–2019년 4%(3년물)·11%(10년물)에서 2020–2026년 18%·20%로 커졌다. 미국 충격이 커졌고(미국 2년물 변화의 분산은 네 배), 1bp당 다음 날 전이도 0.20–0.23에서 0.33–0.37로 커졌으며, 한국 고유 변동은 오히려 커졌다. 10년물에서는 전이 강화의 기여가 충격 확대보다 컸다. 기간별 VAR의 누적 충격반응과 직접 다단계 회귀에서 강해진 전이는 10일 뒤에도 남았고(10일 누적 반응 0.13–0.15 증가), 기간별 GARCH-X에서는 미국 충격이 다음 날 국고채 변동성도 키웠다. 미국 충격의 분산만 2010년대 수준으로 되돌려도 10년물의 미국 몫은 14.9%로 2010년대(10.6%)보다 높다. 국고채의 미국 의존이 커진 것은 미국 변동성 국면 탓만이 아니라 연계 자체가 강해진 결과이며, 2010년대 전이 계수로 미국 금리 위험을 재면 지금의 민감도를 약 40% 작게 잡게 된다.
 
 **주제어:** 금리 전이, 국고채, 분산 비율, VAR, GARCH-X
 
 **JEL 분류:** C32, E43, F36, G15
 
-**Abstract.** In daily data for 2010–2026, the share of Korean government bond yield variation explained by overnight U.S. Treasury shocks rose from 4% (3-year) and 11% (10-year) in 2010–2019 to 18% and 20% in 2020–2026. We decompose the logit of this variance ratio exactly into contributions from the size of U.S. shocks, pass-through per basis point, and Korea-specific variation, and test pre-specified hypotheses with a moving block bootstrap and Holm correction. U.S. shocks became larger (the variance of the 2-year U.S. yield change quadrupled), and next-day pass-through rose from 0.20–0.23 to 0.33–0.37, while Korea-specific variance also rose. For the 10-year yield, stronger pass-through contributed more than larger shocks. In period-specific VARs the 10-day cumulative response to a 1 bp U.S. move also rose by 0.13–0.15, so the stronger pass-through does not reverse. Period-specific GARCH-X models show that U.S. shocks also raise next-day Korean volatility. Korea's rising dependence on U.S. yields reflects a stronger link, not only a more volatile U.S. regime.
+**Abstract.** Korean government bond yields increasingly move with U.S. yields, but it is unclear whether this is because U.S. shocks have become larger or because the same shock now passes through more strongly. The two have different implications: dependence driven by larger shocks fades when U.S. volatility subsides, whereas a stronger link persists. Using daily data for 2010–2026 aligned to the Korean close, we measure the share of daily Korean yield variation explained by overnight U.S. Treasury shocks (the variance ratio). We decompose the logit of this share exactly into contributions from the size of U.S. shocks, pass-through per basis point, and Korea-specific variation, and test pre-specified hypotheses with a moving block bootstrap and Holm correction.
+
+The U.S. share rose from 4% (3-year) and 11% (10-year) in 2010–2019 to 18% and 20% in 2020–2026. U.S. shocks became larger (the variance of the 2-year U.S. yield change quadrupled), next-day pass-through rose from 0.20–0.23 to 0.33–0.37, and Korea-specific variance also rose. For the 10-year yield, stronger pass-through contributed more than larger shocks. Cumulative impulse responses from period-specific VARs and local projections show that the stronger pass-through persists after ten days (the 10-day response rose by 0.13–0.15), and period-specific GARCH-X models show that U.S. shocks also raise next-day Korean volatility. Even with U.S. shock variance returned to its 2010s level, the 10-year U.S. share would be 14.9%, above its 2010s level of 10.6%. Korea's rising dependence on U.S. yields reflects a stronger link, not only a more volatile U.S. regime, and pass-through coefficients estimated on 2010s data understate today's sensitivity by about 40%.
 
 **Keywords:** interest rate spillovers, Korean government bonds, variance ratio, VAR, GARCH-X
 

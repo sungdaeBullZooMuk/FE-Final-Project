@@ -92,6 +92,7 @@ ul { margin: 2pt 0 6pt; padding-left: 1em; list-style: none; } li { margin: 0 0 
 li p, figure p, p.note { text-indent: 0; }
 p.note.dsrc { margin-top: 1pt; }
 header.front { border-bottom: 0.8px solid #0b0b0b; padding-bottom: 10pt; margin-bottom: 16pt; }
+header.front + h2 { break-before: page; margin-top: 0; }   /* page 1 = title and abstracts; the paper starts on page 2 */
 header.front p.etitle { text-align: center; text-indent: 0; font-size: 11.5pt; margin: 0 0 8pt; }
 header.front p.byline { text-align: center; text-indent: 0; font-size: 10pt; margin: 0 0 14pt; }
 header.front p.abs { text-indent: 0; font-size: 9.5pt; line-height: 1.5; margin: 0 5% 5pt; }
