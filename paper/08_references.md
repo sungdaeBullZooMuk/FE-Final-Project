@@ -4,6 +4,7 @@
 11-26 추가(v8): Baele 2005, Bekaert and Harvey 1997, Christiansen 2007, Künsch 1989, Ng 2000, Swanson and Williams 2014. 원문 대조 필요.
 11-29 분량 조절: Miranda-Agrippino and Rey 2020 삭제(본문 인용 뺌).
 11-29(v9): Engle, Ito and Lin 1990, Hamao, Masulis and Ng 1990, Jordà 2005 추가(서지 정보는 EconPapers·학회 게시본으로 확인). 본문에서 빠진 Adrian, Crump and Moench 2013, Kim and Wright 2005, J.P. Morgan/Reuters 1996 삭제.
+11-30 함의 보강: FTSE Russell 2025 추가(LSEG 게시본 제목·일정 확인).
 -->
 
 ## 참고문헌
@@ -21,6 +22,7 @@
 - Clark, T. E., and West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. *Journal of Econometrics*, 138(1), 291–311.
 - Diebold, F. X., and Yilmaz, K. (2009). Measuring financial asset return and volatility spillovers, with application to global equity markets. *Economic Journal*, 119(534), 158–171.
 - Engle, R. F., Ito, T., and Lin, W.-L. (1990). Meteor showers or heat waves? Heteroskedastic intra-daily volatility in the foreign exchange market. *Econometrica*, 58(3), 525–542.
+- FTSE Russell (2025). Fixed income country classification: March 2025 results. London Stock Exchange Group.
 - Giacomini, R., and White, H. (2006). Tests of conditional predictive ability. *Econometrica*, 74(6), 1545–1578.
 - Gilchrist, S., Yue, V., and Zakrajšek, E. (2019). U.S. monetary policy and international bond markets. *Journal of Money, Credit and Banking*, 51(S1), 127–161.
 - Hamao, Y., Masulis, R. W., and Ng, V. (1990). Correlations in price changes and volatility across international stock markets. *Review of Financial Studies*, 3(2), 281–307.
