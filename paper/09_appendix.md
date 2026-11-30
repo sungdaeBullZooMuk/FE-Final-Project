@@ -1,5 +1,5 @@
 <!--
-부록 (v9 구성 11-29, 분량 조절 11-29, 논문체·수식 정리 11-30). 표 A1–A3, B1은 code/05_paper_tables.R가 만든다(06_paper_draft.R가 번호를 바꿔 붙인다). 표 A3은 모형 진단(TDX).
+부록 (v9 구성 11-29, 분량 조절 11-29, 논문체·수식 정리 11-30, 부록 C 파일 대응표 11-30). 표 A1–A3, B1은 code/05_paper_tables.R가 만든다(06_paper_draft.R가 번호를 바꿔 붙인다). 표 A3은 모형 진단(TDX).
 부록 B는 이 연구의 처음 설계(11-14 개요, v6, v7) 결과다. 숫자는 res$paper, res$part3, res$part4와 같다.
 충격 성격 표(옛 B2), 변동성 표(옛 B3), 표본외 비교 전체, 14개 Holm 표, 경제적 크기 표, 조건 견고성 표는 분량 때문에 결과 파일에만 둔다.
 재현 위치: 표 3·그림 3 = res$part5, 표 4–5·그림 4·표 A3의 GARCH-X·VAR 진단 = res$part6, 공적분 = res$part4, 나머지 = res$paper, res$diagnostics.
@@ -40,4 +40,18 @@ $$
 
 ### C. 재현 방법
 
-재현 자료는 R 코드 파일(`Team#_rcode.R`), 자료 파일(`Data_team#.csv`), 결과 파일(`Team#_result.RData`)로 이루어진다. 코드와 자료 파일을 같은 폴더에 두고 `Rscript Team#_rcode.R`을 실행하면 `output/` 폴더에 결과 파일과 이 논문의 모든 표·그림이 만들어진다. 실행 시간은 컴퓨터에 따라 약 10–30분이며, 대부분은 롤링 GARCH 변동성 예측과 블록 부트스트랩에 쓰인다. 필요한 R 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars다. 자료 수집 코드는 ECOS API 키와 한국거래소·금융감독원의 수동 내려받기 자료가 필요해 실행되지 않도록 묶어 두었고, 분석은 제공한 자료 파일에서 시작한다. 난수 시드는 2026으로 고정했다.
+재현 자료는 R 코드 파일(`Team#_rcode.R`), 자료 파일(`Data_team#.csv`), 결과 파일(`Team#_result.RData`)의 세 파일이다. 코드와 자료 파일을 같은 폴더에 두고 `Rscript Team#_rcode.R`을 실행하면 `output/` 폴더에 모든 결과가 만들어진다. 실행 시간은 컴퓨터에 따라 약 10–30분이며, 대부분은 롤링 GARCH 변동성 예측과 블록 부트스트랩에 쓰인다. 필요한 R 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars이고, 난수 시드는 2026으로 고정했다.
+
+코드는 세 부분으로 되어 있다. 1부는 자료 수집 코드로, ECOS API 키와 한국거래소·금융감독원의 수동 내려받기 자료가 필요해 실행되지 않도록 묶어 두었다. 2부는 제공한 자료 파일에서 시작하는 분석 전체로, 결과 파일(리스트 `res`)과 `output/tables/`의 CSV 파일을 만든다. 3부는 이 논문의 그림 1–4(`output/figures/paper_figure*.svg`)와, 모든 표를 논문의 순서와 번호, 주석 그대로 모은 `output/report/paper_tables.html`을 만든다. 각 표·그림의 수치가 들어 있는 파일은 다음과 같다.
+
+| 논문 | `output/tables/`의 파일 |
+|---|---|
+| 표 1, 표 2 | `paper_table1.csv`, `paper_table2.csv` |
+| 표 3, 그림 3 | `table10_part5_confirmatory.csv`, `table10b_part5_period_stats.csv`, `table10d_part5_var_fevd.csv`, `table10e_part5_conditional_vr_year.csv` |
+| 표 4, 그림 4 | `table11_part6_confirmatory.csv`, `table11b_part6_cirf.csv`, `table11d_part6_direct.csv` |
+| 표 5 | `table11e_part6_variance_channel.csv` |
+| 6절 견고성 | `table10c_part5_robustness.csv`, `table11c_part6_robustness.csv` |
+| 7.2절 반사실 계산 | `table10g_part5_counterfactual.csv` |
+| 표 A1, 표 A2 | `appendixA_unit_root.csv`, `granger_exogeneity.csv` |
+| 표 A3 | `diagnostics.csv`, `table11e_part6_variance_channel.csv`, `table11f_part6_var_roots.csv`, `table9j_part4_cointegration.csv` |
+| 표 B1 | `paper_table3.csv` |

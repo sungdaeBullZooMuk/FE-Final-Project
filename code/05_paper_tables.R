@@ -1,10 +1,10 @@
 # =============================================================================
 # 05_paper_tables.R
-# Renders the paper's main-text tables, figures 1-4 and appendix tables (Korean captions) from
-# res$paper in output/Team_result.RData, as a preview for writing the paper.
-# Layout follows docs/조건별전이_보고서_구성안.md (11pt, line spacing 1.3).
+# Renders the paper's figures 1-4 (output/figures/paper_figure*.svg) and all paper tables with
+# their captions and notes (output/report/paper_tables.html, in paper order and numbering)
+# from output/Team_result.RData.
 # Run from "Final Project":  Rscript code/05_paper_tables.R
-# Not part of the submission file.
+# Part 3 of the submission file (appended by 00_build_submission.R without the PDF step).
 # =============================================================================
 load("output/Team_result.RData")
 stopifnot(!is.null(res$paper))
@@ -568,14 +568,14 @@ FM <- paste0("<figure class='fig'><figcaption>그림 4. 미국 1bp 충격에 대
 
 g_row <- function(i) { r <- gc6[i, ]
   tr(c(if (r$period == "2010-2019") tg_short_ko[r$target] else "", c("2010-2019" = "2010–19", "2020-2026" = "2020–26")[r$period],
-       f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", f(r$se_c, 3), ")</span>"),
+       f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", if (r$c < 1e-4) "–" else f(r$se_c, 3), ")</span>"),   # no se at the boundary c = 0
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
 TG <- tbl(tr(c("", "기간", "ω", "α + b", "c (robust se)", "c = 0 LR p", "분산 경로 몫 VS", "함의된 E[h]", "회귀 잔차 분산"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
   "표 5. 미국 충격은 국고채 변동성으로도 들어오는가: 기간별 GARCH-X",
-  paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). ",
+  paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). 판정은 LR p로 한다. c가 경계 0 근처라 강건 표준오차에 따른 t값(1.4–1.5)은 LR보다 약하고, c = 0에 붙은 칸은 표준오차를 표시하지 않는다. ",
          "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 무조건 분산 가운데 미국 충격으로 생긴 몫이다. 함의된 E[h] = (ω + c·E[x]) / (1 − α − b)를 회귀 잔차 분산(표 3)과 비교한다. ",
-         "x = s²의 평균이 0이 아니어서 c·E[x]가 상수항 ω의 역할을 일부 가져가므로 VS의 크기는 모형 의존적이다(5.4절). 모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung–Box(10) p ≥ 0.17.",
+         "x = s²/100의 평균이 0이 아니어서 c·E[x]가 상수항 ω의 역할을 일부 가져가므로 VS의 크기는 모형 의존적이다(5.4절). 모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung–Box(10) p ≥ 0.17.",
          src("res$part6$variance_channel")))
 TG <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TG, fixed = TRUE)
 
@@ -623,11 +623,16 @@ tr.main td { background: #f3f3f0; } tr.ref td { color: #52514e; border-top: 0.5p
 .src { color: #8a8984; } .se { color: #5b5a55; font-size: 7.6pt; }
 .fig img { display: block; width: 100%; border: 0.5px solid #e4e3dd; }
 "
-html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>본문 표 초안</title><style>", css, "</style></head><body>",
-  "<h1>본문 표·그림 초안</h1>",
-  "<p class='sub'>보고서 구성안 기준 · 수치는 output/Team_result.RData의 res$paper에서 자동 생성 · ", format(Sys.Date()),
-  "</p>",
-  F1, T1, T2, F2, TD, FD, TM, FM, TG, T3, T4, T5, T7, T6, TA1, TA2, TA3, TA4, TA5, TA6, TA7, TDX, "</body></html>")
+# paper order and numbering (tables built under older numbers get their caption number replaced)
+relabel <- function(b, k, from = NULL, to = NULL) {
+  b <- sub("<figcaption>(표|그림) [^.]+\\.", paste0("<figcaption>", k, "."), b)
+  if (!is.null(from)) for (i in seq_along(from)) b <- gsub(from[i], to[i], b, fixed = TRUE)
+  b }
+html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>논문 표·그림</title><style>", css, "</style></head><body>",
+  "<h1>논문 표·그림 (본문 순서)</h1>",
+  "<p class='sub'>수치는 결과 파일(res)에서 자동 생성 · ", format(Sys.Date()), "</p>",
+  F1, T1, T2, F2, TD, FD, TM, FM, TG, TA1, relabel(TA6, "표 A2"), TDX, relabel(T3, "표 B1", "식 (4)", "식 (B1)"),
+  "</body></html>")
 writeLines(html, OUT_HTML, useBytes = TRUE)
 message("wrote ", OUT_HTML)
 

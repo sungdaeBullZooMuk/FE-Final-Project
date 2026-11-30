@@ -1,8 +1,9 @@
 # =============================================================================
 # 02_analysis.R
-# FE Final Project: state-dependent spillovers from US Treasury yields to
-# Korean government bond yields. Implements section 4 of
-# docs/조건별전이_연구개요_확정.md on data/Data_team.csv.
+# FE Final Project: why has the U.S. share of daily Korean government bond yield
+# variation grown? (paper: parts 5 and 6 below = main text; parts 1-4 = appendix B and
+# supporting checks). Runs on data/Data_team.csv. The design history below explains the
+# order in which analyses were fixed before estimation.
 #
 # Run from the "Final Project" folder:
 #   Rscript code/02_analysis.R            # everything
@@ -1048,6 +1049,15 @@ if (STAGE >= 3) {
                         ifelse(tst$p_holm < 0.05, "confirmed", ifelse(tst$p < 0.05, "significant before correction", "not confirmed")))
   P5$period_stats <- do.call(rbind, stats_tab); P5$decomposition <- do.call(rbind, dec_tab)
   P5$tests <- tst; P5$robustness <- do.call(rbind, rob)
+  # partial counterfactuals for section 7.2 of the paper: put one term back at its 2010-2019 value,
+  # keep the other two at 2020-2026 values, and recompute eq. (2)
+  cfv <- function(b, vs, ve) b^2 * vs / (b^2 * vs + ve)
+  P5$counterfactual <- do.call(rbind, lapply(names(TARGETS), function(tg) {
+    e <- stats_tab[[tg]][1, ]; l <- stats_tab[[tg]][2, ]
+    data.frame(target = tg, vr_early = e$vr, vr_late = l$vr,
+               vr_late_with_early_shock_var = cfv(l$beta, e$var_s, l$var_e),
+               vr_late_with_early_beta = cfv(e$beta, l$var_s, l$var_e),
+               beta_early_over_late = e$beta / l$beta, row.names = NULL) }))
 
   # ---- VAR (part 4 specification) by period: 10-day FEVD US share, block bootstrap (reported only) ----
   Y <- data.frame(us2 = A$s_us2y, us10 = A$s_us10y, kr3 = A$dy_kr3y, kr10 = A$dy_kr10y)
@@ -1096,7 +1106,7 @@ if (STAGE >= 3) {
 
   res$part5 <- P5
   save_tab(P5$tests, "table10_part5_confirmatory"); save_tab(P5$period_stats, "table10b_part5_period_stats")
-  save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
+  save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$counterfactual, "table10g_part5_counterfactual"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
 }
 
