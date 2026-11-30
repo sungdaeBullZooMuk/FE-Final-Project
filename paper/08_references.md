@@ -1,10 +1,11 @@
 <!--
 참고문헌 (초안). 본문에서 인용한 것만 싣는다. 제출 전에 서지 정보를 원문과 한 번 더 대조한다.
 한국은행(2024)와 강현주·이효섭(2023)은 11-24에 발행처 게시본으로 제목·번호를 확인했다.
-11-26 추가(v8): Baele 2005, Bekaert and Harvey 1997, Christiansen 2007, Künsch 1989, Ng 2000, Swanson and Williams 2014. 원문 대조 필요.
+11-26 추가(v8): Baele 2005, Bekaert and Harvey 1997, Christiansen 2007, Künsch 1989, Ng 2000, Swanson and Williams 2014.
+11-30 v8 6편 서지(권·호·쪽)를 EconPapers·Project Euclid·NBER 게시본으로 대조함(모두 일치). 본문 서술을 초록과 맞춰 Swanson and Williams(2011년 말부터 반응 감소), Christiansen(변동성 전이) 문장을 고침.
 11-29 분량 조절: Miranda-Agrippino and Rey 2020 삭제(본문 인용 뺌).
 11-29(v9): Engle, Ito and Lin 1990, Hamao, Masulis and Ng 1990, Jordà 2005 추가(서지 정보는 EconPapers·학회 게시본으로 확인). 본문에서 빠진 Adrian, Crump and Moench 2013, Kim and Wright 2005, J.P. Morgan/Reuters 1996 삭제.
-11-30 함의 보강: FTSE Russell 2025 추가(LSEG 게시본 제목·일정 확인).
+11-30 함의 보강: FTSE Russell 2025 추가(LSEG 보도자료 2025-04-08 원문으로 제목과 일정(2026년 4–11월, 매달 8회 균등 편입) 확인).
 -->
 
 ## 참고문헌
@@ -22,7 +23,7 @@
 - Clark, T. E., and West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. *Journal of Econometrics*, 138(1), 291–311.
 - Diebold, F. X., and Yilmaz, K. (2009). Measuring financial asset return and volatility spillovers, with application to global equity markets. *Economic Journal*, 119(534), 158–171.
 - Engle, R. F., Ito, T., and Lin, W.-L. (1990). Meteor showers or heat waves? Heteroskedastic intra-daily volatility in the foreign exchange market. *Econometrica*, 58(3), 525–542.
-- FTSE Russell (2025). Fixed income country classification: March 2025 results. London Stock Exchange Group.
+- FTSE Russell (2025). FTSE Russell announces results of March 2025 semi-annual country classification review for fixed income and equities. Press release, 8 April 2025. London Stock Exchange Group.
 - Giacomini, R., and White, H. (2006). Tests of conditional predictive ability. *Econometrica*, 74(6), 1545–1578.
 - Gilchrist, S., Yue, V., and Zakrajšek, E. (2019). U.S. monetary policy and international bond markets. *Journal of Money, Credit and Banking*, 51(S1), 127–161.
 - Hamao, Y., Masulis, R. W., and Ng, V. (1990). Correlations in price changes and volatility across international stock markets. *Review of Financial Studies*, 3(2), 281–307.
