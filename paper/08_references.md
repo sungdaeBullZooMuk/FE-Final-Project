@@ -5,6 +5,7 @@
 11-30 v8 6편 서지(권·호·쪽)를 EconPapers·Project Euclid·NBER 게시본으로 대조함(모두 일치). 본문 서술을 초록과 맞춰 Swanson and Williams(2011년 말부터 반응 감소), Christiansen(변동성 전이) 문장을 고침.
 11-29 분량 조절: Miranda-Agrippino and Rey 2020 삭제(본문 인용 뺌).
 11-29(v9): Engle, Ito and Lin 1990, Hamao, Masulis and Ng 1990, Jordà 2005 추가(서지 정보는 EconPapers·학회 게시본으로 확인). 본문에서 빠진 Adrian, Crump and Moench 2013, Kim and Wright 2005, J.P. Morgan/Reuters 1996 삭제.
+11-30 검토 반영: Lamoureux and Lastrapes 1990 추가(5.4절 지속성 단서).
 11-30 함의 보강: FTSE Russell 2025 추가(LSEG 보도자료 2025-04-08 원문으로 제목과 일정(2026년 4–11월, 매달 8회 균등 편입) 확인).
 -->
 
@@ -37,6 +38,7 @@
 - Kearns, J., Schrimpf, A., and Xia, F. D. (2023). Explaining monetary spillovers: The matrix reloaded. *Journal of Money, Credit and Banking*, 55(6), 1535–1568.
 - Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations. *Annals of Statistics*, 17(3), 1217–1241.
 - Kupiec, P. H. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2), 73–84.
+- Lamoureux, C. G., and Lastrapes, W. D. (1990). Persistence in variance, structural change, and the GARCH model. *Journal of Business & Economic Statistics*, 8(2), 225–234.
 - Miyajima, K., Mohanty, M. S., and Chan, T. (2012). Emerging market local currency bonds: Diversification and stability. BIS Working Paper No. 391.
 - Newey, W. K., and West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. *Econometrica*, 55(3), 703–708.
 - Newey, W. K., and West, K. D. (1994). Automatic lag selection in covariance matrix estimation. *Review of Economic Studies*, 61(4), 631–653.
