@@ -36,7 +36,8 @@ figure { margin: 10pt 0 14pt; }
 figcaption { font-family: inherit; font-weight: 400; font-size: 10pt; } b.lab { font-weight: 700; }
 figure.fig figcaption { text-align: center; margin: 6pt 0 3pt; }
 span.nlab { font-weight: 600; }
-div.math { margin: 8pt 0 10pt; break-inside: avoid; }
+div.math { margin: 16pt 0 16pt; break-inside: avoid; }
+div.math + p { text-indent: 0; }   /* text right after an equation continues the paragraph */
 @page { @bottom-center { content: counter(page); font-family: 'Noto Serif KR', serif; font-size: 9pt; color: #555; }
         @top-right { content: '국고채 금리의 미국 의존은 왜 커졌나'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
 @page :first { @top-right { content: none; } }
