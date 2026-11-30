@@ -33,6 +33,9 @@ tr <- function(cells, tag = "td", cls = NULL) {
 }
 th_span <- function(labels, spans) paste0("<tr>", paste0("<th class='grp' colspan='", spans, "'>", labels, "</th>", collapse = ""), "</tr>")
 src <- function(...) paste0("<br><span class='src'>출처: ", paste(..., sep = ", "), "</span>")
+# "자료:" line under a table or figure that shows raw data (journal convention; estimation results get none)
+data_src <- function(x) paste0("</p><p class='note dsrc'><span class='nlab'>자료:</span> ", x)
+SRC_RATES <- "한국은행 경제통계시스템(ECOS), 미국 연준 경제자료(FRED)"
 
 # ---- 표 1 --------------------------------------------------------------------------
 t1 <- pt$table1
@@ -50,7 +53,7 @@ body1 <- sapply(seq_len(nrow(t1)), function(i) with(t1[i, ], tr(c(lab1[variable]
 T1 <- tbl(tr(c("변수", "N", "평균", "표준편차", "최소", "중앙값", "최대", "첨도"), "th"), body1,
   "표 1. 기술통계 (2010-01-04 ~ 2026-10-30, 한국 거래일 쌍)",
   paste0("Δy는 한국 t일 종가 → t+1일 종가 변화, s는 그사이 끝난 미국 거래일 변화의 합이다. 첨도는 정규분포에서 3이다. ",
-         "부록 B의 조건 변수 통계는 결과 파일에 있다.", src("paper_table1.csv", "table1_descriptive.csv(첨도)")))
+         "부록 B의 조건 변수 통계는 결과 파일에 있다.", src("paper_table1.csv", "table1_descriptive.csv(첨도)"), data_src(SRC_RATES)))
 
 # ---- 표 2 --------------------------------------------------------------------------
 t2 <- pt$table2
@@ -211,7 +214,7 @@ writeLines(svg1, FIG1_SVG, useBytes = TRUE)
 F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
              "조건은 한국 t일 마감 때 알려진 값만 쓴다. 미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절, 표 2의 같은 날 점검). ",
-             "미국 휴장일은 그날 변화가 0으로 들어가고, 결측은 보간하지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), "</p></figure>")
+             "미국 휴장일은 그날 변화가 0으로 들어가고, 결측은 보간하지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
 
 # ---- 그림 2 ------------------------------------------------------------------------
 # Redrawn as SVG from res$rolling_beta (the same series as figure5_rolling_beta.png) so the

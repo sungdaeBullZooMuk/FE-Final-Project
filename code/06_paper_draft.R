@@ -90,6 +90,7 @@ h3 { font-family: inherit; font-size: 11pt; font-weight: 700; margin: 11pt 0 4pt
 p { margin: 0 0 2pt; text-indent: 1em; text-align: justify; word-break: keep-all; }
 ul { margin: 2pt 0 6pt; padding-left: 1em; list-style: none; } li { margin: 0 0 3pt; text-align: justify; word-break: keep-all; }
 li p, figure p, p.note { text-indent: 0; }
+p.note.dsrc { margin-top: 1pt; }
 header.front { border-bottom: 0.8px solid #0b0b0b; padding-bottom: 10pt; margin-bottom: 16pt; }
 header.front p.etitle { text-align: center; text-indent: 0; font-size: 11.5pt; margin: 0 0 8pt; }
 header.front p.byline { text-align: center; text-indent: 0; font-size: 10pt; margin: 0 0 14pt; }
