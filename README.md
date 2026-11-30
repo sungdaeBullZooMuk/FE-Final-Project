@@ -47,7 +47,7 @@ Rscript code/01_collect_data.R          # 데이터 수집 (ECOS API 키 필요,
 Rscript code/02_analysis.R              # 분석 전체 → output/ (핵심 v8 + 보조 ①②③)
 Rscript code/04_explainer.R             # reports/연구_쉬운설명.pdf
 Rscript code/05_paper_tables.R          # reports/본문_표_초안.pdf (논문 본문 그림·표)
-Rscript code/06_paper_draft.R           # reports/본문_초안.pdf (paper/*.md에 표·그림을 넣어 조립)
+Rscript code/06_paper_draft.R           # reports/본문_초안.pdf (paper/*.md에 표·그림을 넣어 조립, 수식은 KaTeX CDN이라 인터넷 필요)
 TEAM=Team3 Rscript code/00_build_submission.R   # submission/Team3_rcode.R
 ```
 

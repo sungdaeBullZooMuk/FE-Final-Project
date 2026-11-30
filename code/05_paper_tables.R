@@ -211,7 +211,7 @@ writeLines(svg1, FIG1_SVG, useBytes = TRUE)
 F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
              "조건은 한국 t일 마감 때 알려진 값만 쓴다. 미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절, 표 2의 같은 날 점검). ",
-             "미국 휴장일은 그날 변화가 0으로 들어가고, 결측은 보간하지 않는다. (b)는 02_analysis.R가 stopifnot으로 확인하는 정렬 사례다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), "</p></figure>")
+             "미국 휴장일은 그날 변화가 0으로 들어가고, 결측은 보간하지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), "</p></figure>")
 
 # ---- 그림 2 ------------------------------------------------------------------------
 # Redrawn as SVG from res$rolling_beta (the same series as figure5_rolling_beta.png) so the
@@ -449,12 +449,12 @@ TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e
     tr(c("<b>(b) 분해와 검정</b>", "3년물: 값", "95% 구간", "p", "Holm p", "10년물: 값", "95% 구간", "p", "Holm p", ""), cls = "sec"),
     l_row("L1", "L1 몫 증가 (확인)"), l_row("L2", "L2 충격 확대 C_s"), l_row("L3", "L3 전이 강화 C_β"),
     l_row("L4", "L4 국내 변동 C_e"), l_row("L5", "L5 C_s − C_β")),
-  "표 3. 커진 미국 몫: 세 가지 측정과 분해 (설계 v8)",
+  "표 3. 커진 미국 몫: 세 가지 측정과 분해",
   paste0("(a) 식 (1)을 기간마다 추정. σ_s = 미국 충격 표준편차, σ_e = 잔차 표준편차, 분산 비율 = β²σ²_s / (β²σ²_s + σ²_e). ",
          "VAR 몫 = 4변수 VAR(시차 1, Cholesky 미국 → 한국) 10일 예측오차 분산분해에서 미국 두 충격의 몫. ",
-         "GARCH 몫 = 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산과 연도별 β로 구한 날마다의 분산 비율의 기간 평균(기술 분석, 기간 평균은 v8 결과 뒤 계산). ",
+         "GARCH 몫 = 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산과 연도별 β로 구한 날마다의 분산 비율의 기간 평균(기술 분석). ",
          "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = −Δlog σ²_e (후기 − 전기). 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
-         "L2·L5는 단측, L3·L4는 양측. Holm은 L2–L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 방향을 미리 본 확인이라 보정에서 뺀다. 설계는 결과 전에 커밋했다(docs/미국몫_분해설계.md).",
+         "L2·L5는 단측, L3·L4는 양측. Holm은 L2–L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 롤링 분석에서 이미 관찰한 방향의 확인이라 보정에서 뺀다.",
          src("res$part5$period_stats, $tests, $var_fevd")))
 
 cy <- P5$cond_vr_year[P5$cond_vr_year$target == "k10" & P5$cond_vr_year$year >= 2011, ]
@@ -517,10 +517,10 @@ TM <- tbl(c(th_span(c("", "3년물 (← 미 2년)", "10년물 (← 미 10년)"),
     m_row("<b>M1</b> 10일 누적 CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
     m_row("<b>M2</b> 첫날 뒤 추가 D = CIRF(10) − CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
     m_row("확인: 직접 다단계 회귀 10일 누적", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
-  "표 4. 강해진 전이는 남는가: 기간별 누적 반응 (설계 v9)",
+  "표 4. 강해진 전이는 남는가: 기간별 누적 반응",
   paste0("4변수 VAR(시차 ", res$part4$var_model$lag_bic, ")를 기간마다 추정하고, 짝 미국 금리를 Cholesky 순서 맨 앞에 두어 그 금리가 첫날 1bp 움직이는 충격에 대한 국고채의 h일 누적 반응 CIRF(h)를 구한다. ",
          "M1은 단측, M2는 양측이며 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p다. Holm은 M1–M2 × 만기 2 = 4개(굵게 = Holm p < 0.05). ",
-         "마지막 행은 y(t+h) − y(t)를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다. 설계는 결과 전에 커밋했다(docs/미국몫_지속성_분산경로설계.md).",
+         "마지막 행은 y(t+h) − y(t)를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다.",
          src("res$part6$tests, $cirf, $direct")))
 TM <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TM, fixed = TRUE)
 
@@ -564,7 +564,7 @@ g_row <- function(i) { r <- gc6[i, ]
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
 TG <- tbl(tr(c("", "기간", "ω", "α + b", "c (robust se)", "c = 0 LR p", "분산 경로 몫 VS", "함의된 E[h]", "회귀 잔차 분산"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
-  "표 5. 미국 충격은 국고채 변동성으로도 들어오는가: 기간별 GARCH-X (설계 v9, 기술 분석)",
+  "표 5. 미국 충격은 국고채 변동성으로도 들어오는가: 기간별 GARCH-X",
   paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). ",
          "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 무조건 분산 가운데 미국 충격으로 생긴 몫이다. 함의된 E[h] = (ω + c·E[x]) / (1 − α − b)를 회귀 잔차 분산(표 3)과 비교한다. ",
          "x = s²의 평균이 0이 아니어서 c·E[x]가 상수항 ω의 역할을 일부 가져가므로 VS의 크기는 모형 의존적이다(5.4절). 모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung–Box(10) p ≥ 0.17.",
