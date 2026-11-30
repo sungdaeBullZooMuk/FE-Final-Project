@@ -60,6 +60,7 @@ if (grepl("@@MATH", body, fixed = TRUE)) stop("display math must stand alone in 
 stopifnot(grepl("<h2>참고문헌</h2>\n<ul>", body, fixed = TRUE), grepl("<h2>부록</h2>", body, fixed = TRUE))
 body <- sub("<h2>참고문헌</h2>\n<ul>", "<h2>참고문헌</h2>\n<ul class='refs'>", body, fixed = TRUE)
 body <- sub("<h2>부록</h2>", "<h2 class='appendix'>부록</h2>", body, fixed = TRUE)
+body <- gsub("<table>", "<table class='map'>", body, fixed = TRUE)   # markdown tables (appendix C file map), before the result tables are put in
 used <- character(0)
 for (k in names(blocks)) {
   tag <- paste0("<p>[[", k, "]]</p>")
@@ -108,6 +109,9 @@ div.math + p { text-indent: 0; }   /* text right after an equation continues the
 @page :first { @top-right { content: none; } }
 ul.refs { list-style: none; padding-left: 0; } ul.refs li { padding-left: 2em; text-indent: -2em; margin: 0 0 3pt; }
 h2.appendix { break-before: page; }
+table.map { width: 100%; margin: 4pt 0 6pt; font-size: 8.6pt; break-inside: avoid; }
+table.map th, table.map td { text-align: left; padding: 2pt 8pt; vertical-align: top; }
+table.map td:first-child, table.map th:first-child { white-space: nowrap; }
 .katex { font-size: 1.05em; } .katex-display { margin: 0; }
 code { font-family: Menlo, monospace; font-size: 9.5pt; }
 pre code { font-family: inherit; font-size: inherit; }

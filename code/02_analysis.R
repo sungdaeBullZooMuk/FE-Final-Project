@@ -1002,7 +1002,7 @@ if (STAGE >= 3) {
   p_two <- function(th, bt) (1 + sum(abs(bt - th) >= abs(th))) / (length(bt) + 1)
   mk <- function(D) { X <- cbind("(Intercept)" = 1, as.matrix(D[, XCOLS])); list(X = X, y = D$dy) }
 
-  dec_tab <- list(); stats_tab <- list(); tests <- list(); rob <- list(); boots <- list()
+  dec_tab <- list(); stats_tab <- list(); tests <- list(); rob <- list(); boots <- list(); early2 <- list()
   for (tg in names(TARGETS)) {
     D <- prep(tg, conds = character(0))
     E <- mk(D[D$date < SPLIT, ]); Lt <- mk(D[D$date >= SPLIT, ])
@@ -1032,6 +1032,13 @@ if (STAGE >= 3) {
     rob[[paste(tg, "no2020")]] <- data.frame(target = tg, check = "late period without 2020", t(d2),
       p_L2 = p_one(d2[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d2[["C_beta"]], bb[, "C_beta"]),
       p_L4 = p_two(d2[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d2[["C_s"]] - d2[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    # early period without 2010 (post-hoc check recorded 11-30 before running, reported only)
+    E2 <- mk(D[D$date < SPLIT & format(D$date, "%Y") != "2010", ])
+    se2 <- vr_stats(E2$X, E2$y); early2[[tg]] <- se2
+    d4 <- dec(se2, sl); set.seed(2026); bb <- boot_dec(E2$X, E2$y, Lt$X, Lt$y, 20, B5)
+    rob[[paste(tg, "no2010")]] <- data.frame(target = tg, check = "early period without 2010", t(d4),
+      p_L2 = p_one(d4[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d4[["C_beta"]], bb[, "C_beta"]),
+      p_L4 = p_two(d4[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d4[["C_s"]] - d4[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
     # same-maturity shock for the 3y target (pre-registered 11-30, reported only)
     if (tg == "k3") {
       D3 <- prep(tg, conds = character(0), shock = "us3y")
@@ -1052,12 +1059,15 @@ if (STAGE >= 3) {
   # partial counterfactuals for section 7.2 of the paper: put one term back at its 2010-2019 value,
   # keep the other two at 2020-2026 values, and recompute eq. (2)
   cfv <- function(b, vs, ve) b^2 * vs / (b^2 * vs + ve)
+  cf_row <- function(tg, e, l, lab)
+    data.frame(target = tg, early_period = lab, vr_early = e[["vr"]], vr_late = l[["vr"]],
+               vr_late_with_early_shock_var = cfv(l[["beta"]], e[["var_s"]], l[["var_e"]]),
+               vr_late_with_early_beta = cfv(e[["beta"]], l[["var_s"]], l[["var_e"]]),
+               beta_early_over_late = e[["beta"]] / l[["beta"]], row.names = NULL)
   P5$counterfactual <- do.call(rbind, lapply(names(TARGETS), function(tg) {
-    e <- stats_tab[[tg]][1, ]; l <- stats_tab[[tg]][2, ]
-    data.frame(target = tg, vr_early = e$vr, vr_late = l$vr,
-               vr_late_with_early_shock_var = cfv(l$beta, e$var_s, l$var_e),
-               vr_late_with_early_beta = cfv(e$beta, l$var_s, l$var_e),
-               beta_early_over_late = e$beta / l$beta, row.names = NULL) }))
+    l <- unlist(stats_tab[[tg]][2, c("beta", "var_s", "var_e", "vr")])
+    rbind(cf_row(tg, unlist(stats_tab[[tg]][1, c("beta", "var_s", "var_e", "vr")]), l, "2010-2019"),
+          cf_row(tg, early2[[tg]], l, "2011-2019 (post-hoc)")) }))
 
   # ---- VAR (part 4 specification) by period: 10-day FEVD US share, block bootstrap (reported only) ----
   Y <- data.frame(us2 = A$s_us2y, us10 = A$s_us10y, kr3 = A$dy_kr3y, kr10 = A$dy_kr10y)

@@ -10,11 +10,10 @@ load("output/Team_result.RData")
 stopifnot(!is.null(res$paper))
 pt <- res$paper
 OUT_HTML <- "output/report/paper_tables.html"
-OUT_PDF  <- "reports/본문_표_초안.pdf"
 dir.create(dirname(OUT_HTML), recursive = TRUE, showWarnings = FALSE)
 
 f  <- function(x, d = 3) ifelse(is.na(x), "–", formatC(x, format = "f", digits = d))
-fp <- function(p) ifelse(is.na(p), "–", ifelse(p < 0.001, formatC(p, format = "e", digits = 1), formatC(p, format = "f", digits = 3)))
+fp <- function(p) ifelse(is.na(p), "–", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
 bold_if <- function(txt, cond) ifelse(!is.na(cond) & cond, paste0("<b>", txt, "</b>"), txt)
 tg_ko <- c(k3 = "3년물 (← 미 2년)", k10 = "10년물 (← 미 10년)")
 tg_short_ko <- c(k3 = "3년물", k10 = "10년물")
@@ -53,7 +52,7 @@ body1 <- sapply(seq_len(nrow(t1)), function(i) with(t1[i, ], tr(c(lab1[variable]
 T1 <- tbl(tr(c("변수", "N", "평균", "표준편차", "최소", "중앙값", "최대", "첨도"), "th"), body1,
   "표 1. 기술통계 (2010-01-04 ~ 2026-10-30, 한국 거래일 쌍)",
   paste0("Δy는 한국 t일 종가 → t+1일 종가 변화, s는 그사이 끝난 미국 거래일 변화의 합이다. 첨도는 정규분포에서 3이다. ",
-         "부록 B의 조건 변수 통계는 결과 파일에 있다.", src("paper_table1.csv", "table1_descriptive.csv(첨도)"), data_src(SRC_RATES)))
+         src("paper_table1.csv", "table1_descriptive.csv(첨도)"), data_src(SRC_RATES)))
 
 # ---- 표 2 --------------------------------------------------------------------------
 t2 <- pt$table2
@@ -61,10 +60,10 @@ body2 <- sapply(seq_len(nrow(t2)), function(i) with(t2[i, ], tr(c(tg_short_ko[ta
   paste0(f(beta0), " (", f(t_beta0, 1), ")"), paste0(f(rho), " (", f(t_rho, 1), ")"), f(r2, 3), format(n, big.mark = ","),
   f(beta_up), f(beta_down), fp(p_up_eq_down), f(bp_per_10bp, 1), f(sd_dy_bp, 1),
   paste0(f(same_day_beta), " (", f(same_day_t, 1), ")")))))
-T2 <- tbl(c(th_span(c("", "기준 모형 (1)", "상승·하락 분리", "경제적 크기", "같은 날"), c(1, 4, 3, 2, 1)),
-            tr(c("목표", "β (t)", "ρ (t)", "R²", "N", "β⁺", "β⁻", "같음 p", "10bp → bp", "Δy s.d.", "Δy(t) 계수 (t)"), "th")),
+T2 <- tbl(c(th_span(c("", "기준 모형 (1)", "상승·하락 분리", "크기 (bp)", "같은 날"), c(1, 4, 3, 2, 1)),
+            tr(c("목표", "β (t)", "ρ (t)", "R²", "N", "β⁺", "β⁻", "같음 p", "미 10bp 충격의 전이", "Δy 표준편차", "Δy(t) 계수 (t)"), "th")),
   body2, "표 2. 기준 전이: 미국 금리 충격의 다음 날 국고채 전이",
-  paste0("식 (1): Δy(t+1) = α + β s(t) + ρ Δy(t) + δ′D(t) + e(t+1). 3년물은 미 2년, 10년물은 미 10년 충격. D는 네 더미(한국 휴장, 미국 거래일 없음, FOMC, 금통위). 괄호 안은 Newey–West(시차 9) t값. β⁺·β⁻는 상승·하락 충격의 계수, Δy s.d.는 국고채 일별 변화의 표준편차(bp). ",
+  paste0("식 (1): Δy(t+1) = α + β s(t) + ρ Δy(t) + δ′D(t) + e(t+1). 3년물은 미 2년, 10년물은 미 10년 충격. D는 네 더미(한국 휴장, 미국 거래일 없음, FOMC, 금통위). 괄호 안은 Newey–West(시차 9) t값. β⁺·β⁻는 상승·하락 충격의 계수. 크기 칸은 미국 10bp 충격이 다음 날 국고채를 움직이는 크기(10β)와 국고채 일별 변화의 표준편차다(bp). ",
          "'같음 p'는 β⁺ = β⁻의 HAC Wald 검정. ",
          "'같은 날'은 한국 t일 변화 Δy(t)를 s(t)에 회귀한 계수다. 미국 금리는 뉴욕 오후 3시 30분 무렵 값이라 s(t)의 일부는 한국 t일 장중에 일어난다(3.2절).",
          src("paper_table2.csv")))
@@ -80,12 +79,12 @@ body3 <- unlist(lapply(names(tg_ko), function(tg) {
     with(j3[j3$target == tg, ], tr(c("결합 Wald χ²(3): 세 계수 = 0",
       f(W_A, 2), fp(p_A), fp(holm_A), f(W_B, 2), fp(p_B), fp(holm_B), ""), cls = "joint")))
 }))
-T3 <- tbl(c(th_span(c("", "설정 A: trend 있음", "설정 B: trend 없음", ""), c(1, 3, 3, 1)),
+T3 <- tbl(c(th_span(c("", "설정 1: 추세 있음", "설정 2: 추세 없음", ""), c(1, 3, 3, 1)),
             tr(c("가설 (예측 부호 +)", "계수", "p", "Holm p", "계수", "p", "Holm p", "판정"), "th")),
   body3, "표 4. 사전 가설: 시장 조건에 따른 전이 차이",
   paste0("식 (4)의 상호작용 계수. 조건은 표준화했으므로 계수는 조건 1 표준편차당 전이 계수의 변화다. P2는 s를 상승(s⁺)·하락(s⁻)으로 나눈 식에서 s⁺ 항이다. ",
-         "양측 검정, Newey–West(시차 9). Holm은 설정마다 6개 검정(가설 3 × 만기 2)에 적용한다. 굵게 = Holm p < 0.05. ",
-         "판정 규칙: A·B 모두 통과하면 '유의', 하나만 통과하면 '설정 의존'. ",
+         "예측 부호는 +로 정했지만 전이를 키우는 경로와 줄이는 경로가 모두 있어 검정은 양측이다. Newey–West(시차 9). Holm은 설정마다 6개 검정(가설 3 × 만기 2)에 적용한다. 굵게 = Holm p < 0.05. ",
+         "판정 규칙: 설정 1·2 모두 통과하면 '유의', 하나만 통과하면 '설정 의존'. ",
          "결합 Wald 행의 계수 칸은 χ² 통계량이고, Holm은 만기 2개에 적용한다.", src("paper_table3.csv", "paper_table3_joint.csv")))
 
 # ---- 표 4 --------------------------------------------------------------------------
@@ -184,11 +183,11 @@ svg1 <- paste0(
   "<rect width='1000' height='505' fill='#ffffff'/>",
   # panel (a)
   tx(20, 26, "(a) 보통의 하루", 20, 700, INK, "start"),
-  tx(40, 62, "부록 B의 조건 G, F, V (한국 t일 마감 기준)", 19, 700, INK, "start"),
-  tx(40, 85, "정책 기대, 외국인 수급, 위험회피", 16.5, 400, MUTE, "start"),
+  tx(40, 62, "통제: 전날 변화 Δy(t), 더미 D(t)", 19, 700, INK, "start"),
+  tx(40, 85, "한국 t일 마감 때 알려진 값", 16.5, 400, MUTE, "start"),
   ln(250, 94, 250, 122, MUTE, 1.2, "4 3"),
   tx(620, 62, "충격 s(t) = 미국 금리 변화 (bp)", 19, 700),
-  tx(620, 85, "같은 밤 주가 방향 → 충격 성격 (부록 B)", 16.5, 400, MUTE),
+  tx(620, 85, "한국 t일 마감 뒤 끝난 미국 거래일의 합", 16.5, 400, MUTE),
   ln(30, 184, 975, 184, INK, 1.5, arrow = TRUE),
   box2(40, 124, 210, KR, "#eef4fc", "한국 t일 마감", "종가 y(t)"),
   box2(400, 124, 280, US, "#fdf1eb", "미국 d일 장", "한국 시간으로 밤"),
@@ -213,8 +212,8 @@ FIG1_SVG <- "output/figures/paper_figure1_timing.svg"
 writeLines(svg1, FIG1_SVG, useBytes = TRUE)
 F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
-             "부록 B의 조건 변수는 한국 t일 마감 때 알려진 값만 쓴다. 미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절, 표 2의 같은 날 점검). ",
-             "미국 휴장일은 그날 변화가 0으로 들어가고, 결측은 보간하지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
+             "미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절, 표 2의 같은 날 점검). ",
+             "미국 휴장일은 그날 변화가 0으로 들어가고, 결측은 보간하지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다. 부록 B의 조건 변수도 한국 t일 마감 때 알려진 값만 쓴다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
 
 # ---- 그림 2 ------------------------------------------------------------------------
 # Redrawn as SVG from res$rolling_beta (the same series as figure5_rolling_beta.png) so the
@@ -256,7 +255,7 @@ F2 <- paste0("<figure class='fig'><figcaption>그림 2. 250일 롤링 전이 계
 ur <- res$unit_root
 ur <- ur[ur$series %in% c("kr3y (level)", "kr10y (level)", "us2y (level)", "us10y (level)", "dy_kr3y", "dy_kr10y",
                         "s_us2y", "s_us10y", "abs_kr1y_gap", "fut3_cum", "vix"), ]   # main text + appendix B conditions (11-29 trim)
-used_ko <- function(x) ifelse(x == "level", "수준", ifelse(x == "250-day rolling z", "250일 z", "–"))
+used_ko <- function(x, s) ifelse(grepl("(level)", s, fixed = TRUE), "차분", ifelse(x == "level", "수준", ifelse(x == "250-day rolling z", "250일 z", "그대로")))
 ser_ko <- c("kr3y (level)" = "국고채 3년 금리 (수준)", "kr10y (level)" = "국고채 10년 금리 (수준)",
             "us2y (level)" = "미국 2년 금리 (수준)", "us10y (level)" = "미국 10년 금리 (수준)",
             dy_kr3y = "국고채 3년 일별 변화 Δy", dy_kr10y = "국고채 10년 일별 변화 Δy",
@@ -264,10 +263,10 @@ ser_ko <- c("kr3y (level)" = "국고채 3년 금리 (수준)", "kr10y (level)" =
             fut3_cum = "F: 외국인 3년 선물 누적 순매수", vix = "V: log VIX")
 TA1 <- tbl(tr(c("계열", "N", "ADF τ", "5% 임계값", "KPSS", "KPSS p", "I(1) 판정", "분석에 쓴 형태"), "th"),
   sapply(seq_len(nrow(ur)), function(i) with(ur[i, ], tr(c(ser_ko[[series]], format(n, big.mark = ","), f(adf_tau, 2), f(adf_cv5, 2), f(kpss, 3),
-    fp(kpss_p), ifelse(I1, "예", "아니오"), used_ko(used_as))))),
+    fp(kpss_p), ifelse(I1, "예", "아니오"), used_ko(used_as, series))))),
   "표 A1. 단위근 검정",
   paste0("ADF는 상수항과 AIC 시차, KPSS는 수준 정상성 귀무가설. I(1) 판정 = ADF가 단위근을 기각하지 못하고 KPSS가 정상성을 기각한 경우(사전 규칙). ",
-         "금리 수준은 I(1)이라 분석에는 차분을 쓴다. 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
+         "금리 수준은 I(1)이라 분석에는 차분(Δy, s)을 쓴다. 국고채 변화의 KPSS는 5%에서 경계적으로 기각하지만 1%에서는 기각하지 못한다(3.1절). 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
 # A2 diagnostics
 dg <- res$diagnostics
 TA2 <- tbl(c(th_span(c("", "Ljung–Box Q(10)", "ARCH LM(5)", "VIF (설정 A 식)"), c(1, 2, 2, 3)),
@@ -403,8 +402,7 @@ svg3 <- paste0(
   ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3년물", 15, 700, KR, "start"),
   ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10년물", 15, 700, US, "start"),
   "</svg>")
-FIG3_SVG <- "output/figures/paper_figure3_horizon_fevd.svg"
-writeLines(svg3, FIG3_SVG, useBytes = TRUE)
+# (old figure 3 of design v7 is no longer written to disk; the paper figure 3 is paper_figure3_us_share.svg)
 F3 <- paste0("<figure class='fig'><figcaption>그림 3. 전이는 며칠 남는가, 시기에 따라 얼마인가</figcaption>",
              "<img src='../figures/paper_figure3_horizon_fevd.svg'><p class='note'>",
              "(a) y(t+h) − y(t)를 s(t)에 회귀한 직접 다단계 계수(HAC 시차 max(9, h)). 통화정책형·성장형은 s × mon을 넣은 같은 식. ",
@@ -445,7 +443,7 @@ per_row <- function(tg, k) { r <- ps[ps$target == tg, ][k, ]; v <- vf[vf$respons
 # GARCH measure of the share: period mean of the daily conditional variance ratio (computed after the v8 run, see design v9 section 2)
 gvr <- function(tg, k) { cv <- P5$cond_vr[P5$cond_vr$target == tg, ]; late <- cv$date >= as.Date("2020-01-01")
   mean(cv$vr[if (k == 1) !late else late]) }
-fpb <- function(p) ifelse(is.na(p), "–", ifelse(p < 0.001, formatC(p, format = "f", digits = 4), formatC(p, format = "f", digits = 3)))
+fpb <- function(p) ifelse(is.na(p), "–", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
 ci_txt <- function(lo, hi, pct = FALSE) if (pct) paste0("[", f(100 * lo, 1), ", ", f(100 * hi, 1), "]") else paste0("[", f(lo, 2), ", ", f(hi, 2), "]")
 l_row <- function(code, lab) { cells <- lab
   for (tg in c("k3", "k10")) { r <- t5x[startsWith(t5x$test, code) & t5x$target == tg, ]; pc <- code == "L1"
@@ -460,8 +458,8 @@ TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e
   "표 3. 커진 미국 몫: 세 가지 측정과 분해",
   paste0("(a) 식 (1)을 기간마다 추정. σ_s = 미국 충격 표준편차, σ_e = 잔차 표준편차, 분산 비율 = β²σ²_s / (β²σ²_s + σ²_e). ",
          "VAR 몫 = 4변수 VAR(시차 1, Cholesky 미국 → 한국) 10일 예측오차 분산분해에서 미국 두 충격의 몫. ",
-         "GARCH 몫 = 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산과 연도별 β로 구한 날마다의 분산 비율의 기간 평균(서술적 분석). ",
-         "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = −Δlog σ²_e (후기 − 전기). C_e < 0은 한국 고유 변동이 커져 미국 몫을 줄였다는 뜻이다. L1은 %p, L2–L5는 로짓 단위다. 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
+         "GARCH 몫 = 미국 충격과, 식 (1)에서 β와 상수항을 연도마다 둔 회귀 잔차의 GARCH(1,1)-t 조건부 분산을 연도별 β와 결합한 날마다의 분산 비율의 기간 평균(분해 결과를 본 뒤 계산한 서술적 값). ",
+         "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = −Δlog σ²_e (2020년대 − 2010년대). C_e < 0은 한국 고유 변동이 커져 미국 몫을 줄였다는 뜻이다. L1은 %p, L2–L5는 로짓 단위다. 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
          "L2·L5는 단측, L3·L4는 양측. Holm은 L2–L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 롤링 분석에서 이미 관찰한 방향의 확인이라 보정에서 뺀다.",
          src("res$part5$period_stats, $tests, $var_fevd")))
 
@@ -528,7 +526,7 @@ TM <- tbl(c(th_span(c("", "3년물 (← 미 2년)", "10년물 (← 미 10년)"),
   "표 4. 강해진 전이는 남는가: 기간별 누적 반응",
   paste0("4변수 VAR(시차 ", res$part4$var_model$lag_bic, ")를 기간마다 추정하고, 짝 미국 금리를 Cholesky 순서 맨 앞에 두어 그 금리가 첫날 1bp 움직이는 충격에 대한 국고채의 h일 누적 반응 CIRF(h)를 구한다. ",
          "M1은 단측, M2는 양측이며 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p다. Holm은 M1–M2 × 만기 2 = 4개(굵게 = Holm p < 0.05). ",
-         "마지막 행은 y(t+h) − y(t)를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다.",
+         "단위는 미국 1bp당 bp다. 마지막 행은 100·(y(t+h) − y(t))를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다.",
          src("res$part6$tests, $cirf, $direct")))
 TM <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TM, fixed = TRUE)
 
@@ -563,14 +561,14 @@ FIGM_SVG <- "output/figures/paper_figure4_persistence.svg"
 writeLines(svg5, FIGM_SVG, useBytes = TRUE)
 FM <- paste0("<figure class='fig'><figcaption>그림 4. 미국 1bp 충격에 대한 국고채의 누적 반응, 기간별</figcaption>",
              "<img src='../figures/paper_figure4_persistence.svg'><p class='note'>",
-             "선 = 기간별 VAR의 누적 반응 CIRF(h), 띠 = 블록 부트스트랩 90% 구간(5–95% 분위), 점 = 같은 기간의 직접 다단계 회귀 계수. 표 4와 같은 정의.",
+             "선 = 기간별 VAR의 누적 반응 CIRF(h), 띠 = 각 기간 CIRF(h)의 블록 부트스트랩 90% 구간(5–95% 분위), 점 = 같은 기간의 직접 다단계 회귀 계수. 단위는 미국 1bp당 bp. 표 4의 95% 구간은 두 기간의 차이에 대한 것이라 이 띠와 다르다.",
              src("res$part6$cirf, $direct"), "</p></figure>")
 
 g_row <- function(i) { r <- gc6[i, ]
   tr(c(if (r$period == "2010-2019") tg_short_ko[r$target] else "", c("2010-2019" = "2010–19", "2020-2026" = "2020–26")[r$period],
        f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", if (r$c < 1e-4) "–" else f(r$se_c, 3), ")</span>"),   # no se at the boundary c = 0
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
-TG <- tbl(tr(c("", "기간", "ω", "a + b", "c (강건 표준오차)", "c = 0 LR p", "변동성 경로 몫 VS", "함의된 무조건 분산 E[σ²]", "회귀 잔차 분산"), "th"),
+TG <- tbl(tr(c("", "기간", "ω (bp²)", "a + b", "c (강건 표준오차)", "c = 0 LR p", "변동성 경로 몫 VS", "함의된 무조건 분산 E[σ²] (bp²)", "회귀 잔차 분산 (bp²)"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
   "표 5. 미국 충격은 국고채 변동성으로도 들어오는가: 기간별 GARCH-X",
   paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). 판정은 LR p로 한다. c가 경계 0 근처라 강건 표준오차에 따른 t값(1.4–1.5)은 LR보다 약하고, c = 0에 붙은 칸은 표준오차를 표시하지 않는다. ",
@@ -591,14 +589,14 @@ TDX <- tbl(tr(c("점검", "3년물", "10년물"), "th"),
   c(tr(c("식 (1) 잔차 Ljung–Box Q(10) p", fp(dgm$lb_p[dgm$target == "k3"]), fp(dgm$lb_p[dgm$target == "k10"]))),
     tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$arch_p[dgm$target == "k3"]), ")"),
          paste0(f(dgm$arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$arch_p[dgm$target == "k10"]), ")"))),
-    tr(c("GARCH-X 표준화 잔차 Ljung–Box(10) p: z, z² (전기 / 후기)", gpz("k3"), gpz("k10")), cls = "sec"),
-    tr(c("GARCH-X 지속성 a + b (전기 / 후기)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
+    tr(c("GARCH-X 표준화 잔차 Ljung–Box(10) p: u, u² (2010년대 / 2020년대)", gpz("k3"), gpz("k10")), cls = "sec"),
+    tr(c("GARCH-X 지속성 a + b (2010년대 / 2020년대)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
     tr(c("공적분 Phillips–Ouliaris Pz (5% 임계값, 판정)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
     tr(c("공적분 Johansen trace r = 0 (5% 임계값, 판정)", cocell(2, "jo_r0", "jo_r0_cv5", "jo_reject_r0"), cocell(1, "jo_r0", "jo_r0_cv5", "jo_reject_r0"))),
-    paste0("<tr class='sec'><td colspan='3'>VAR 안정성(4변수, 두 만기 공통): 동반행렬 고유값의 최대 절댓값 · 시차 1: 전기 ", f(vr1$early, 3), ", 후기 ", f(vr1$late, 3),
-           " · 시차 2: 전기 ", f(vr2$early, 3), ", 후기 ", f(vr2$late, 3), "</td></tr>")),
+    paste0("<tr class='sec'><td colspan='3'>VAR 안정성(4변수, 두 만기 공통): 동반행렬 고유값의 최대 절댓값 · 시차 1: 2010년대 ", f(vr1$early, 3), ", 2020년대 ", f(vr1$late, 3),
+           " · 시차 2: 2010년대 ", f(vr2$early, 3), ", 2020년대 ", f(vr2$late, 3), "</td></tr>")),
   "표 A3. 모형 진단",
-  paste0("식 (1)은 전체 표본, GARCH-X는 식 (5)의 기간별 추정(전기 2010–2019, 후기 2020–2026)이다. Ljung–Box와 ARCH LM의 귀무가설은 자기상관 없음, ARCH 효과 없음이다. ",
+  paste0("식 (1)은 전체 표본, GARCH-X는 식 (5)의 기간별 추정(2010–2019년, 2020–2026년)이다. u는 표준화 잔차다. Ljung–Box와 ARCH LM의 귀무가설은 자기상관 없음, ARCH 효과 없음이다. ",
          "공적분의 귀무가설은 공적분 없음이고, 짝은 국고 3년–미 2년, 국고 10년–미 10년 금리 수준이다. VAR는 고유값 절댓값이 모두 1보다 작으면 안정이다.",
          src("diagnostics.csv", "table11e_part6_variance_channel.csv", "table11f_part6_var_roots.csv", "table9j_part4_cointegration.csv")))
 
@@ -637,6 +635,7 @@ writeLines(html, OUT_HTML, useBytes = TRUE)
 message("wrote ", OUT_HTML)
 
 chrome <- "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+OUT_PDF <- "reports/본문_표_초안.pdf"   # local preview only (not part of the submission file)
 if (file.exists(chrome)) {
   args <- c("--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files",
             paste0("--print-to-pdf=", shQuote(normalizePath(OUT_PDF, mustWork = FALSE))),
