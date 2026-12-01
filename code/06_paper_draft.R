@@ -66,6 +66,12 @@ for (k in names(blocks)) {
   tag <- paste0("<p>[[", k, "]]</p>")
   if (grepl(tag, body, fixed = TRUE)) { body <- gsub(tag, blocks[[k]], body, fixed = TRUE); used <- c(used, k) }
 }
+# figures inline (not <img>) so their text uses the paper's web font
+for (f in unique(regmatches(body, gregexpr("<img src='../figures/paper_figure[^']+\\.svg'>", body))[[1]])) {
+  svg <- paste(readLines(file.path("output/figures", sub(".*/([^/']+)'>$", "\\1", f)), encoding = "UTF-8"), collapse = "\n")
+  body <- sub(f, svg, body, fixed = TRUE)
+}
+body <- sub("<p><strong>가설.</strong>", "<p class='gap'><strong>가설.</strong>", body, fixed = TRUE)
 left <- regmatches(body, gregexpr("\\[\\[[^]]+\\]\\]", body))[[1]]
 if (length(left)) stop("unknown placeholders: ", paste(left, collapse = ", "))
 
@@ -98,6 +104,8 @@ header.front p.etitle { text-align: center; text-indent: 0; font-size: 11.5pt; m
 header.front p.byline { text-align: center; text-indent: 0; font-size: 10pt; margin: 0 0 14pt; }
 header.front p.abs { text-indent: 0; font-size: 9.5pt; line-height: 1.5; margin: 0 5% 5pt; }
 figure { margin: 10pt 0 14pt; }
+figure.fig svg { display: block; width: 100%; height: auto; border: 0.5px solid #e4e3dd; }
+p.gap { margin-top: 1em; }
 figcaption { font-family: inherit; font-weight: 400; font-size: 10pt; } b.lab { font-weight: 700; }
 figure.fig figcaption { text-align: center; margin: 6pt 0 3pt; }
 figure.tbl figcaption { text-align: center; margin: 0 0 5pt; }   /* table titles centred above, like figure titles below */
