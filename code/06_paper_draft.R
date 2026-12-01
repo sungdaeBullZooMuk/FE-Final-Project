@@ -89,7 +89,7 @@ body <- gsub("<p class='note'>(?!주)", "<p class='note'><span class='nlab'>주:
 
 css <- paste0(E$css, "
 /* body: serif, justified, first-line indent, no gap between paragraphs (journal style). Math is KaTeX, so the
-   11-24 reason for a sans face (serif mangled χ², R²) no longer applies; tables stay sans for tabular figures. */
+   11-24 reason for a sans face (serif mangled χ², R²) no longer applies; tables and notes are serif too (12-01). */
 body { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-size: 10.5pt; line-height: 1.6; }
 h1 { font-family: inherit; font-size: 16pt; line-height: 1.4; margin: 0 0 6pt; text-align: center; }
 h2 { font-family: inherit; font-size: 12.5pt; font-weight: 700; margin: 16pt 0 6pt; break-after: avoid; }
@@ -106,6 +106,7 @@ header.front p.abs { text-indent: 0; font-size: 9.5pt; line-height: 1.5; margin:
 figure { margin: 10pt 0 14pt; }
 figure.fig svg { display: block; width: 100%; height: auto; border: 0.5px solid #e4e3dd; }
 p.gap { margin-top: 1em; }
+table, p.note { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-variant-numeric: tabular-nums lining-nums; }
 figcaption { font-family: inherit; font-weight: 400; font-size: 10pt; } b.lab { font-weight: 700; }
 figure.fig figcaption { text-align: center; margin: 6pt 0 3pt; }
 figure.tbl figcaption { text-align: center; margin: 0 0 5pt; }   /* table titles centred above, like figure titles below */
