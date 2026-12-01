@@ -174,39 +174,39 @@ ln <- function(x1, y1, x2, y2, col = INK, w = 1.2, dash = NULL, arrow = FALSE)
 brk <- function(x1, x2, y, up = FALSE) { d <- if (up) -12 else 12
   sprintf("<path d='M%g,%g L%g,%g L%g,%g L%g,%g' fill='none' stroke='%s' stroke-width='1.4'/>", x1, y, x1, y + d, x2, y + d, x2, y, INK) }
 box2 <- function(x, y, w, col, fillc, l1, l2)    # two-line box, 60 high
-  paste0(bx(x, y, w, 60, col, fillc), tx(x + w / 2, y + 26, l1, 18, 700, col), tx(x + w / 2, y + 49, l2, 17, 400, col))
-# sizes in viewBox units: the figure is the text width (~504 pt) in the paper, so 17 ~ 8.5 pt, 18 ~ 9 pt and 19 ~ 9.5 pt (all four figures)
+  paste0(bx(x, y, w, 60, col, fillc), tx(x + w / 2, y + 26, l1, 16, 700, col), tx(x + w / 2, y + 49, l2, 15, 400, col))
+# sizes in viewBox units: the figure is the text width (~504 pt) in the paper, so 15 ~ 7.5 pt, 16 ~ 8 pt and 17 ~ 8.5 pt (all four figures)
 nb <- length(us_days); ux0 <- 330; uw <- (420 - 16 * (nb - 1)) / nb
 svg1 <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 505' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<defs><marker id='ar' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='", MUTE, "'/></marker></defs>",
   "<rect width='1000' height='505' fill='#ffffff'/>",
   # panel (a)
-  tx(20, 26, "(a) 보통의 하루", 19, 700, INK, "start"),
-  tx(40, 62, "통제: 전날 변화 Δy(t), 더미 D(t)", 18, 700, INK, "start"),
-  tx(40, 85, "한국 t일 마감 때 알려진 값", 17, 400, MUTE, "start"),
+  tx(20, 26, "(a) 보통의 하루", 17, 700, INK, "start"),
+  tx(40, 62, "통제: 전날 변화 Δy(t), 더미 D(t)", 16, 700, INK, "start"),
+  tx(40, 85, "한국 t일 마감 때 알려진 값", 15, 400, MUTE, "start"),
   ln(250, 94, 250, 122, MUTE, 1.2, "4 3"),
-  tx(620, 62, "충격 s(t) = 미국 금리 변화 (bp)", 18, 700),
-  tx(620, 85, "한국 t일 마감 뒤 끝난 미국 거래일의 합", 17, 400, MUTE),
+  tx(620, 62, "충격 s(t) = 미국 금리 변화 (bp)", 16, 700),
+  tx(620, 85, "한국 t일 마감 뒤 끝난 미국 거래일의 합", 15, 400, MUTE),
   ln(30, 184, 975, 184, INK, 1.5, arrow = TRUE),
   box2(40, 124, 210, KR, "#eef4fc", "한국 t일 마감", "종가 y(t)"),
   box2(400, 124, 280, US, "#fdf1eb", "미국 d일 장", "한국 시간으로 밤"),
   box2(760, 124, 200, KR, "#eef4fc", "한국 t+1일 마감", "종가 y(t+1)"),
-  brk(145, 860, 192), tx(500, 234, "목표 Δy(t+1) = y(t+1) − y(t) (bp)", 18, 700),
+  brk(145, 860, 192), tx(500, 234, "목표 Δy(t+1) = y(t+1) − y(t) (bp)", 16, 700),
   # divider
   ln(20, 258, 980, 258, "#d9d8d2", 1),
   # panel (b)
-  tx(20, 292, paste0("(b) 한국 휴장이 낀 실제 사례: ", format(ac$date, "%Y"), "년 ", md(ac$date), " → ", md(ac$date1)), 19, 700, INK, "start"),
-  tx(540, 326, paste0("s(t) = 미 2년 금리 ", md(max(us_days)), " 종가 − ", md(min(us_days) - 1), " 종가 = ", sg(ac$s_us2y), "bp"), 18, 700),
+  tx(20, 292, paste0("(b) 한국 휴장이 낀 실제 사례: ", format(ac$date, "%Y"), "년 ", md(ac$date), " → ", md(ac$date1)), 17, 700, INK, "start"),
+  tx(540, 326, paste0("s(t) = 미 2년 금리 ", md(max(us_days)), " 종가 − ", md(min(us_days) - 1), " 종가 = ", sg(ac$s_us2y), "bp"), 16, 700),
   tx(540, 350, paste0("미국 거래일 ", nb, "개 변화의 합. 한국은 ",
-                      if (length(kr_gap)) paste0(md(min(kr_gap)), "–", md(max(kr_gap)), " 휴장") else "휴장 없음", " (휴장 더미 = 1)"), 17, 400, MUTE),
+                      if (length(kr_gap)) paste0(md(min(kr_gap)), "–", md(max(kr_gap)), " 휴장") else "휴장 없음", " (휴장 더미 = 1)"), 15, 400, MUTE),
   brk(ux0, ux0 + 420, 372, up = TRUE),
   ln(30, 436, 975, 436, INK, 1.5, arrow = TRUE),
   box2(40, 376, 210, KR, "#eef4fc", paste0("한국 ", md(ac$date), "(", wd(ac$date), ")"), "종가"),
   paste0(sapply(seq_len(nb), function(i) { x <- ux0 + (i - 1) * (uw + 16)
     box2(x, 376, uw, US, "#fdf1eb", paste0(md(us_days[i]), "(", wd(us_days[i]), ")"), "미국 장") }), collapse = ""),
   box2(790, 376, 170, KR, "#eef4fc", paste0("한국 ", md(ac$date1), "(", wd(ac$date1), ")"), "종가"),
-  brk(145, 875, 444), tx(510, 488, paste0("Δy(t+1) 국고채 3년 = ", sg(ac$dy_kr3y), "bp (", md(ac$date), " 종가 → ", md(ac$date1), " 종가)"), 18, 700),
+  brk(145, 875, 444), tx(510, 488, paste0("Δy(t+1) 국고채 3년 = ", sg(ac$dy_kr3y), "bp (", md(ac$date), " 종가 → ", md(ac$date1), " 종가)"), 16, 700),
   "</svg>")
 FIG1_SVG <- "output/figures/paper_figure1_timing.svg"
 writeLines(svg1, FIG1_SVG, useBytes = TRUE)
@@ -234,14 +234,14 @@ svg2 <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 400' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<rect width='1000' height='400' fill='#ffffff'/>",
   paste0(sapply(yt, function(v) paste0(ln(X0, py(v), X1, py(v), if (v == 0) "#8a8984" else "#e4e3dd", 1),
-                                         tx(X0 - 10, py(v) + 6, formatC(v, format = "f", digits = 1), 17, 400, MUTE, "end"))), collapse = ""),
+                                         tx(X0 - 10, py(v) + 6, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(xt, function(y) { x <- px(as.Date(paste0(y, "-01-01")))
-    paste0(ln(x, Y1, x, Y1 + 6, MUTE, 1), tx(x, Y1 + 28, y, 17, 400, MUTE)) }), collapse = ""),
-  tx(X0, 30, "전이 계수", 17, 400, MUTE, "start"),
-  tx((X0 + X1) / 2, Y1 + 46, "창의 끝 날짜", 17, 400, MUTE),
+    paste0(ln(x, Y1, x, Y1 + 6, MUTE, 1), tx(x, Y1 + 28, y, 15, 400, MUTE)) }), collapse = ""),
+  tx(X0, 30, "전이 계수", 15, 400, MUTE, "start"),
+  tx((X0 + X1) / 2, Y1 + 46, "창의 끝 날짜", 15, 400, MUTE),
   full_of("k3"), full_of("k10"), path_of("k3"), path_of("k10"),
-  ln(500, 22, 536, 22, KR, 2.4), tx(544, 28, "3년물 (← 미 2년)", 18, 700, KR, "start"),
-  ln(740, 22, 776, 22, US, 2.4), tx(784, 28, "10년물 (← 미 10년)", 18, 700, US, "start"),
+  ln(500, 22, 536, 22, KR, 2.4), tx(544, 28, "3년물 (← 미 2년)", 16, 700, KR, "start"),
+  ln(740, 22, 776, 22, US, 2.4), tx(784, 28, "10년물 (← 미 10년)", 16, 700, US, "start"),
   "</svg>")
 FIG2_SVG <- "output/figures/paper_figure2_rolling.svg"
 writeLines(svg2, FIG2_SVG, useBytes = TRUE)
@@ -385,22 +385,22 @@ svg3 <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ", W3, " ", H3, "' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<rect width='", W3, "' height='", H3, "' fill='#ffffff'/>",
   paste0(sapply(seq(0, ax_a$ymax, 0.1), function(v) paste0(ln(ax_a$x0, pya(v), ax_a$x1, pya(v), if (v == 0) GRY else "#e4e3dd", 1),
-    tx(ax_a$x0 - 8, pya(v) + 5, formatC(v, format = "f", digits = 1), 17, 400, MUTE, "end"))), collapse = ""),
-  paste0(sapply(1:10, function(h) tx(pxa(h), ax_a$y1 + 24, h, 17, 400, MUTE)), collapse = ""),
-  tx((ax_a$x0 + ax_a$x1) / 2, ax_a$y1 + 46, "h (한국 거래일)", 17, 400, MUTE),
-  tx(ax_a$x0, 24, "(a) 10년물: h일 누적 전이 β_h", 19, 700, INK, "start"),
+    tx(ax_a$x0 - 8, pya(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
+  paste0(sapply(1:10, function(h) tx(pxa(h), ax_a$y1 + 24, h, 15, 400, MUTE)), collapse = ""),
+  tx((ax_a$x0 + ax_a$x1) / 2, ax_a$y1 + 46, "h (한국 거래일)", 15, 400, MUTE),
+  tx(ax_a$x0, 24, "(a) 10년물: h일 누적 전이 β_h", 17, 700, INK, "start"),
   pline(pxa(mh$h), pya(mh$beta_monetary), US, 2.4), pline(pxa(mh$h), pya(mh$beta_growth), KR, 2.4), pline(pxa(mh$h), pya(mh$beta), GRY, 1.6, "5 4"),
-  tx(pxa(10) - 4, pya(mh$beta_monetary[10]) - 10, "통화정책형", 17, 700, US, "end"),
-  tx(pxa(10) - 4, pya(mh$beta_growth[10]) + 22, "성장형", 17, 700, KR, "end"),
-  tx(pxa(1) + 4, pya(mh$beta[1]) + 24, "전체", 17, 400, GRY, "start"),
+  tx(pxa(10) - 4, pya(mh$beta_monetary[10]) - 10, "통화정책형", 15, 700, US, "end"),
+  tx(pxa(10) - 4, pya(mh$beta_growth[10]) + 22, "성장형", 15, 700, KR, "end"),
+  tx(pxa(1) + 4, pya(mh$beta[1]) + 24, "전체", 15, 400, GRY, "start"),
   paste0(sapply(seq(0, ax_b$ymax, 0.1), function(v) paste0(ln(ax_b$x0, pyb(v), ax_b$x1, pyb(v), if (v == 0) GRY else "#e4e3dd", 1),
-    tx(ax_b$x0 - 8, pyb(v) + 5, paste0(round(100 * v), "%"), 17, 400, MUTE, "end"))), collapse = ""),
-  paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxb(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_b$y1, x, ax_b$y1 + 5, MUTE, 1), tx(x, ax_b$y1 + 24, y, 17, 400, MUTE)) }), collapse = ""),
-  tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "창의 끝 날짜", 17, 400, MUTE),
-  tx(ax_b$x0, 24, "(b) 국고채 예측오차 분산 중 미국 충격 몫", 19, 700, INK, "start"),
+    tx(ax_b$x0 - 8, pyb(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
+  paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxb(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_b$y1, x, ax_b$y1 + 5, MUTE, 1), tx(x, ax_b$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
+  tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "창의 끝 날짜", 15, 400, MUTE),
+  tx(ax_b$x0, 24, "(b) 국고채 예측오차 분산 중 미국 충격 몫", 17, 700, INK, "start"),
   pline(pxb(rf$end_date), pyb(rf$us_share_kr3), KR, 1.8), pline(pxb(rf$end_date), pyb(rf$us_share_kr10), US, 1.8),
-  ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3년물", 17, 700, KR, "start"),
-  ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10년물", 17, 700, US, "start"),
+  ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3년물", 15, 700, KR, "start"),
+  ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10년물", 15, 700, US, "start"),
   "</svg>")
 # (old figure 3 of design v7 is no longer written to disk; the paper figure 3 is paper_figure3_us_share.svg)
 F3 <- paste0("<figure class='fig'><figcaption>그림 3. 전이는 며칠 남는가, 시기에 따라 얼마인가</figcaption>",
@@ -475,22 +475,22 @@ svgD <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ", W4, " ", H4, "' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<rect width='", W4, "' height='", H4, "' fill='#ffffff'/>",
   paste0(sapply(seq(0, ax_c$ymax, 0.1), function(v) paste0(ln(ax_c$x0, pyc(v), ax_c$x1, pyc(v), if (v == 0) GRY else "#e4e3dd", 1),
-    tx(ax_c$x0 - 8, pyc(v) + 5, paste0(round(100 * v), "%"), 17, 400, MUTE, "end"))), collapse = ""),
-  paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxc(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_c$y1, x, ax_c$y1 + 5, MUTE, 1), tx(x, ax_c$y1 + 24, y, 17, 400, MUTE)) }), collapse = ""),
-  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 17, 400, MUTE),
-  tx(ax_c$x0, 24, "(a) VAR 분산분해의 미국 몫 (롤링)", 19, 700, INK, "start"),
+    tx(ax_c$x0 - 8, pyc(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
+  paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxc(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_c$y1, x, ax_c$y1 + 5, MUTE, 1), tx(x, ax_c$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
+  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 15, 400, MUTE),
+  tx(ax_c$x0, 24, "(a) VAR 분산분해의 미국 몫 (롤링)", 17, 700, INK, "start"),
   pline(pxc(rf$end_date), pyc(rf$us_share_kr3), KR, 1.8), pline(pxc(rf$end_date), pyc(rf$us_share_kr10), US, 1.8),
-  ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3년물", 17, 700, KR, "start"),
-  ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10년물", 17, 700, US, "start"),
+  ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3년물", 15, 700, KR, "start"),
+  ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10년물", 15, 700, US, "start"),
   paste0(sapply(seq(ax_d$ymin, ax_d$ymax, 0.5), function(v) paste0(ln(ax_d$x0, pyd(v), ax_d$x1, pyd(v), if (v == 0) GRY else "#e4e3dd", 1),
-    tx(ax_d$x0 - 8, pyd(v) + 5, formatC(v, format = "f", digits = 1), 17, 400, MUTE, "end"))), collapse = ""),
-  paste0(sapply(seq(2011, 2026, 3), function(y) tx(pxd(y), ax_d$y1 + 24, y, 17, 400, MUTE)), collapse = ""),
-  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도 (표본 평균 대비 로그 차이)", 17, 400, MUTE),
-  tx(ax_d$x0, 24, "(b) 10년물 연도별 분해", 19, 700, INK, "start"),
+    tx(ax_d$x0 - 8, pyd(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
+  paste0(sapply(seq(2011, 2026, 3), function(y) tx(pxd(y), ax_d$y1 + 24, y, 15, 400, MUTE)), collapse = ""),
+  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도 (표본 평균 대비 로그 차이)", 15, 400, MUTE),
+  tx(ax_d$x0, 24, "(b) 10년물 연도별 분해", 17, 700, INK, "start"),
   pline(pxd(cy$year), pyd(cy$c_s), US, 2.2), pline(pxd(cy$year), pyd(cy$c_beta), KR, 2.2), pline(pxd(cy$year), pyd(cy$c_e), GRN, 2.2, "6 4"),
-  ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "충격 크기", 17, 700, US, "start"),
-  ln(ax_d$x0 + 135, ax_d$y0 + 6, ax_d$x0 + 165, ax_d$y0 + 6, KR, 2.4), tx(ax_d$x0 + 171, ax_d$y0 + 11, "전이 계수", 17, 700, KR, "start"),
-  ln(ax_d$x0 + 260, ax_d$y0 + 6, ax_d$x0 + 290, ax_d$y0 + 6, GRN, 2.4, "6 4"), tx(ax_d$x0 + 296, ax_d$y0 + 11, "한국 고유 변동", 17, 700, GRN, "start"),
+  ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "충격 크기", 15, 700, US, "start"),
+  ln(ax_d$x0 + 135, ax_d$y0 + 6, ax_d$x0 + 165, ax_d$y0 + 6, KR, 2.4), tx(ax_d$x0 + 171, ax_d$y0 + 11, "전이 계수", 15, 700, KR, "start"),
+  ln(ax_d$x0 + 260, ax_d$y0 + 6, ax_d$x0 + 290, ax_d$y0 + 6, GRN, 2.4, "6 4"), tx(ax_d$x0 + 296, ax_d$y0 + 11, "한국 고유 변동", 15, 700, GRN, "start"),
   "</svg>")
 TD <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TD, fixed = TRUE)
 FIGD_SVG <- "output/figures/paper_figure3_us_share.svg"
@@ -542,20 +542,20 @@ panel5 <- function(a) { dE <- cr6[cr6$target == a$tg & cr6$period == "2010-2019"
   dd <- dr6[dr6$target == a$tg, ]
   paste0(
     paste0(sapply(seq(0, ymx5, 0.1), function(v) paste0(ln(a$x0, py5(v), a$x1, py5(v), if (v == 0) GRY else "#e4e3dd", 1),
-      tx(a$x0 - 8, py5(v) + 5, formatC(v, format = "f", digits = 1), 17, 400, MUTE, "end"))), collapse = ""),
-    paste0(sapply(1:10, function(h) tx(px5(a, h), y51 + 24, h, 17, 400, MUTE)), collapse = ""),
-    tx((a$x0 + a$x1) / 2, y51 + 46, "h (한국 거래일)", 17, 400, MUTE),
-    tx(a$x0, 24, a$ttl, 19, 700, INK, "start"),
+      tx(a$x0 - 8, py5(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
+    paste0(sapply(1:10, function(h) tx(px5(a, h), y51 + 24, h, 15, 400, MUTE)), collapse = ""),
+    tx((a$x0 + a$x1) / 2, y51 + 46, "h (한국 거래일)", 15, 400, MUTE),
+    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"),
     band(a, dE, KR), band(a, dL, US),
     pline(px5(a, dE$h), py5(dE$cirf), KR, 2.4), pline(px5(a, dL$h), py5(dL$cirf), US, 2.4),
     dots(a, dd$h, dd$b_early, KR), dots(a, dd$h, dd$b_late, US)) }
 svg5 <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ", W5, " ", H5, "' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<rect width='", W5, "' height='", H5, "' fill='#ffffff'/>", panel5(ax5[[1]]), panel5(ax5[[2]]),
-  ln(ax5[[1]]$x0 + 10, y50 + 6, ax5[[1]]$x0 + 40, y50 + 6, KR, 2.4), tx(ax5[[1]]$x0 + 46, y50 + 11, "2010–19", 17, 700, KR, "start"),
-  ln(ax5[[1]]$x0 + 130, y50 + 6, ax5[[1]]$x0 + 160, y50 + 6, US, 2.4), tx(ax5[[1]]$x0 + 166, y50 + 11, "2020–26", 17, 700, US, "start"),
+  ln(ax5[[1]]$x0 + 10, y50 + 6, ax5[[1]]$x0 + 40, y50 + 6, KR, 2.4), tx(ax5[[1]]$x0 + 46, y50 + 11, "2010–19", 15, 700, KR, "start"),
+  ln(ax5[[1]]$x0 + 130, y50 + 6, ax5[[1]]$x0 + 160, y50 + 6, US, 2.4), tx(ax5[[1]]$x0 + 166, y50 + 11, "2020–26", 15, 700, US, "start"),
   sprintf("<circle cx='%g' cy='%g' r='4' fill='#ffffff' stroke='%s' stroke-width='1.8'/>", ax5[[1]]$x0 + 265, y50 + 6, MUTE),
-  tx(ax5[[1]]$x0 + 276, y50 + 11, "직접 다단계 회귀", 17, 400, MUTE, "start"),
+  tx(ax5[[1]]$x0 + 276, y50 + 11, "직접 다단계 회귀", 15, 400, MUTE, "start"),
   "</svg>")
 FIGM_SVG <- "output/figures/paper_figure4_persistence.svg"
 writeLines(svg5, FIGM_SVG, useBytes = TRUE)
