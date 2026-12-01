@@ -1,5 +1,5 @@
 # =============================================================================
-# Team_rcode.R  (FE Final Project, single submission file)
+# Team15_rcode.R  (FE Final Project, single submission file)
 # Paper: 국고채 금리의 미국 의존은 왜 커졌나: 충격 확대와 전이 강화의 분해
 #
 # HOW TO RUN: put this file and the csv in one folder and run  Rscript <this file>
@@ -354,14 +354,14 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 # 02_analysis.R
 # FE Final Project: why has the U.S. share of daily Korean government bond yield
 # variation grown? (paper: parts 5 and 6 below = main text; parts 1-4 = appendix B and
-# supporting checks). Runs on Data_team.csv. The design history below explains the
+# supporting checks). Runs on Data_team15.csv. The design history below explains the
 # order in which analyses were fixed before estimation.
 #
 # Run from the "Final Project" folder:
 #   Rscript code/02_analysis.R            # everything
 #   STAGE=1 Rscript code/02_analysis.R    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
 #
-# Outputs: output/Team_result.RData (rename to <team>_result.RData),
+# Outputs: output/Team15_result.RData (rename to <team>_result.RData),
 #          output/tables/*.csv, output/figures/*.png
 #
 # Decisions fixed before estimation (see docs/조건별전이_데이터전처리.md and the data review):
@@ -413,7 +413,7 @@ W       <- 1000                                    # rolling window (pairs)
 STEP_H  <- 20                                      # heatmap / M3 refit step
 START   <- as.Date("2010-01-04")
 START10 <- as.Date("2012-05-31")                   # fut10 z-score available (outline 2-5)
-DATA    <- "Data_team.csv"
+DATA    <- "Data_team15.csv"
 OUT     <- "output"
 dir.create(file.path(OUT, "tables"),  recursive = TRUE, showWarnings = FALSE)
 dir.create(file.path(OUT, "figures"), recursive = TRUE, showWarnings = FALSE)
@@ -1775,19 +1775,19 @@ for (nm in names(pt)) save_tab(pt[[nm]], paste0("paper_", nm))
 # ---- save -------------------------------------------------------------------------
 res$pairs <- A
 res$session <- sessionInfo()
-save(res, file = file.path(OUT, "Team_result.RData"))
-message("saved ", file.path(OUT, "Team_result.RData"))
+save(res, file = file.path(OUT, "Team15_result.RData"))
+message("saved ", file.path(OUT, "Team15_result.RData"))
 
 # ============================== Part 3: paper figures and tables ==============================
 # =============================================================================
 # 05_paper_tables.R
 # Renders the paper's figures 1-4 (output/figures/paper_figure*.svg) and all paper tables with
 # their captions and notes (output/report/paper_tables.html, in paper order and numbering)
-# from output/Team_result.RData.
+# from output/Team15_result.RData.
 # Run from "Final Project":  Rscript code/05_paper_tables.R
 # Part 3 of the submission file (appended by 00_build_submission.R without the PDF step).
 # =============================================================================
-load("output/Team_result.RData")
+load("output/Team15_result.RData")
 stopifnot(!is.null(res$paper))
 pt <- res$paper
 OUT_HTML <- "output/report/paper_tables.html"

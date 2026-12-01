@@ -119,7 +119,7 @@ pre code { font-family: inherit; font-size: inherit; }
 KATEX <- "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/"
 render_js <- "document.querySelectorAll('.math').forEach(function (el) {
   katex.render(el.textContent, el, { displayMode: el.dataset.display === '1', throwOnError: true }); });"
-html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>본문 초안</title>",
+html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>국고채 금리의 미국 의존은 왜 커졌나 (15조)</title>",
                "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=block'>",
                "<link rel='stylesheet' href='", KATEX, "katex.min.css'><script src='", KATEX, "katex.min.js'></script>",
                "<style>", css, "</style></head><body>", body, "<script>", render_js, "</script></body></html>")

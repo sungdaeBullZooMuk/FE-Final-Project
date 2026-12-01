@@ -48,11 +48,11 @@ Rscript code/02_analysis.R              # 분석 전체 → output/ (핵심 v8 +
 Rscript code/04_explainer.R             # reports/연구_쉬운설명.pdf
 Rscript code/05_paper_tables.R          # reports/본문_표_초안.pdf (논문 본문 그림·표)
 Rscript code/06_paper_draft.R           # reports/본문_초안.pdf (paper/*.md에 표·그림을 넣어 조립, 수식은 KaTeX CDN이라 인터넷 필요)
-TEAM=Team3 Rscript code/00_build_submission.R   # submission/Team3_rcode.R
+TEAM=Team15 Rscript code/00_build_submission.R  # submission/: Team15_rcode.R, report, data, result
 ```
 
 `code/03_results_report.R`는 v6 시점 결과 정리(reports/archive/분석결과_정리_v6.pdf)를 만들던 코드로, 더 갱신하지 않는다.
 도식 PDF는 `code/process_map.html`을 Chrome으로 인쇄해 만든다.
 
 ## 제출물 (12/16)
-`Team#_report.pdf`, `Team#_rcode.R`(submission/), `Data_team#.csv`(data/), `Team#_result.RData`(output/). ZIP 금지.
+15조(정우찬, 김혜인). `submission/`의 `Team15_report.pdf`, `Team15_rcode.R`, `Data_team15.csv`, `Team15_result.RData` 네 파일. ZIP 금지. git에는 rcode만 올린다(나머지는 원본이 reports/, data/, output/에 있음).

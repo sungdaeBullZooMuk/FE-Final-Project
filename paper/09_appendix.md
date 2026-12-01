@@ -42,7 +42,7 @@ $\mathrm{trend}(t)$는 선형 시간 추세다.
 
 ### C. 재현 방법
 
-재현 자료는 R 코드 파일(`Team#_rcode.R`), 자료 파일(`Data_team#.csv`), 결과 파일(`Team#_result.RData`)의 세 파일이다. 코드와 자료 파일을 같은 폴더에 두고 `Rscript Team#_rcode.R`을 실행하면 `output/` 폴더에 모든 결과가 만들어진다. 실행 시간은 컴퓨터에 따라 약 10–30분이며, 대부분은 롤링 GARCH 변동성 예측과 블록 부트스트랩에 쓰인다. 필요한 R 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars이고, 난수 시드는 2026으로 고정했다.
+재현 자료는 R 코드 파일(`Team15_rcode.R`), 자료 파일(`Data_team15.csv`), 결과 파일(`Team15_result.RData`)의 세 파일이다. 코드와 자료 파일을 같은 폴더에 두고 `Rscript Team15_rcode.R`을 실행하면 `output/` 폴더에 모든 결과가 만들어진다. 실행 시간은 컴퓨터에 따라 약 10–30분이며, 대부분은 롤링 GARCH 변동성 예측과 블록 부트스트랩에 쓰인다. 필요한 R 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars이고, 난수 시드는 2026으로 고정했다.
 
 코드는 세 부분으로 되어 있다. 1부는 자료 수집 코드로, ECOS API 키와 한국거래소·금융감독원의 수동 내려받기 자료가 필요해 실행되지 않도록 묶어 두었다. 2부는 제공한 자료 파일에서 시작하는 분석 전체로, 결과 파일(리스트 `res`)과 `output/tables/`의 CSV 파일을 만든다. 3부는 이 논문의 그림 1–4(`output/figures/paper_figure*.svg`)와, 모든 표를 논문의 순서와 번호, 주석 그대로 모은 `output/report/paper_tables.html`을 만든다. 각 표·그림의 수치가 들어 있는 파일은 다음과 같다.
 

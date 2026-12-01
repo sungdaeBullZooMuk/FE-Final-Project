@@ -8,3 +8,7 @@
 data_raw/original/fss/*.pdf
 data_raw/original/fss/*.hwp
 __pycache__/
+# submission copies of tracked files (only the rcode is kept in git)
+submission/*.pdf
+submission/*.csv
+submission/*.RData

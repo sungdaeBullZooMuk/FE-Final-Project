@@ -1,7 +1,8 @@
 # Builds the single submission file required by the course guide:
 #   submission/<TEAM>_rcode.R = collection code inside if (FALSE) { } + analysis code
-# Run from the "Final Project" folder:  TEAM=Team3 Rscript code/00_build_submission.R
-TEAM <- Sys.getenv("TEAM", "Team")
+#   plus copies of the report PDF, the data csv and the result file under the team's names.
+# Run from the "Final Project" folder:  TEAM=Team15 Rscript code/00_build_submission.R
+TEAM <- Sys.getenv("TEAM", "Team15")
 dir.create("submission", showWarnings = FALSE)
 collect  <- readLines("code/01_collect_data.R", encoding = "UTF-8")
 analysis <- readLines("code/02_analysis.R", encoding = "UTF-8")
@@ -46,3 +47,9 @@ out <- c(
   tables)
 writeLines(out, file.path("submission", paste0(TEAM, "_rcode.R")), useBytes = TRUE)
 message("wrote submission/", TEAM, "_rcode.R (", length(out), " lines)")
+# the other three submission files (git keeps only the rcode; originals live in reports/, data/, output/)
+cp <- c("reports/본문_초안.pdf" = paste0(TEAM, "_report.pdf"),
+        "data/Data_team.csv"   = paste0("Data_", sub("^Team", "team", TEAM), ".csv"),
+        "output/Team_result.RData" = paste0(TEAM, "_result.RData"))
+for (f in names(cp)) stopifnot(file.copy(f, file.path("submission", cp[[f]]), overwrite = TRUE))
+message("copied ", paste(cp, collapse = ", "))
