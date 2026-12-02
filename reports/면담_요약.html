@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>면담용 연구 요약</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #fbfaf7; --surface: #ffffff; --ink: #1d1d1b; --muted: #5d5c57; --line: #e3e1da;
+  --accent: #1f4e79; --accent-soft: #eaf1f8; --warn-soft: #fbf3e4; --warn: #8a5a12;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --surface: #1f1f1d; --ink: #ecebe6; --muted: #a8a69e; --line: #34332f;
+    --accent: #8fb8e0; --accent-soft: #1d2a37; --warn-soft: #2d2618; --warn: #e0b46a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161615; --surface: #1f1f1d; --ink: #ecebe6; --muted: #a8a69e; --line: #34332f;
+  --accent: #8fb8e0; --accent-soft: #1d2a37; --warn-soft: #2d2618; --warn: #e0b46a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; line-height: 1.7;
+  font-variant-numeric: tabular-nums; }
+main { max-width: 820px; margin: 0 auto; padding: 40px 16px 80px; }
+header { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 28px; }
+header .kicker { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+h1 { font-size: 24px; line-height: 1.4; margin: 0 0 6px; }
+header .sub { color: var(--muted); font-size: 14px; margin: 0; }
+h2 { font-size: 18px; margin: 36px 0 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+h2 .n { color: var(--accent); margin-right: 6px; }
+h3 { font-size: 15.5px; margin: 20px 0 6px; }
+p { margin: 6px 0 10px; }
+ul { margin: 4px 0 12px; padding-left: 20px; }
+li { margin: 3px 0; }
+b, strong { font-weight: 700; }
+.eq { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 10px 0 12px; overflow-x: auto; }
+.eq .katex-display { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 14px; background: var(--surface); }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { font-weight: 500; color: var(--muted); border-bottom: 1.5px solid var(--ink); }
+td.r, th.r { text-align: right; }
+.wrap { overflow-x: auto; }
+.callout { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+.note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+.callout p, .note p { margin: 4px 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 14px; }
+.two > div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+.two h4 { margin: 0 0 4px; font-size: 14.5px; }
+.two p { margin: 2px 0; font-size: 14px; }
+.muted { color: var(--muted); }
+@media (max-width: 600px) { .two { grid-template-columns: 1fr; } body { font-size: 14.5px; } }
+@media print {
+  @page { size: A4; margin: 16mm 15mm; }
+  body { background: #fff; font-size: 10.5pt; }
+  main { padding: 0; max-width: none; }
+  h2 { break-after: avoid; } .eq, table, .two, .callout, .note { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="kicker">금융계량경제학 기말 프로젝트 · 15조 · 정우찬, 김혜인 · 면담용 요약</p>
+  <h1>국고채 금리의 미국 의존은 왜 커졌나</h1>
+  <p class="sub">충격 확대와 전이 강화의 분해</p>
+</header>
+
+<h2><span class="n">1</span>질문</h2>
+<p>국고채 금리의 하루 변동 가운데 미국에서 온 몫이 2010–2019년 <b>3년물 4%, 10년물 11%</b>에서 2020–2026년 <b>18%, 20%</b>로 커졌다. 이 증가가 어디서 왔는지를 두 가지로 나눠 본다.</p>
+<div class="two">
+  <div><h4>충격 확대</h4><p>미국 금리 자체가 더 크게 출렁여서 넘어오는 양이 늘었다.</p><p class="muted">미국 변동성이 진정되면 미국 몫도 준다.</p></div>
+  <div><h4>전이 강화</h4><p>미국 금리가 똑같이 1bp 움직여도 국고채가 더 많이 따라 움직인다.</p><p class="muted">변동성이 진정돼도 의존이 쉽게 줄지 않는다.</p></div>
+</div>
+
+<h2><span class="n">2</span>자료</h2>
+<h3>표본</h3>
+<ul>
+  <li>2010년 1월 4일 – 2026년 10월 30일 일별 자료, 한국 거래일 쌍(t, t+1) <b>4,140개</b></li>
+  <li>2010–2019년 2,466쌍, 2020–2026년 1,674쌍 (분할 시점은 분해 분석 전에 정함)</li>
+</ul>
+<h3>출처</h3>
+<div class="wrap"><table>
+  <tr><th>자료</th><th>출처</th></tr>
+  <tr><td>국고채 3년·10년 금리</td><td>한국은행 경제통계시스템(ECOS)</td></tr>
+  <tr><td>미국 국채 2년·10년 금리</td><td>세인트루이스 연준 FRED</td></tr>
+  <tr><td>FOMC 발표일, 금통위 결정일</td><td>연준·한국은행 홈페이지</td></tr>
+  <tr><td>부록 B 조건 변수</td><td>국고채 1년·기준금리(ECOS), 외국인 3년 국채선물 순매수(한국거래소), VIX(FRED), 충격 분류용 NASDAQ 수익률</td></tr>
+</table></div>
+<h3>정리 원칙</h3>
+<ul>
+  <li>빈 날은 앞뒤 값으로 메우지 않고, 실제로 금리가 관측된 날만 쓴다.</li>
+  <li>ECOS는 연말 증시 휴장일에도 전날 금리를 올려 둔다. KOSPI 종가가 없는 이런 날(17일)은 휴장일로 처리했다.</li>
+  <li>전체 자료는 <code>Data_team15.csv</code> 하나로 묶었고, 코드는 이 파일에서 시작해 모든 결과를 재현한다. API 키가 필요한 수집 단계는 실행되지 않게 묶어 두었다.</li>
+</ul>
+<h3>단위근과 기술통계</h3>
+<ul>
+  <li>금리 수준은 ADF·KPSS 검정에서 모두 I(1)이다. 일별 변화는 ADF가 단위근을 강하게 기각한다(τ ≤ −19.6). 그래서 <b>금리의 차분</b>을 쓴다.</li>
+  <li>일별 변화 표준편차: 국고채 3년물 3.9bp, 10년물 4.1bp / 미국 2년물 4.6bp, 10년물 5.4bp</li>
+  <li><b>두꺼운 꼬리:</b> 첨도가 국고채 3년물 11.1, 미국 2년물 15.3으로 정규분포(3)보다 훨씬 크다. 그래서 GARCH-X 오차에 Student t를 썼다.</li>
+  <li><b>이분산·변동성 군집:</b> 그래서 회귀 표준오차는 HAC로, 부트스트랩은 블록으로 뽑았다.</li>
+</ul>
+
+<h2><span class="n">3</span>기준 모형: 다음 날 전이 회귀, 식 (1)</h2>
+<div class="eq">$$\Delta y(t+1) = \alpha + \beta\, s(t) + \rho\, \Delta y(t) + \delta' D(t) + e(t+1)$$</div>
+<ul>
+  <li><b>s(t):</b> 미국 금리 변화(bp). 3년물에는 미국 2년물, 10년물에는 미국 10년물을 짝지었다. 미국 장이 한국보다 늦게 끝나므로 한국 다음 날 금리에 반영된다.</li>
+  <li><b>Δy(t+1):</b> 한국 다음 날 국고채 금리 변화(bp)</li>
+  <li><b>β:</b> 1bp당 다음 날 전이 계수</li>
+  <li><b>ρ·Δy(t):</b> 국내 금리의 자기상관, 그리고 미국 충격 중 한국 t일 장중에 이미 반영된 부분을 통제</li>
+  <li><b>D(t):</b> 휴장일, FOMC, 금통위 더미</li>
+  <li><b>표준오차:</b> Newey–West HAC (자기상관·변동성 군집이 있어도 맞도록 고친 표준오차)</li>
+</ul>
+<div class="callout"><p><b>결과:</b> β는 3년물 0.20 → 0.33, 10년물 0.23 → 0.37로 커졌다.</p></div>
+
+<h2><span class="n">4</span>미국 몫: 분산 비율 VR, 식 (2)</h2>
+<div class="eq">$$\mathrm{VR} = \frac{\beta^2 \sigma_s^2}{\beta^2 \sigma_s^2 + \sigma_e^2}$$</div>
+<p>기간마다 식 (1)을 OLS로 한 번 돌리면 세 재료가 다 나온다.</p>
+<ul>
+  <li><b>β:</b> 회귀계수</li>
+  <li><b>σ²<sub>s</sub>:</b> 그 기간 미국 충격 s의 표본분산</li>
+  <li><b>σ²<sub>e</sub>:</b> 회귀 잔차의 표본분산 (편의상 "한국 고유 변동")</li>
+  <li><b>β²σ²<sub>s</sub>:</b> 미국에서 넘어온 부분 β·s의 분산</li>
+</ul>
+<div class="wrap"><table>
+  <tr><th>10년물 (bp²)</th><th class="r">β</th><th class="r">σ²<sub>s</sub></th><th class="r">β²σ²<sub>s</sub></th><th class="r">σ²<sub>e</sub></th><th class="r">VR</th></tr>
+  <tr><td>2010–19</td><td class="r">0.228</td><td class="r">24.5</td><td class="r">1.27</td><td class="r">10.75</td><td class="r">10.6%</td></tr>
+  <tr><td>2020–26</td><td class="r">0.366</td><td class="r">36.0</td><td class="r">4.83</td><td class="r">18.77</td><td class="r"><b>20.5%</b></td></tr>
+</table></div>
+<ul>
+  <li>3년물: 미국 2년물 충격 분산이 9.6 → 38.3으로 <b>네 배</b>가 됐다.</li>
+  <li>분모는 국고채 전체 분산이 아니라, 전날 변화·더미 몫을 뺀 "미국 부분 + 잔차"다.</li>
+  <li>잔차를 "한국 고유"라 부르는 건 편의상이다. 7절에서 보듯 미국발 변동성도 섞여 있을 수 있다.</li>
+</ul>
+
+<h2><span class="n">5</span>핵심 방법: 로짓 분해, 식 (3)</h2>
+<h3>왜 로짓인가</h3>
+<p>VR을 그대로 나누면 어느 항을 먼저 바꾸느냐에 따라 기여가 달라진다. 10년물에서 β를 먼저 바꾸면 <b>+12.8%p</b>, 충격 분산을 바꾼 뒤 바꾸면 <b>+16.1%p</b>다. 그래서 로그 오즈(logit)로 바꿨다.</p>
+<div class="eq">$$\frac{\mathrm{VR}}{1-\mathrm{VR}} = \frac{\beta^2 \sigma_s^2}{\sigma_e^2} \quad \text{(곱)}$$
+$$\Delta\,\mathrm{logit}\,\mathrm{VR} = \underbrace{2\,\Delta\log|\beta|}_{C_\beta} + \underbrace{\Delta\log\sigma_s^2}_{C_s} \underbrace{-\,\Delta\log\sigma_e^2}_{C_e} \quad \text{(합)}$$</div>
+<ul>
+  <li>곱이 로그를 취하면 합이 되므로, 남는 부분 없이 순서와 무관하게 정확히 나뉜다.</li>
+  <li><b>C<sub>s</sub> (충격 확대):</b> Forbes–Rigobon(2002)이 말한 "변동성이 커지면 연계가 강해 보이는 효과"를 따로 떼어 잰 것</li>
+  <li><b>C<sub>β</sub> (전이 강화)</b>, <b>C<sub>e</sub> (한국 고유 변동</b>, 커지면 음수)</li>
+</ul>
+<h3>가설 (분해 결과를 보기 전에 정함)</h3>
+<ul>
+  <li>L2: C<sub>s</sub> &gt; 0 · L3: C<sub>β</sub> ≠ 0 · L4: C<sub>e</sub> ≠ 0 · L5: C<sub>s</sub> &gt; C<sub>β</sub> (충격 확대가 주된 원인)</li>
+</ul>
+<h3>추론</h3>
+<ul>
+  <li><b>이동 블록 부트스트랩:</b> 20일 블록을 복원 추출해 표본을 다시 만드는 과정을 1,999회 반복. 블록째로 뽑아 변동성 군집이 보존된다.</li>
+  <li><b>Holm 보정:</b> L2–L5 × 두 만기 = 8개 검정. 하나라도 우연히 잘못 유의할 확률을 5% 이하로 묶는다.</li>
+</ul>
+<div class="wrap"><table>
+  <tr><th>로짓 단위</th><th class="r">C<sub>β</sub> (전이)</th><th class="r">C<sub>s</sub> (충격)</th><th class="r">C<sub>e</sub> (한국 고유)</th></tr>
+  <tr><td>3년물</td><td class="r">0.93</td><td class="r"><b>1.38</b></td><td class="r">−0.65</td></tr>
+  <tr><td>10년물</td><td class="r"><b>0.95</b></td><td class="r">0.39</td><td class="r">−0.56</td></tr>
+</table></div>
+<div class="callout">
+  <p>두 만기 모두 충격 확대와 전이 강화가 <b>둘 다</b> 일어났다(L2, L3 확인). 한국 고유 변동은 커져 미국 몫을 오히려 줄였다(L4 확인).</p>
+  <p>L5는 확인되지 않았다. 3년물은 점추정상 충격 확대가, 10년물은 전이 강화가 더 크다. 다만 10년물은 2010년을 빼면 두 기여가 비슷하다.</p>
+  <p class="muted">같은 방향을 VAR 분산분해(10일 앞 예측오차 중 미국 몫)와 GARCH 기반 일별 분산 비율로도 확인했다.</p>
+</div>
+
+<h2><span class="n">6</span>강해진 전이는 남는가: VAR와 누적 충격반응(CIRF), 식 (4)</h2>
+<h3>무엇을 묻나</h3>
+<p>β가 커졌다는 건 <b>다음 날</b> 반응이 커졌다는 뜻이다. 그 큰 반응이 며칠 뒤 되돌려지는지, 그대로 유지되는지에 따라 해석이 달라진다. 미국 금리가 10bp 오른 날을 예로 들면:</p>
+<div class="two">
+  <div><h4>A. 일시적 과민 반응</h4><p>국고채가 다음 날 3.7bp 올랐다가 며칠 사이 2bp 수준으로 내려온다.</p><p class="muted">순간적으로 과하게 반응했다가 바로잡은 것. 커진 β는 하루짜리 소음이다.</p></div>
+  <div><h4>B. 연계가 깊어짐</h4><p>국고채가 다음 날 3.7bp 오르고 10일 뒤에도 4bp 근처에 머문다.</p><p class="muted">미국 금리 변화를 한국 금리의 적정 수준(정책금리 기대, 기간 프리미엄)을 바꾸는 정보로 받아들인 것.</p></div>
+</div>
+<h3>어떻게 재나</h3>
+<ul>
+  <li>미국 2년·10년물과 국고채 3년·10년물의 <b>4변수 VAR</b>를 기간마다 추정</li>
+  <li><b>Cholesky 순서:</b> VAR 오차는 같은 날 서로 상관돼 있어 미국 충격만 떼어 내려면 순서를 정해야 한다. 짝을 이루는 미국 금리를 맨 앞에 뒀다. 한국 마감 시점에는 그 미국 거래일이 이미 끝나 있으므로, 미국이 국고채를 움직일 수는 있어도 반대는 없다고 보는 게 자연스럽다.</li>
+  <li>미국 금리를 1bp 움직이는 충격에 국고채가 h일 동안 누적해서 얼마나 움직였는지 구한다(단위가 β와 같음).</li>
+</ul>
+<div class="eq">$$\mathrm{CIRF}(h) = \frac{\sum_{j=0}^{h-1} \psi(j)}{\psi^{US}(0)}, \qquad h = 1, \dots, 10$$</div>
+<ul>
+  <li>CIRF(1) = 다음 날 반응, CIRF(10) = 10일(약 2주) 누적 반응. 10일은 VAR 분산분해의 10일과 맞춘 값이고, 반응이 이틀째부터 평평해 기간을 바꿔도 결론은 같다.</li>
+  <li><b>M1:</b> 2020년대 CIRF(10)이 2010년대보다 크다. <b>M2:</b> 첫날 뒤 추가 반응 CIRF(10) − CIRF(1)이 두 기간에 다르다.</li>
+</ul>
+<div class="wrap"><table>
+  <tr><th>2010s → 2020s</th><th class="r">CIRF(1)</th><th class="r">CIRF(10)</th><th class="r">첫날 뒤 추가 반응</th></tr>
+  <tr><td>3년물</td><td class="r">0.21 → 0.33</td><td class="r">0.21 → 0.34</td><td class="r">0.00 → 0.01</td></tr>
+  <tr><td>10년물</td><td class="r">0.23 → 0.38</td><td class="r">0.26 → 0.41</td><td class="r">0.03 → 0.03</td></tr>
+</table></div>
+<div class="callout">
+  <p>10일 누적 반응도 커졌다: <b>M1 확인</b>(Holm p = 0.006, 0.002). 첫날 뒤 추가 반응은 거의 0이고 기간 차이도 없다: M2 미확인.</p>
+  <p>즉 다음 날 커진 반응이 되돌려지지 않고 그대로 유지된다. <b>시나리오 B</b>에 해당한다. 국소투영법(Jordà 2005)으로 직접 회귀해도 같은 결론이다.</p>
+</div>
+<div class="note"><p><b>주의:</b> "충격 하나의 효과가 10일 남는다"는 뜻이지, "β가 앞으로도 계속 높다"는 뜻은 아니다. 10년물 연도별 β는 2025년 0.23, 2026년 0.52로 출렁인다.</p></div>
+
+<h2><span class="n">7</span>변동성 경로: GARCH(1,1)와 GARCH-X, 식 (5)–(6)</h2>
+<h3>GARCH(1,1)이란</h3>
+<p>금리 변동의 크기는 매일 같지 않다. 크게 출렁인 날 다음엔 또 크게 출렁이고, 조용한 시기는 계속 조용하다(변동성 군집). GARCH(1,1)은 내일의 출렁임 크기를 예측하는 식이다.</p>
+<div class="eq">$$\sigma^2(t+1) = \omega + a\, e(t)^2 + b\, \sigma^2(t)$$</div>
+<ul>
+  <li><b>σ²(t+1):</b> 내일 예상되는 출렁임의 크기(조건부 분산)</li>
+  <li><b>ω:</b> 기본 출렁임 수준</li>
+  <li><b>a·e(t)²:</b> 오늘 예상 밖으로 크게 움직였으면 내일도 출렁인다 (오늘 놀란 정도, 앞의 "1")</li>
+  <li><b>b·σ²(t):</b> 오늘 출렁임이 컸으면 내일도 크다 (출렁임의 관성, 뒤의 "1")</li>
+  <li>날씨 비유: 어제 폭풍이 왔으면(a) 오늘도 궂을 가능성이 크고, 장마철이면(b) 한동안 계속 궂다.</li>
+  <li>10년물 2020년대: a = 0.07, b = 0.91, a + b = 0.98로 1에 가까워 변동성이 한번 커지면 오래간다.</li>
+  <li>e(t)는 식 (1)의 잔차다. 평균식은 식 (1) 그대로이고, 그 잔차의 분산에 GARCH를 씌운 것이다. 오차는 꼬리가 두꺼운 Student t.</li>
+</ul>
+<h3>GARCH-X: 미국 충격 항 추가</h3>
+<div class="eq">$$\sigma^2(t+1) = \omega + a\, e(t)^2 + b\, \sigma^2(t) + c\, x(t), \qquad x(t) = s(t)^2/100$$</div>
+<ul>
+  <li>x(t)는 미국 충격의 제곱: 방향과 관계없이 크기만 본다.</li>
+  <li><b>c &gt; 0</b>이면 미국 충격이 큰 날 다음 날 국고채가 더 출렁인다. 금리를 끌고 가는 것(β)과 별개로 출렁임을 키우는 경로가 있다는 뜻이다.</li>
+  <li>분산은 음수가 될 수 없어 c ≥ 0으로 제약했다. 그래서 c = 0 검정에는 χ²<sub>0</sub>과 χ²<sub>1</sub>을 반씩 섞은 분포를 쓴다.</li>
+</ul>
+<h3>VS: 장기 평균 변동성 중 미국 몫</h3>
+<div class="eq">$$\mathrm{VS} = \frac{c\, E[x]}{\omega + c\, E[x]}$$</div>
+<p>장기 평균 분산은 (ω + c·E[x]) / (1 − a − b)다. 관성 효과 1/(1 − a − b)는 분자와 분모에 똑같이 곱해져 약분된다.</p>
+<div class="callout">
+  <p>3년물은 2010년대 c ≈ 0(p = 0.50), 2020년대에만 유의(p = 0.003). 10년물은 두 기간 모두 유의(p &lt; 0.001, 0.027).</p>
+  <p>"한국 고유"로 분류한 잔차 변동의 일부도 미국에서 왔을 수 있다. 4절의 미국 몫은 실제보다 작게 잰 값일 수 있다.</p>
+</div>
+<div class="note"><p>GARCH는 부트스트랩을 못 해 <b>서술적 분석</b>으로만 보고했다. VS의 크기는 모형이 ω와 c·E[x]를 나누는 방식에 기대므로 정성적 결론만 낸다.</p></div>
+
+<h2><span class="n">8</span>의미와 한계</h2>
+<h3>반사실 계산 (한 항만 2010년대 값으로 되돌림)</h3>
+<ul>
+  <li><b>3년물:</b> 충격 분산만 되돌리면 미국 몫 18.2% → 5.3%. 미국 변동성이 진정되면 대부분 돌아온다.</li>
+  <li><b>10년물:</b> 충격 분산만 되돌리면 20.5% → 14.9%, 전이 계수만 되돌리면 → 9.0%. 장기 금리는 같은 충격에도 더 반응하게 됐다.</li>
+</ul>
+<h3>위험관리</h3>
+<ul>
+  <li>2010년대 계수(0.23)를 쓰면 2020년대 민감도(0.37)를 약 <b>38%</b> 작게 잰다.</li>
+  <li>미국 10년물 10bp 충격 기준 다음 날 전이 2.3bp → 3.7bp, 10일 누적 2.6bp → 4.1bp.</li>
+</ul>
+<h3>한계</h3>
+<ul>
+  <li>2020년 분할은 구조변화 시점(미국 충격 크기 2014년 11월·2022년 1월, 전이 계수 2012년 8월·2022년 3월)과 다르다.</li>
+  <li>두 시장에 공통인 글로벌 충격이 β에 섞였을 수 있다.</li>
+  <li>일별 종가 자료라 같은 날 반영분(계수 약 0.1)을 빼고 다음 날 전이만 잰다. 전체 전이는 이보다 크다.</li>
+  <li>충격 만기를 미국 3년물로 바꾸면 3년물의 두 기여 순서가 바뀐다.</li>
+</ul>
+<h3>원인과 후속 과제</h3>
+<ul>
+  <li>전이가 왜 강해졌는지는 이 분해로 가려지지 않는다.</li>
+  <li>후보는 외국인 참여 확대(WGBI 편입)와 통화정책형 충격의 증가다. 부록 B에서 10년물 통화정책형 날의 전이는 0.381, 성장형 날은 0.238이었다.</li>
+  <li>WGBI 편입이 끝난 뒤 자료로 같은 분해를 다시 하는 것이 후속 과제다.</li>
+</ul>
+
+</main>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }], throwOnError: false });
+  }
+});
+</script>
+</body>
+</html>
