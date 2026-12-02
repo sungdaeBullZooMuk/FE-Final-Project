@@ -24,6 +24,7 @@
 - Clark, T. E., and West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. *Journal of Econometrics*, 138(1), 291–311.
 - Diebold, F. X., and Yilmaz, K. (2009). Measuring financial asset return and volatility spillovers, with application to global equity markets. *Economic Journal*, 119(534), 158–171.
 - Engle, R. F., Ito, T., and Lin, W.-L. (1990). Meteor showers or heat waves? Heteroskedastic intra-daily volatility in the foreign exchange market. *Econometrica*, 58(3), 525–542.
+- Forbes, K. J., and Rigobon, R. (2002). No contagion, only interdependence: Measuring stock market comovements. *Journal of Finance*, 57(5), 2223–2261.
 - FTSE Russell (2025). FTSE Russell announces results of March 2025 semi-annual country classification review for fixed income and equities. Press release, 8 April 2025. London Stock Exchange Group.
 - Giacomini, R., and White, H. (2006). Tests of conditional predictive ability. *Econometrica*, 74(6), 1545–1578.
 - Gilchrist, S., Yue, V., and Zakrajšek, E. (2019). U.S. monetary policy and international bond markets. *Journal of Money, Credit and Banking*, 51(S1), 127–161.
