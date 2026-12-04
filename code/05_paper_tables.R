@@ -168,6 +168,7 @@ KR <- "#2a78d6"; US <- "#eb6834"; INK <- "#141413"; MUTE <- "#5b5a55"
 tx <- function(x, y, s, size = 13, weight = 400, fill = INK, anchor = "middle")
   sprintf("<text x='%g' y='%g' text-anchor='%s' font-size='%g' font-weight='%d' fill='%s'>%s</text>", x, y, anchor, size, weight, fill, s)
 bx <- function(x, y, w, h, col, fillc) sprintf("<rect x='%g' y='%g' width='%g' height='%g' rx='5' fill='%s' stroke='%s' stroke-width='1.2'/>", x, y, w, h, fillc, col)
+ytx <- function(x, y, s, size = 14) sprintf("<text x='%g' y='%g' text-anchor='middle' font-size='%g' font-weight='400' fill='%s' transform='rotate(-90 %g %g)'>%s</text>", x, y, size, MUTE, x, y, s)
 ln <- function(x1, y1, x2, y2, col = INK, w = 1.2, dash = NULL, arrow = FALSE)
   sprintf("<line x1='%g' y1='%g' x2='%g' y2='%g' stroke='%s' stroke-width='%g'%s%s/>", x1, y1, x2, y2, col, w,
           if (is.null(dash)) "" else paste0(" stroke-dasharray='", dash, "'"), if (arrow) " marker-end='url(#ar)'" else "")
@@ -221,7 +222,7 @@ F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬<
 rb <- res$rolling_beta
 rb$tg <- ifelse(grepl("3y", rb$target), "k3", "k10")
 X0 <- 78; X1 <- 975; Y0 <- 52; Y1 <- 352; YMAX <- 0.7
-d0 <- as.numeric(as.Date("2011-01-01")); d1 <- as.numeric(as.Date("2027-01-01"))
+d0 <- as.numeric(as.Date("2011-01-01")); d1 <- as.numeric(as.Date("2026-12-31"))
 px <- function(d) X0 + (as.numeric(d) - d0) / (d1 - d0) * (X1 - X0)
 py <- function(b) Y1 - b / YMAX * (Y1 - Y0)
 col2 <- c(k3 = KR, k10 = US)
@@ -229,7 +230,7 @@ path_of <- function(tg) { r <- rb[rb$tg == tg, ]
   sprintf("<path d='M%s' fill='none' stroke='%s' stroke-width='1.6' stroke-linejoin='round'/>",
           paste(sprintf("%.1f,%.1f", px(r$date), py(r$beta)), collapse = " L"), col2[tg]) }
 full_of <- function(tg) { b <- rb$full[rb$tg == tg][1]; ln(X0, py(b), X1, py(b), col2[tg], 1.2, "6 4") }
-yt <- seq(0, YMAX, by = 0.1); xt <- seq(2011, 2027, by = 2)
+yt <- seq(0, YMAX, by = 0.1); xt <- seq(2011, 2025, by = 2)
 svg2 <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 400' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<rect width='1000' height='400' fill='#ffffff'/>",
@@ -482,7 +483,7 @@ svgD <- paste0(
   paste0(sapply(seq(0, ax_c$ymax, 0.1), function(v) paste0(ln(ax_c$x0, pyc(v), ax_c$x1, pyc(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_c$x0 - 8, pyc(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxc(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_c$y1, x, ax_c$y1 + 5, MUTE, 1), tx(x, ax_c$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
-  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 15, 400, MUTE),
+  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "미국 몫"),
   tx(ax_c$x0, 24, "(a) VAR 분산분해의 미국 몫 (롤링)", 17, 700, INK, "start"),
   pline(pxc(rf$end_date), pyc(rf$us_share_kr3), KR, 1.8), pline(pxc(rf$end_date), pyc(rf$us_share_kr10), US, 1.8),
   ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3년물", 15, 700, KR, "start"),
@@ -490,7 +491,7 @@ svgD <- paste0(
   paste0(sapply(seq(ax_d$ymin, ax_d$ymax, 0.5), function(v) paste0(ln(ax_d$x0, pyd(v), ax_d$x1, pyd(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_d$x0 - 8, pyd(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2011, 2026, 3), function(y) tx(pxd(y), ax_d$y1 + 24, y, 15, 400, MUTE)), collapse = ""),
-  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도 (2011–2026년 평균 대비 로그 차이)", 15, 400, MUTE),
+  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도", 15, 400, MUTE), ytx(ax_d$x0 - 54, (ax_d$y0 + ax_d$y1) / 2, "2011–2026년 평균 대비 로그 차이"),
   tx(ax_d$x0, 24, "(b) 10년물 연도별 분해", 17, 700, INK, "start"),
   pline(pxd(cy$year), pyd(cy$c_s), US, 2.2), pline(pxd(cy$year), pyd(cy$c_beta), KR, 2.2), pline(pxd(cy$year), pyd(cy$c_e), GRN, 2.2, "6 4"),
   ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "충격 크기", 15, 700, US, "start"),
@@ -520,15 +521,15 @@ m_row <- function(lab, val, test = NULL, lp = FALSE) { cells <- lab
       cells <- c(cells, f(e, 3), f(l, 3), paste0(f(r$estimate, 3), " ", ci_txt(r$lo, r$hi)), pq(r))
     } else if (lp) { r <- dr6[dr6$target == tg & dr6$h == 10, ]
       cells <- c(cells, f(e, 3), f(l, 3), paste0(f(r$diff, 3), " (z ", f(r$z, 2), ")"), fpb(r$p_one))
-    } else cells <- c(cells, f(e, 3), f(l, 3), f(l - e, 3), "") }
+    } else cells <- c(cells, f(e, 3), f(l, 3), f(l - e, 3), "–") }
   tr(cells) }
 TM <- tbl(c(th_span(c("", "3년물 (← 미 2년)", "10년물 (← 미 10년)"), c(1, 4, 4)),
             tr(c("", "2010–19", "2020–26", "차이 [95% 구간]", "p (Holm p)", "2010–19", "2020–26", "차이 [95% 구간]", "p (Holm p)"), "th")),
   c(m_row("다음 날 반응 CIRF(1)", function(tg, k) cv6(tg, k, 1)),
     m_row("<b>M1</b> 10일 누적 CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
     m_row("<b>M2</b> 첫날 뒤 추가 반응 A = CIRF(10) − CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
-    m_row("확인: 직접 다단계 회귀 10일 누적", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
-  "표 4. 강해진 전이는 유지되는가: 기간별 누적 반응",
+    m_row("직접 다단계 회귀 10일 누적 (확인)", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
+  "표 4. 기간별 누적 반응과 지속성 검정",
   paste0("4변수 VAR(시차 ", res$part4$var_model$lag_bic, ")를 기간마다 추정하고, 짝 미국 금리를 Cholesky 순서 맨 앞에 두어 그 금리가 첫날 1bp 움직이는 충격에 대한 국고채의 h일 누적 반응 CIRF(h)를 구한다. ",
          "M1은 단측, M2는 양측이며 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p다. Holm은 M1–M2 × 만기 2 = 4개(굵게 = Holm p < 0.05). ",
          "단위는 미국 1bp당 bp다. 마지막 행은 100·(y(t+h) − y(t))를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다.",
@@ -550,7 +551,7 @@ panel5 <- function(a) { dE <- cr6[cr6$target == a$tg & cr6$period == "2010-2019"
       tx(a$x0 - 8, py5(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
     paste0(sapply(1:10, function(h) tx(px5(a, h), y51 + 24, h, 15, 400, MUTE)), collapse = ""),
     tx((a$x0 + a$x1) / 2, y51 + 46, "h (한국 거래일)", 15, 400, MUTE),
-    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"),
+    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"), if (a$tg == "k3") ytx(16, (y50 + y51) / 2, "누적 반응 (bp)") else "",
     band(a, dE, KR), band(a, dL, US),
     pline(px5(a, dE$h), py5(dE$cirf), KR, 2.4), pline(px5(a, dL$h), py5(dL$cirf), US, 2.4),
     dots(a, dd$h, dd$b_early, KR), dots(a, dd$h, dd$b_late, US)) }
@@ -575,7 +576,7 @@ g_row <- function(i) { r <- gc6[i, ]
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
 TG <- tbl(tr(c("", "기간", "ω (bp²)", "a + b", "c (강건 표준오차)", "c = 0 LR p", "변동성 경로 몫 VS", "함의된 장기 평균 분산 E[σ²] (bp²)", "회귀 잔차 분산 (bp²)"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
-  "표 5. 미국 충격은 국고채 변동성으로도 들어오는가: 기간별 GARCH-X",
+  "표 5. 기간별 GARCH-X: 미국 충격이 국고채 변동성에 주는 영향",
   paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). 판정은 LR p로 하고(5.4절), c = 0에 붙은 칸은 표준오차를 표시하지 않는다. ",
          "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 장기 평균 분산 가운데 미국 충격이 변동성 경로로 만든 몫(변동성 경로 몫)이다. 함의된 E[σ²] = (ω + c·E[x]) / (1 − a − b)를 회귀 잔차 분산(표 3)과 비교한다. ",
          "VS의 수준은 모형 의존적이다(5.4절). 모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung–Box(10) p ≥ 0.17.",
