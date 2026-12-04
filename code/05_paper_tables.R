@@ -464,6 +464,11 @@ TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e
          src("res$part5$period_stats, $tests, $var_fevd")))
 
 cy <- P5$cond_vr_year[P5$cond_vr_year$target == "k10" & P5$cond_vr_year$year >= 2011, ]
+# Recenter on the plotted years (2011-2026): the stored c_* use all years incl. 2010, whose near-zero
+# 10y beta (0.02) pulls the geometric mean down and shifts the beta line up by about 0.3.
+cy$c_s    <- log(cy$mean_h_s / mean(cy$mean_h_s))
+cy$c_beta <- 2 * log(abs(cy$beta) / exp(mean(log(abs(cy$beta)))))
+cy$c_e    <- -log(cy$mean_h_e / mean(cy$mean_h_e))
 W4 <- 1000; H4 <- 380
 ax_c <- list(x0 = 70, x1 = 470, y0 = 50, y1 = 320, ymax = 0.3)
 ax_d <- list(x0 = 560, x1 = 975, y0 = 50, y1 = 320, ymin = -1.5, ymax = 1.5)
@@ -485,7 +490,7 @@ svgD <- paste0(
   paste0(sapply(seq(ax_d$ymin, ax_d$ymax, 0.5), function(v) paste0(ln(ax_d$x0, pyd(v), ax_d$x1, pyd(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_d$x0 - 8, pyd(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2011, 2026, 3), function(y) tx(pxd(y), ax_d$y1 + 24, y, 15, 400, MUTE)), collapse = ""),
-  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도 (표본 평균 대비 로그 차이)", 15, 400, MUTE),
+  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도 (2011–2026년 평균 대비 로그 차이)", 15, 400, MUTE),
   tx(ax_d$x0, 24, "(b) 10년물 연도별 분해", 17, 700, INK, "start"),
   pline(pxd(cy$year), pyd(cy$c_s), US, 2.2), pline(pxd(cy$year), pyd(cy$c_beta), KR, 2.2), pline(pxd(cy$year), pyd(cy$c_e), GRN, 2.2, "6 4"),
   ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "충격 크기", 15, 700, US, "start"),
@@ -498,8 +503,8 @@ writeLines(svgD, FIGD_SVG, useBytes = TRUE)
 FD <- paste0("<figure class='fig'><figcaption>그림 3. 커진 미국 몫과 그 구성</figcaption>",
              "<img src='../figures/paper_figure3_us_share.svg'><p class='note'>",
              "(a) 4변수 VAR(시차 ", P4$var_model$lag_bic, ")를 1,000일 창으로 20일마다 추정한 10일 예측오차 분산분해에서 미국 두 충격의 몫. ",
-             "(b) 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산의 연평균과 연도별 전이 계수로 구한 세 요인: 충격 크기 = log(연평균 σ²_s(t) / 표본 평균), 전이 계수 = 2 log(|β_연도| / 기하평균), 한국 고유 변동 = −log(연평균 σ²_e(t) / 표본 평균). ",
-             "세 값의 합이 그해 분산 비율 로짓의 표본 평균 대비 차이다(한국 고유 변동이 커지면 음수). 2010년은 10년물 전이 계수가 0에 가까워(0.02) 뺐다. ±1.5에서 잘랐다.",
+             "(b) 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산의 연평균과 연도별 전이 계수로 구한 세 요인: 충격 크기 = log(연평균 σ²_s(t) / 2011–2026년 평균), 전이 계수 = 2 log(|β_연도| / 2011–2026년 기하평균), 한국 고유 변동 = −log(연평균 σ²_e(t) / 2011–2026년 평균). ",
+             "세 값의 합은 그해 분산 비율 로짓이 2011–2026년 평균 수준에서 떨어진 정도다(한국 고유 변동이 커지면 음수). 2010년은 10년물 전이 계수가 0에 가까워(0.02) 그림과 기준 평균에서 모두 뺐다. ±1.5에서 잘랐다.",
              src("res$part5$cond_vr_year, res$part4$var_model$rolling_fevd"), "</p></figure>")
 
 # ---- 설계 v9: 표 4 지속성, 그림 4 기간별 누적 반응, 표 5 변동성 경로 --------------------------------
