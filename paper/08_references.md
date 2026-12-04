@@ -16,6 +16,7 @@
 - 한국은행 (2024). 최근 글로벌 통화긴축기 중 미국 국채금리의 국내파급영향 확대 배경 및 평가. BOK 이슈노트 제2024-8호.
 - Albagli, E., Ceballos, L., Claro, S., and Romero, D. (2019). Channels of US monetary policy spillovers to international bond markets. *Journal of Financial Economics*, 134(2), 447–473.
 - Andrews, D. W. K. (1993). Tests for parameter instability and structural change with unknown change point. *Econometrica*, 61(4), 821–856.
+- Andrews, D. W. K. (2001). Testing when a parameter is on the boundary of the maintained hypothesis. *Econometrica*, 69(3), 683–734.
 - Ang, B. W. (2004). Decomposition analysis for policymaking in energy: Which is the preferred method? *Energy Policy*, 32(9), 1131–1139.
 - Baele, L. (2005). Volatility spillover effects in European equity markets. *Journal of Financial and Quantitative Analysis*, 40(2), 373–401.
 - Bekaert, G., and Harvey, C. R. (1997). Emerging equity market volatility. *Journal of Financial Economics*, 43(1), 29–77.
@@ -48,4 +49,5 @@
 - Ng, A. (2000). Volatility spillover effects from Japan and the US to the Pacific-Basin. *Journal of International Money and Finance*, 19(2), 207–233.
 - Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. *Journal of Econometrics*, 160(1), 246–256.
 - Phillips, P. C. B., and Ouliaris, S. (1990). Asymptotic properties of residual based tests for cointegration. *Econometrica*, 58(1), 165–193.
+- Self, S. G., and Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. *Journal of the American Statistical Association*, 82(398), 605–610.
 - Swanson, E. T., and Williams, J. C. (2014). Measuring the effect of the zero lower bound on medium- and longer-term interest rates. *American Economic Review*, 104(10), 3154–3185.

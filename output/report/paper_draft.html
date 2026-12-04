@@ -149,7 +149,7 @@ pre code { font-family: inherit; font-size: inherit; }
 <div class='math' data-display='1'>
 \sigma^2(t+1) = \omega + a\, e(t)^2 + b\, \sigma^2(t) + c\, x(t), \qquad x(t) = s(t)^2/100 \tag{5}
 </div>
-<p><span class='math' data-display='0'>\sigma^2(t+1)</span>은 <span class='math' data-display='0'>e(t+1)</span>의 조건부 분산이고, <span class='math' data-display='0'>\omega</span>는 상수항, <span class='math' data-display='0'>a</span>와 <span class='math' data-display='0'>b</span>는 GARCH(1,1)의 ARCH·GARCH 계수, <span class='math' data-display='0'>c</span>는 미국 충격 제곱의 계수다. 분산이 음수가 되지 않도록 <span class='math' data-display='0'>c \ge 0</span>으로 제약하므로, <span class='math' data-display='0'>c = 0</span> 검정에는 <span class='math' data-display='0'>\chi^2_0</span>과 <span class='math' data-display='0'>\chi^2_1</span>을 반씩 섞은 분포를 쓴다. 정상성 조건 <span class='math' data-display='0'>a + b &lt; 1</span> 아래에서 무조건 분산은 <span class='math' data-display='0'>E[\sigma^2] = (\omega + c\,E[x])/(1 - a - b)</span>이므로, 국고채 잔차 분산 가운데 미국 충격이 변동성 경로로 만든 몫은 다음과 같다.</p>
+<p><span class='math' data-display='0'>\sigma^2(t+1)</span>은 <span class='math' data-display='0'>e(t+1)</span>의 조건부 분산이고, <span class='math' data-display='0'>\omega</span>는 상수항, <span class='math' data-display='0'>a</span>와 <span class='math' data-display='0'>b</span>는 GARCH(1,1)의 ARCH·GARCH 계수, <span class='math' data-display='0'>c</span>는 미국 충격 제곱의 계수다. 분산이 음수가 되지 않도록 <span class='math' data-display='0'>c \ge 0</span>으로 제약하므로, 귀무가설 <span class='math' data-display='0'>c = 0</span>은 모수 공간의 경계에 놓인다. 이때 LR 통계량은 보통의 <span class='math' data-display='0'>\chi^2_1</span>을 따르지 않고 절반의 확률로 0이 되므로, <span class='math' data-display='0'>c = 0</span> 검정에는 <span class='math' data-display='0'>\chi^2_0</span>과 <span class='math' data-display='0'>\chi^2_1</span>을 반씩 섞은 분포를 쓴다(Self and Liang 1987; GARCH 모형에서의 경계 검정은 Andrews 2001). 정상성 조건 <span class='math' data-display='0'>a + b &lt; 1</span> 아래에서 무조건 분산은 <span class='math' data-display='0'>E[\sigma^2] = (\omega + c\,E[x])/(1 - a - b)</span>이므로, 국고채 잔차 분산 가운데 미국 충격이 변동성 경로로 만든 몫은 다음과 같다.</p>
 <div class='math' data-display='1'>
 \mathrm{VS} = \frac{c\, E[x]}{\omega + c\, E[x]} \tag{6}
 </div>
@@ -209,6 +209,7 @@ pre code { font-family: inherit; font-size: inherit; }
 <li>한국은행 (2024). 최근 글로벌 통화긴축기 중 미국 국채금리의 국내파급영향 확대 배경 및 평가. BOK 이슈노트 제2024-8호.</li>
 <li>Albagli, E., Ceballos, L., Claro, S., and Romero, D. (2019). Channels of US monetary policy spillovers to international bond markets. <em>Journal of Financial Economics</em>, 134(2), 447–473.</li>
 <li>Andrews, D. W. K. (1993). Tests for parameter instability and structural change with unknown change point. <em>Econometrica</em>, 61(4), 821–856.</li>
+<li>Andrews, D. W. K. (2001). Testing when a parameter is on the boundary of the maintained hypothesis. <em>Econometrica</em>, 69(3), 683–734.</li>
 <li>Ang, B. W. (2004). Decomposition analysis for policymaking in energy: Which is the preferred method? <em>Energy Policy</em>, 32(9), 1131–1139.</li>
 <li>Baele, L. (2005). Volatility spillover effects in European equity markets. <em>Journal of Financial and Quantitative Analysis</em>, 40(2), 373–401.</li>
 <li>Bekaert, G., and Harvey, C. R. (1997). Emerging equity market volatility. <em>Journal of Financial Economics</em>, 43(1), 29–77.</li>
@@ -241,6 +242,7 @@ pre code { font-family: inherit; font-size: inherit; }
 <li>Ng, A. (2000). Volatility spillover effects from Japan and the US to the Pacific-Basin. <em>Journal of International Money and Finance</em>, 19(2), 207–233.</li>
 <li>Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. <em>Journal of Econometrics</em>, 160(1), 246–256.</li>
 <li>Phillips, P. C. B., and Ouliaris, S. (1990). Asymptotic properties of residual based tests for cointegration. <em>Econometrica</em>, 58(1), 165–193.</li>
+<li>Self, S. G., and Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. <em>Journal of the American Statistical Association</em>, 82(398), 605–610.</li>
 <li>Swanson, E. T., and Williams, J. C. (2014). Measuring the effect of the zero lower bound on medium- and longer-term interest rates. <em>American Economic Review</em>, 104(10), 3154–3185.</li>
 </ul>
 
