@@ -213,7 +213,7 @@ writeLines(svg1, FIG1_SVG, useBytes = TRUE)
 F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
              "미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절, 표 2의 같은 날 점검). ",
-             "미국 휴장일은 그날 변화가 0으로 들어가고, 자료가 없는 날의 값은 메워 넣지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다. 부록 B의 조건 변수도 한국 t일 마감 때 알려진 값만 쓴다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
+             "미국 휴장일은 그날 변화가 0으로 들어가고, 자료가 없는 날의 값은 메워 넣지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다. 부록 B의 조건 변수도 한국 t일 마감 때 알려진 값만 사용한다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
 
 # ---- 그림 2 ------------------------------------------------------------------------
 # Redrawn as SVG from res$rolling_beta (the same series as figure5_rolling_beta.png) so the
@@ -266,7 +266,7 @@ TA1 <- tbl(tr(c("계열", "N", "ADF τ", "5% 임계값", "KPSS", "KPSS p", "I(1)
     fp(kpss_p), ifelse(I1, "예", "아니오"), used_ko(used_as, series))))),
   "표 A1. 단위근 검정",
   paste0("ADF는 상수항과 AIC 시차, KPSS는 수준 정상성 귀무가설. I(1) 판정 = ADF가 단위근을 기각하지 못하고 KPSS가 정상성을 기각한 경우(사전 규칙). ",
-         "금리 수준은 I(1)이라 분석에는 차분(Δy, s)을 쓴다. 국고채 변화의 KPSS는 5%에서 경계적으로 기각하지만 1%에서는 기각하지 못한다(3.1절). 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
+         "금리 수준은 I(1)이라 분석에는 차분(Δy, s)을 사용한다. 국고채 변화의 KPSS는 5%에서 경계적으로 기각하지만 1%에서는 기각하지 못한다(3.1절). 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.", src("appendixA_unit_root.csv")))
 # A2 diagnostics
 dg <- res$diagnostics
 TA2 <- tbl(c(th_span(c("", "Ljung–Box Q(10)", "ARCH LM(5)", "VIF (설정 A 식)"), c(1, 2, 2, 3)),
