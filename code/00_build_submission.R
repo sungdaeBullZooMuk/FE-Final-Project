@@ -14,6 +14,14 @@ cut <- grep('^chrome <- "/Applications', tables)
 stopifnot(length(cut) == 1)
 tables <- tables[seq_len(cut - 1)]
 tables <- gsub("Team_result.RData", paste0(TEAM, "_result.RData"), tables, fixed = TRUE)
+# run instructions in the source headers refer to the repository layout; point them at this file
+rfile <- paste0(TEAM, "_rcode.R")
+collect <- sub("^# Run from the \"Final Project\" folder:$", "# Not run by default (see the header of this file). In the repository it ran as:", collect)
+analysis <- sub("^# Run from the \"Final Project\" folder:$", "# Run from the folder holding this file and the csv:", analysis)
+analysis <- gsub("Rscript code/02_analysis.R", paste("Rscript", rfile), analysis, fixed = TRUE)
+analysis <- sub("^(# Outputs: output/[A-Za-z0-9]+_result\\.RData) \\(rename to <team>_result\\.RData\\),$", "\\1,", analysis)
+tables <- sub("^# Run from \"Final Project\":  Rscript code/05_paper_tables.R$", "# Runs as Part 3 of this file, after Part 2.", tables)
+tables <- tables[!grepl("^# Part 3 of the submission file \\(appended by 00_build_submission.R", tables)]
 out <- c(
   "# =============================================================================",
   sprintf("# %s_rcode.R  (FE Final Project, single submission file)", TEAM),
@@ -23,10 +31,14 @@ out <- c(
   "#   (about 10-30 minutes). Everything is written under output/; all csv files below are in output/tables/.",
   "# Part 1 (inside if (FALSE)): data collection. Needs an ECOS API key and the manual",
   "#   KRX/FSS files, so it is not run by default. It produced the submitted csv.",
-  "# Part 2: all analyses, starting from the csv -> output/<team>_result.RData (list 'res')",
+  sprintf("# Part 2: all analyses, starting from the csv -> output/%s_result.RData (list 'res')", TEAM),
   "#   and output/tables/*.csv.",
   "# Part 3: the paper's figures and tables -> output/figures/paper_figure*.svg and",
   "#   output/report/paper_tables.html (all tables in paper order, with captions and notes).",
+  "# R packages: sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars",
+  "#   (parallel, from base R, speeds up the rolling GARCH forecasts). Random seed: set.seed(2026).",
+  "# Comments that cite docs/*.md refer to the authors' design notes, written and committed",
+  "#   before each analysis was run; they are not part of the submission.",
   "#",
   "# WHERE EACH PAPER ITEM COMES FROM",
   "#   Fig. 1  paper_figure1_timing.svg       res$alignment_case",

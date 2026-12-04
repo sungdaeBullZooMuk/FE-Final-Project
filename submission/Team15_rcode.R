@@ -6,10 +6,14 @@
 #   (about 10-30 minutes). Everything is written under output/; all csv files below are in output/tables/.
 # Part 1 (inside if (FALSE)): data collection. Needs an ECOS API key and the manual
 #   KRX/FSS files, so it is not run by default. It produced the submitted csv.
-# Part 2: all analyses, starting from the csv -> output/<team>_result.RData (list 'res')
+# Part 2: all analyses, starting from the csv -> output/Team15_result.RData (list 'res')
 #   and output/tables/*.csv.
 # Part 3: the paper's figures and tables -> output/figures/paper_figure*.svg and
 #   output/report/paper_tables.html (all tables in paper order, with captions and notes).
+# R packages: sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars
+#   (parallel, from base R, speeds up the rolling GARCH forecasts). Random seed: set.seed(2026).
+# Comments that cite docs/*.md refer to the authors' design notes, written and committed
+#   before each analysis was run; they are not part of the submission.
 #
 # WHERE EACH PAPER ITEM COMES FROM
 #   Fig. 1  paper_figure1_timing.svg       res$alignment_case
@@ -43,7 +47,7 @@ if (FALSE) {
 #   if (FALSE) { ... }
 # so the TA can start from the csv without API keys.
 #
-# Run from the "Final Project" folder:
+# Not run by default (see the header of this file). In the repository it ran as:
 #   Rscript code/01_collect_data.R
 #
 # Requirements
@@ -360,11 +364,11 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 # supporting checks). Runs on Data_team15.csv. The design history below explains the
 # order in which analyses were fixed before estimation.
 #
-# Run from the "Final Project" folder:
-#   Rscript code/02_analysis.R            # everything
-#   STAGE=1 Rscript code/02_analysis.R    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
+# Run from the folder holding this file and the csv:
+#   Rscript Team15_rcode.R            # everything
+#   STAGE=1 Rscript Team15_rcode.R    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
 #
-# Outputs: output/Team15_result.RData (rename to <team>_result.RData),
+# Outputs: output/Team15_result.RData,
 #          output/tables/*.csv, output/figures/*.png
 #
 # Decisions fixed before estimation (see docs/조건별전이_데이터전처리.md and the data review):
@@ -1787,8 +1791,7 @@ message("saved ", file.path(OUT, "Team15_result.RData"))
 # Renders the paper's figures 1-4 (output/figures/paper_figure*.svg) and all paper tables with
 # their captions and notes (output/report/paper_tables.html, in paper order and numbering)
 # from output/Team15_result.RData.
-# Run from "Final Project":  Rscript code/05_paper_tables.R
-# Part 3 of the submission file (appended by 00_build_submission.R without the PDF step).
+# Runs as Part 3 of this file, after Part 2.
 # =============================================================================
 load("output/Team15_result.RData")
 stopifnot(!is.null(res$paper))
