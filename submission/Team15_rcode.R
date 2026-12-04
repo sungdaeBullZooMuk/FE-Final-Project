@@ -2354,11 +2354,11 @@ g_row <- function(i) { r <- gc6[i, ]
   tr(c(if (r$period == "2010-2019") tg_short_ko[r$target] else "", c("2010-2019" = "2010–19", "2020-2026" = "2020–26")[r$period],
        f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", if (r$c < 1e-4) "–" else f(r$se_c, 3), ")</span>"),   # no se at the boundary c = 0
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
-TG <- tbl(tr(c("", "기간", "ω (bp²)", "a + b", "c (강건 표준오차)", "c = 0 LR p", "변동성 경로 몫 VS", "함의된 무조건 분산 E[σ²] (bp²)", "회귀 잔차 분산 (bp²)"), "th"),
+TG <- tbl(tr(c("", "기간", "ω (bp²)", "a + b", "c (강건 표준오차)", "c = 0 LR p", "변동성 경로 몫 VS", "함의된 장기 평균 분산 E[σ²] (bp²)", "회귀 잔차 분산 (bp²)"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
   "표 5. 미국 충격은 국고채 변동성으로도 들어오는가: 기간별 GARCH-X",
   paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). 판정은 LR p로 한다. c가 경계 0 근처라 강건 표준오차에 따른 t값(1.4–1.5)은 LR보다 약하고, c = 0에 붙은 칸은 표준오차를 표시하지 않는다. ",
-         "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 무조건 분산 가운데 미국 충격으로 생긴 몫이다. 함의된 E[σ²] = (ω + c·E[x]) / (1 − a − b)를 회귀 잔차 분산(표 3)과 비교한다. ",
+         "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 장기 평균 분산 가운데 미국 충격이 변동성 경로로 만든 몫(변동성 경로 몫)이다. 함의된 E[σ²] = (ω + c·E[x]) / (1 − a − b)를 회귀 잔차 분산(표 3)과 비교한다. ",
          "x = s²/100의 평균이 0이 아니어서 c·E[x]가 상수항 ω의 역할을 일부 가져가므로 VS의 크기는 모형 의존적이다(5.4절). 모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung–Box(10) p ≥ 0.17.",
          src("res$part6$variance_channel")))
 TG <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TG, fixed = TRUE)
