@@ -606,6 +606,7 @@ save_fig(p3, "figure3_cumulative_loss", 10, 4)
 
 # ---- 4-7. diagnostics -------------------------------------------------------------
 # design v6: diagnostics and robustness use the part 1 main model (spec A: trend, no mon)
+# (columns eq1_* add the same diagnostics for the baseline eq. (1) residuals)
 hyp_A <- function(...) hyp_formula(..., shock_type = FALSE)
 message("4-7 diagnostics")
 arch_lm <- function(e, q = 5) { e2 <- e^2; X <- embed(e2, q + 1); m <- lm(X[, 1] ~ X[, -1])
@@ -616,7 +617,10 @@ diag <- do.call(rbind, lapply(names(TARGETS), function(tg) {
   D <- prep(tg, conds = REPS); cut99 <- quantile(abs(D$s), 0.99)
   m_inf <- lm(hyp_A(), D[abs(D$s) <= cut99, ]); ci <- coefs(m_inf)
   vif <- sapply(REPS, function(v) 1 / (1 - summary(lm(reformulate(setdiff(REPS, v), v), D))$r.squared))
+  # eq. (1) residuals (main-text model): the paper's section 6 and table A3 report these
+  u1 <- residuals(base[[tg]]$model); lb1 <- Box.test(u1, lag = 10, type = "Ljung-Box"); ar1 <- arch_lm(u1)
   data.frame(target = tg, ljung_box_q10 = unname(lb$statistic), lb_p = lb$p.value, arch_lm5 = ar["stat"], arch_p = ar["p"],
+             eq1_lb_q10 = unname(lb1$statistic), eq1_lb_p = lb1$p.value, eq1_arch_lm5 = ar1["stat"], eq1_arch_p = ar1["p"],
              t(setNames(ci$est[ci$term %in% paste0("s:", REPS)], paste0("drop_top1pct_", names(REPS)))),
              t(setNames(vif, paste0("vif_", names(REPS)))), row.names = NULL) }))
 res$diagnostics <- diag; save_tab(diag, "diagnostics")

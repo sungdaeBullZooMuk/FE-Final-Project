@@ -965,6 +965,7 @@ save_fig(p3, "figure3_cumulative_loss", 10, 4)
 
 # ---- 4-7. diagnostics -------------------------------------------------------------
 # design v6: diagnostics and robustness use the part 1 main model (spec A: trend, no mon)
+# (columns eq1_* add the same diagnostics for the baseline eq. (1) residuals)
 hyp_A <- function(...) hyp_formula(..., shock_type = FALSE)
 message("4-7 diagnostics")
 arch_lm <- function(e, q = 5) { e2 <- e^2; X <- embed(e2, q + 1); m <- lm(X[, 1] ~ X[, -1])
@@ -975,7 +976,10 @@ diag <- do.call(rbind, lapply(names(TARGETS), function(tg) {
   D <- prep(tg, conds = REPS); cut99 <- quantile(abs(D$s), 0.99)
   m_inf <- lm(hyp_A(), D[abs(D$s) <= cut99, ]); ci <- coefs(m_inf)
   vif <- sapply(REPS, function(v) 1 / (1 - summary(lm(reformulate(setdiff(REPS, v), v), D))$r.squared))
+  # eq. (1) residuals (main-text model): the paper's section 6 and table A3 report these
+  u1 <- residuals(base[[tg]]$model); lb1 <- Box.test(u1, lag = 10, type = "Ljung-Box"); ar1 <- arch_lm(u1)
   data.frame(target = tg, ljung_box_q10 = unname(lb$statistic), lb_p = lb$p.value, arch_lm5 = ar["stat"], arch_p = ar["p"],
+             eq1_lb_q10 = unname(lb1$statistic), eq1_lb_p = lb1$p.value, eq1_arch_lm5 = ar1["stat"], eq1_arch_p = ar1["p"],
              t(setNames(ci$est[ci$term %in% paste0("s:", REPS)], paste0("drop_top1pct_", names(REPS)))),
              t(setNames(vif, paste0("vif_", names(REPS)))), row.names = NULL) }))
 res$diagnostics <- diag; save_tab(diag, "diagnostics")
@@ -2379,9 +2383,9 @@ gpz <- function(tg) paste(sapply(c("2010-2019", "2020-2026"), function(k) {
 cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "기각", "유지"), ")")
 vr1 <- vrt[vrt$lag == 1, ]; vr2 <- vrt[vrt$lag == 2, ]
 TDX <- tbl(tr(c("점검", "3년물", "10년물"), "th"),
-  c(tr(c("식 (1) 잔차 Ljung–Box Q(10) p", fp(dgm$lb_p[dgm$target == "k3"]), fp(dgm$lb_p[dgm$target == "k10"]))),
-    tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$arch_p[dgm$target == "k3"]), ")"),
-         paste0(f(dgm$arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$arch_p[dgm$target == "k10"]), ")"))),
+  c(tr(c("식 (1) 잔차 Ljung–Box Q(10) p", fp(dgm$eq1_lb_p[dgm$target == "k3"]), fp(dgm$eq1_lb_p[dgm$target == "k10"]))),
+    tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$eq1_arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k3"]), ")"),
+         paste0(f(dgm$eq1_arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k10"]), ")"))),
     tr(c("GARCH-X 표준화 잔차 Ljung–Box(10) p: u, u² (2010년대 / 2020년대)", gpz("k3"), gpz("k10")), cls = "sec"),
     tr(c("GARCH-X 지속성 a + b (2010년대 / 2020년대)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
     tr(c("공적분 Phillips–Ouliaris Pz (5% 임계값, 판정)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),

@@ -592,9 +592,9 @@ gpz <- function(tg) paste(sapply(c("2010-2019", "2020-2026"), function(k) {
 cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "기각", "유지"), ")")
 vr1 <- vrt[vrt$lag == 1, ]; vr2 <- vrt[vrt$lag == 2, ]
 TDX <- tbl(tr(c("점검", "3년물", "10년물"), "th"),
-  c(tr(c("식 (1) 잔차 Ljung–Box Q(10) p", fp(dgm$lb_p[dgm$target == "k3"]), fp(dgm$lb_p[dgm$target == "k10"]))),
-    tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$arch_p[dgm$target == "k3"]), ")"),
-         paste0(f(dgm$arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$arch_p[dgm$target == "k10"]), ")"))),
+  c(tr(c("식 (1) 잔차 Ljung–Box Q(10) p", fp(dgm$eq1_lb_p[dgm$target == "k3"]), fp(dgm$eq1_lb_p[dgm$target == "k10"]))),
+    tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$eq1_arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k3"]), ")"),
+         paste0(f(dgm$eq1_arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k10"]), ")"))),
     tr(c("GARCH-X 표준화 잔차 Ljung–Box(10) p: u, u² (2010년대 / 2020년대)", gpz("k3"), gpz("k10")), cls = "sec"),
     tr(c("GARCH-X 지속성 a + b (2010년대 / 2020년대)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
     tr(c("공적분 Phillips–Ouliaris Pz (5% 임계값, 판정)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
