@@ -156,13 +156,13 @@ pre code { font-family: inherit; font-size: inherit; }
 <div class='math' data-display='1'>
 \mathrm{VS} = \frac{c\, E[x]}{\omega + c\, E[x]} \tag{6}
 </div>
-<p>변동성 경로의 판정 기준은 다음과 같다. 한 기간에서 <span class='math' data-display='0'>c = 0</span>이 우도비 검정으로 5% 수준에서 기각되면(<span class='math' data-display='0'>c &gt; 0</span>) 그 기간에 변동성 경로가 있다고 본다. 이 분석은 GARCH를 수천 번 다시 추정해야 하는 부트스트랩을 하지 않으므로, 두 기간의 <span class='math' data-display='0'>\mathrm{VS}</span> 차이에는 신뢰구간이 없다. 그래서 4.2절의 가설처럼 확인 검정으로 다루지 않고 Holm 보정 대상에도 넣지 않으며, 서술적 분석으로 보고한다. 결과를 읽는 규칙은 추정 전에 다음과 같이 정했다.</p>
+<p>변동성 경로의 판정 기준은 다음과 같다. 한 기간에서 <span class='math' data-display='0'>c = 0</span>이 우도비 검정으로 5% 수준에서 기각되면(<span class='math' data-display='0'>c &gt; 0</span>) 그 기간에 변동성 경로가 있다고 본다. 외부 시장 충격의 제곱이 분산식에서 유의하면 변동성 전이가 있다고 보는 것은 Hamao, Masulis and Ng(1990)의 방식이다. 이 분석은 GARCH를 수천 번 다시 추정해야 하는 부트스트랩을 하지 않으므로, 두 기간의 <span class='math' data-display='0'>\mathrm{VS}</span> 차이에는 신뢰구간이 없다. 그래서 4.2절의 가설처럼 확인 검정으로 다루지 않고 Holm 보정 대상에도 넣지 않으며, 서술적 분석으로 보고한다. 결과를 읽는 규칙은 추정 전에 다음과 같이 정했다.</p>
 <ul>
-<li>두 기간 모두 변동성 경로가 있고 2020년대 <span class='math' data-display='0'>\mathrm{VS}</span>가 더 크면: 커진 한국 고유 변동의 일부는 미국 충격이 키운 변동성이고, 식 (2)의 분산 비율은 미국 영향을 적게 잰 값이다. <span class='math' data-display='0'>\mathrm{VS}</span> 차이는 점추정이므로 &quot;점추정으로 보면&quot;이라는 단서를 붙인다.</li>
-<li>두 기간 모두 있지만 2020년대 <span class='math' data-display='0'>\mathrm{VS}</span>가 더 크지 않으면: 변동성 경로는 있지만 미국 몫의 증가를 설명하지는 않는다.</li>
-<li>한 기간에만 있으면: 그 기간에만 변동성 경로가 있다고 보고, 두 기간을 비교하지 않는다.</li>
-<li>두 기간 모두 없으면: 변동성 경로는 미국 몫의 변화를 설명하지 않는다.</li>
-<li><span class='math' data-display='0'>a + b \ge 0.999</span>로 장기 평균 분산이 불안정하면 <span class='math' data-display='0'>\mathrm{VS}</span>는 보고하지 않고 <span class='math' data-display='0'>c</span>만 보고한다.</li>
+<li><strong>두 기간 모두 변동성 경로가 있고 2020년대 <span class='math' data-display='0'>\mathrm{VS}</span>가 더 크면:</strong> 커진 한국 고유 변동의 일부는 미국 충격이 키운 변동성이고, 식 (2)의 분산 비율은 미국 영향을 적게 잰 값이다. <span class='math' data-display='0'>\mathrm{VS}</span> 차이는 점추정이므로 &quot;점추정으로 보면&quot;이라는 단서를 붙인다.</li>
+<li><strong>두 기간 모두 있지만 2020년대 <span class='math' data-display='0'>\mathrm{VS}</span>가 더 크지 않으면:</strong> 변동성 경로는 있지만 미국 몫의 증가를 설명하지는 않는다.</li>
+<li><strong>한 기간에만 있으면:</strong> 그 기간에만 변동성 경로가 있다고 보고, 두 기간을 비교하지 않는다.</li>
+<li><strong>두 기간 모두 없으면:</strong> 변동성 경로는 미국 몫의 변화를 설명하지 않는다.</li>
+<li><strong><span class='math' data-display='0'>a + b \ge 0.999</span>로 장기 평균 분산이 불안정하면:</strong> <span class='math' data-display='0'>\mathrm{VS}</span>는 보고하지 않고 <span class='math' data-display='0'>c</span>만 보고한다.</li>
 </ul>
 
 <h2>5. 결과</h2>
