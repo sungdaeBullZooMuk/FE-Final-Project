@@ -3,7 +3,7 @@
 # Paper: 국고채 금리의 미국 의존은 왜 커졌나: 충격 확대와 전이 강화의 분해
 #
 # HOW TO RUN: put this file and the csv in one folder and run  Rscript <this file>
-#   (about 10-30 minutes). Everything is written under output/.
+#   (about 10-30 minutes). Everything is written under output/; all csv files below are in output/tables/.
 # Part 1 (inside if (FALSE)): data collection. Needs an ECOS API key and the manual
 #   KRX/FSS files, so it is not run by default. It produced the submitted csv.
 # Part 2: all analyses, starting from the csv -> output/<team>_result.RData (list 'res')
@@ -17,12 +17,15 @@
 #   Fig. 3  paper_figure3_us_share.svg     res$part5 (var_fevd, cond_vr_year)
 #   Fig. 4  paper_figure4_persistence.svg  res$part6 (cirf, direct)
 #   Tab. 1  paper_table1.csv               Tab. 2  paper_table2.csv
-#   Tab. 3  table10_part5_confirmatory.csv, table10b_part5_period_stats.csv, table10d_part5_var_fevd.csv
+#   Tab. 3  table10_part5_confirmatory.csv, table10b_part5_period_stats.csv, table10d_part5_var_fevd.csv,
+#           table10e_part5_conditional_vr_year.csv (Fig. 3)
+#   Sec. 5.2 counterfactual shares        table10g_part5_counterfactual.csv
 #   Tab. 4  table11_part6_confirmatory.csv, table11b_part6_cirf.csv, table11d_part6_direct.csv
 #   Tab. 5  table11e_part6_variance_channel.csv
 #   Sec. 6  table10c_part5_robustness.csv, table11c_part6_robustness.csv
-#   Sec. 7.2 counterfactual shares        table10g_part5_counterfactual.csv
-#   Tab. A1 appendixA_unit_root.csv  Tab. A2 granger_exogeneity.csv  Tab. A3 res$diagnostics, res$part6
+#   Tab. A1 appendixA_unit_root.csv  Tab. A2 granger_exogeneity.csv
+#   Tab. A3 diagnostics.csv, table11e_part6_variance_channel.csv, table11f_part6_var_roots.csv,
+#           table9j_part4_cointegration.csv
 #   Tab. B1 paper_table3.csv
 # =============================================================================
 
@@ -2098,7 +2101,7 @@ TA6 <- tbl(c(th_span(c("", "", "미국 식: s(t) ← 국고채 시차", "식 (1)
              tr(c("목표", "시차 p", "N", "국고채 시차 계수 합", "Wald χ²(p)", "p", "ΔR² (%p)", "기준", "+ 국고채 시차"), "th")),
   sapply(seq_len(nrow(gr)), function(i) with(gr[i, ], tr(c(tg_ko[target], lags, format(n, big.mark = ","), f(sum_kr), f(W, 2),
     bold_if(fp(p), p < 0.05), f(100 * dR2, 2), f(beta0_base), f(beta0_with_lags))))),
-  "표 A3. 미국 충격의 외생성 점검 (Granger 검정, 3.2절)",
+  "표 A3. 미국 충격의 외생성 점검 (Granger 검정)",
   paste0("s(t)를 자기 시차 p개와 국고채 변화 Δy(t−1), …, Δy(t−p)에 회귀하고 국고채 시차 계수가 모두 0인지 HAC Wald로 검정한다. ",
          "Δy(t)는 s(t)와 시간이 겹쳐 넣지 않는다. ΔR²는 국고채 시차를 더했을 때 늘어난 R². 오른쪽 두 열은 같은 시차를 식 (1)에 넣기 전과 후의 β. 굵게 = p < 0.05.",
          src("granger_exogeneity.csv")))

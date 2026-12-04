@@ -272,8 +272,9 @@ pre code { font-family: inherit; font-size: inherit; }
 
 <h2 class='appendix'>부록</h2>
 <h3>A. 추가 표</h3>
+<p>본문에서 인용한 단위근 검정(3.1절), 미국 충격의 외생성 점검(3.2절), 모형 진단(6절)의 세부 결과다.</p>
 <figure class='tbl'><figcaption><b class='lab'>표 A1.</b> 단위근 검정</figcaption><table><tr><th>계열</th><th>N</th><th>ADF τ</th><th>5% 임계값</th><th>KPSS</th><th>KPSS p</th><th>I(1) 판정</th><th>분석에 쓴 형태</th></tr><tr><td>국고채 3년 금리 (수준)</td><td>4,141</td><td>-1.77</td><td>-2.86</td><td>6.883</td><td>0.010</td><td>예</td><td>차분</td></tr><tr><td>국고채 10년 금리 (수준)</td><td>4,141</td><td>-2.36</td><td>-2.86</td><td>8.465</td><td>0.010</td><td>예</td><td>차분</td></tr><tr><td>미국 2년 금리 (수준)</td><td>4,210</td><td>0.01</td><td>-2.86</td><td>24.497</td><td>0.010</td><td>예</td><td>차분</td></tr><tr><td>미국 10년 금리 (수준)</td><td>4,210</td><td>-0.97</td><td>-2.86</td><td>11.344</td><td>0.010</td><td>예</td><td>차분</td></tr><tr><td>국고채 3년 일별 변화 Δy</td><td>4,140</td><td>-20.10</td><td>-2.86</td><td>0.534</td><td>0.034</td><td>아니오</td><td>그대로</td></tr><tr><td>국고채 10년 일별 변화 Δy</td><td>4,140</td><td>-19.63</td><td>-2.86</td><td>0.557</td><td>0.029</td><td>아니오</td><td>그대로</td></tr><tr><td>미국 2년 충격 s</td><td>4,140</td><td>-32.39</td><td>-2.86</td><td>0.291</td><td>0.100</td><td>아니오</td><td>그대로</td></tr><tr><td>미국 10년 충격 s</td><td>4,140</td><td>-47.42</td><td>-2.86</td><td>0.358</td><td>0.095</td><td>아니오</td><td>그대로</td></tr><tr><td>G: |국고채 1년 − 기준금리|</td><td>4,140</td><td>-5.36</td><td>-2.86</td><td>2.216</td><td>0.010</td><td>아니오</td><td>수준</td></tr><tr><td>F: 외국인 3년 선물 누적 순매수</td><td>4,140</td><td>-6.54</td><td>-2.86</td><td>0.285</td><td>0.100</td><td>아니오</td><td>수준</td></tr><tr><td>V: log VIX</td><td>4,140</td><td>-6.00</td><td>-2.86</td><td>1.948</td><td>0.010</td><td>아니오</td><td>수준</td></tr></table><p class='note'><span class='nlab'>주:</span> ADF는 상수항과 AIC 시차, KPSS는 수준 정상성 귀무가설. I(1) 판정 = ADF가 단위근을 기각하지 못하고 KPSS가 정상성을 기각한 경우(사전 규칙). 금리 수준은 I(1)이라 분석에는 차분(Δy, s)을 사용한다. 국고채 변화의 KPSS는 5%에서 경계적으로 기각하지만 1%에서는 기각하지 못한다(3.1절). 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01–0.10에서 잘린다.</p></figure>
-<figure class='tbl'><figcaption><b class='lab'>표 A2.</b> 미국 충격의 외생성 점검 (Granger 검정, 3.2절)</figcaption><table><tr><th class='grp' colspan='1'></th><th class='grp' colspan='2'></th><th class='grp' colspan='4'>미국 식: s(t) ← 국고채 시차</th><th class='grp' colspan='2'>식 (1)의 β</th></tr><tr><th>목표</th><th>시차 p</th><th>N</th><th>국고채 시차 계수 합</th><th>Wald χ²(p)</th><th>p</th><th>ΔR² (%p)</th><th>기준</th><th>+ 국고채 시차</th></tr><tr><td>3년물 (← 미 2년)</td><td>1</td><td>4,139</td><td>0.032</td><td>1.31</td><td>0.253</td><td>0.07</td><td>0.291</td><td>0.290</td></tr><tr><td>3년물 (← 미 2년)</td><td>5</td><td>4,135</td><td>-0.010</td><td>2.82</td><td>0.727</td><td>0.15</td><td>0.291</td><td>0.289</td></tr><tr><td>3년물 (← 미 2년)</td><td>10</td><td>4,130</td><td>0.048</td><td>8.96</td><td>0.536</td><td>0.45</td><td>0.291</td><td>0.288</td></tr><tr><td>10년물 (← 미 10년)</td><td>1</td><td>4,139</td><td>0.043</td><td>2.35</td><td>0.125</td><td>0.10</td><td>0.296</td><td>0.296</td></tr><tr><td>10년물 (← 미 10년)</td><td>5</td><td>4,135</td><td>0.156</td><td>13.31</td><td><b>0.021</b></td><td>0.39</td><td>0.296</td><td>0.296</td></tr><tr><td>10년물 (← 미 10년)</td><td>10</td><td>4,130</td><td>0.223</td><td>19.31</td><td><b>0.037</b></td><td>0.62</td><td>0.296</td><td>0.297</td></tr></table><p class='note'><span class='nlab'>주:</span> s(t)를 자기 시차 p개와 국고채 변화 Δy(t−1), …, Δy(t−p)에 회귀하고 국고채 시차 계수가 모두 0인지 HAC Wald로 검정한다. Δy(t)는 s(t)와 시간이 겹쳐 넣지 않는다. ΔR²는 국고채 시차를 더했을 때 늘어난 R². 오른쪽 두 열은 같은 시차를 식 (1)에 넣기 전과 후의 β. 굵게 = p < 0.05.</p></figure>
+<figure class='tbl'><figcaption><b class='lab'>표 A2.</b> 미국 충격의 외생성 점검 (Granger 검정)</figcaption><table><tr><th class='grp' colspan='1'></th><th class='grp' colspan='2'></th><th class='grp' colspan='4'>미국 식: s(t) ← 국고채 시차</th><th class='grp' colspan='2'>식 (1)의 β</th></tr><tr><th>목표</th><th>시차 p</th><th>N</th><th>국고채 시차 계수 합</th><th>Wald χ²(p)</th><th>p</th><th>ΔR² (%p)</th><th>기준</th><th>+ 국고채 시차</th></tr><tr><td>3년물 (← 미 2년)</td><td>1</td><td>4,139</td><td>0.032</td><td>1.31</td><td>0.253</td><td>0.07</td><td>0.291</td><td>0.290</td></tr><tr><td>3년물 (← 미 2년)</td><td>5</td><td>4,135</td><td>-0.010</td><td>2.82</td><td>0.727</td><td>0.15</td><td>0.291</td><td>0.289</td></tr><tr><td>3년물 (← 미 2년)</td><td>10</td><td>4,130</td><td>0.048</td><td>8.96</td><td>0.536</td><td>0.45</td><td>0.291</td><td>0.288</td></tr><tr><td>10년물 (← 미 10년)</td><td>1</td><td>4,139</td><td>0.043</td><td>2.35</td><td>0.125</td><td>0.10</td><td>0.296</td><td>0.296</td></tr><tr><td>10년물 (← 미 10년)</td><td>5</td><td>4,135</td><td>0.156</td><td>13.31</td><td><b>0.021</b></td><td>0.39</td><td>0.296</td><td>0.296</td></tr><tr><td>10년물 (← 미 10년)</td><td>10</td><td>4,130</td><td>0.223</td><td>19.31</td><td><b>0.037</b></td><td>0.62</td><td>0.296</td><td>0.297</td></tr></table><p class='note'><span class='nlab'>주:</span> s(t)를 자기 시차 p개와 국고채 변화 Δy(t−1), …, Δy(t−p)에 회귀하고 국고채 시차 계수가 모두 0인지 HAC Wald로 검정한다. Δy(t)는 s(t)와 시간이 겹쳐 넣지 않는다. ΔR²는 국고채 시차를 더했을 때 늘어난 R². 오른쪽 두 열은 같은 시차를 식 (1)에 넣기 전과 후의 β. 굵게 = p < 0.05.</p></figure>
 <figure class='tbl'><figcaption><b class='lab'>표 A3.</b> 모형 진단</figcaption><table><tr><th>점검</th><th>3년물</th><th>10년물</th></tr><tr><td>식 (1) 잔차 Ljung–Box Q(10) p</td><td>0.271</td><td>0.148</td></tr><tr><td>식 (1) 잔차 ARCH LM(5) 통계량 (p)</td><td>366.7 (< 0.001)</td><td>338.1 (< 0.001)</td></tr><tr class='sec'><td>GARCH-X 표준화 잔차 Ljung–Box(10) p: u, u² (2010년대 / 2020년대)</td><td>0.683, 0.783 / 0.565, 0.964</td><td>0.167, 0.662 / 0.659, 0.264</td></tr><tr><td>GARCH-X 지속성 a + b (2010년대 / 2020년대)</td><td>0.993 / 0.991</td><td>0.922 / 0.983</td></tr><tr class='sec'><td>공적분 Phillips–Ouliaris Pz (5% 임계값, 판정)</td><td>3.44 (55.22, 유지)</td><td>9.22 (55.22, 유지)</td></tr><tr><td>공적분 Johansen trace r = 0 (5% 임계값, 판정)</td><td>9.08 (19.96, 유지)</td><td>8.66 (19.96, 유지)</td></tr><tr class='sec'><td colspan='3'>VAR 안정성(4변수, 두 만기 공통): 동반행렬 고유값의 최대 절댓값 · 시차 1: 2010년대 0.123, 2020년대 0.233 · 시차 2: 2010년대 0.312, 2020년대 0.381</td></tr></table><p class='note'><span class='nlab'>주:</span> 식 (1)은 전체 표본, GARCH-X는 식 (5)의 기간별 추정(2010–2019년, 2020–2026년)이다. u는 표준화 잔차다. Ljung–Box와 ARCH LM의 귀무가설은 자기상관 없음, ARCH 효과 없음이다. 공적분의 귀무가설은 공적분 없음이고, 짝은 국고 3년–미 2년, 국고 10년–미 10년 금리 수준이다. VAR는 고유값 절댓값이 모두 1보다 작으면 안정이다.</p></figure>
 <h3>B. 보조 분석: 같은 크기의 충격은 언제 더 넘어오나</h3>
 <p>본문은 두 기간 사이에 미국 몫이 왜 커졌는지를 다룬다. 이 부록은 같은 자료로 &quot;같은 크기의 미국 충격이 어떤 날 더 넘어오는가&quot;를 검정한 보조 분석이다. 가설과 판정 규칙은 추정 전에 정했다.</p>
@@ -291,53 +292,6 @@ pre code { font-family: inherit; font-size: inherit; }
 <p><strong>본문과의 관계.</strong> 하루하루의 시장 조건이 만드는 전이 차이(미국 10bp 충격 기준 1 표준편차당 0.1–0.8bp)는 두 기간 사이에 커진 10년물 전이(1.4bp)보다 작다. 시장 조건이 전이 강화를 설명하지는 못한다는 뜻이다. 반면 10년물에서 통화정책형 날과 성장형 날의 전이 차이(1.4bp)는 기간 사이에 커진 전이와 크기가 같으므로, 2020년대에 통화정책형 충격이 늘어난 것이 전이 강화의 일부를 설명할 가능성은 배제되지 않는다(7.3절).</p>
 <figure class='tbl'><figcaption><b class='lab'>표 B1.</b> 사전 가설: 시장 조건에 따른 전이 차이</figcaption><table><tr><th class='grp' colspan='1'></th><th class='grp' colspan='3'>설정 1: 추세 있음</th><th class='grp' colspan='3'>설정 2: 추세 없음</th><th class='grp' colspan='1'></th></tr><tr><th>가설 (예측 부호 +)</th><th>계수</th><th>p</th><th>Holm p</th><th>계수</th><th>p</th><th>Holm p</th><th>판정</th></tr><tr class='sec'><td><b>3년물 (← 미 2년)</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>P1 정책 기대: s × G</td><td>0.010</td><td>0.574</td><td>1.000</td><td>0.008</td><td>0.663</td><td>1.000</td><td>기각 못 함</td></tr><tr><td>P2 외국인 수급: s⁺ × F</td><td>-0.063</td><td>0.032</td><td>0.128</td><td>-0.058</td><td>0.053</td><td>0.210</td><td>기각 못 함</td></tr><tr><td>P3 위험회피: s × V</td><td>-0.010</td><td>0.578</td><td>1.000</td><td>-0.007</td><td>0.670</td><td>1.000</td><td>기각 못 함</td></tr><tr class='joint'><td>결합 Wald χ²(3): 세 계수 = 0</td><td>5.64</td><td>0.131</td><td>0.131</td><td>4.45</td><td>0.217</td><td>0.217</td><td></td></tr><tr class='sec'><td><b>10년물 (← 미 10년)</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>P1 정책 기대: s × G</td><td>-0.024</td><td>0.068</td><td>0.204</td><td>-0.026</td><td>0.087</td><td>0.262</td><td>기각 못 함</td></tr><tr><td>P2 외국인 수급: s⁺ × F</td><td><b>-0.075</b></td><td>0.004</td><td><b>0.022</b></td><td>-0.061</td><td>0.030</td><td>0.148</td><td>설정 의존</td></tr><tr><td>P3 위험회피: s × V</td><td><b>-0.034</b></td><td>0.009</td><td><b>0.044</b></td><td><b>-0.035</b></td><td>0.003</td><td><b>0.016</b></td><td>유의 (예측과 반대 부호)</td></tr><tr class='joint'><td>결합 Wald χ²(3): 세 계수 = 0</td><td>28.01</td><td>< 0.001</td><td>< 0.001</td><td>26.37</td><td>< 0.001</td><td>< 0.001</td><td></td></tr></table><p class='note'><span class='nlab'>주:</span> 식 (B1)의 상호작용 계수. 조건은 표준화했으므로 계수는 조건 1 표준편차당 전이 계수의 변화다. P2는 s를 상승(s⁺)·하락(s⁻)으로 나눈 식에서 s⁺ 항이다. 예측 부호는 +로 정했지만 전이를 키우는 경로와 줄이는 경로가 모두 있어 검정은 양측이다. Newey–West(시차 9). Holm은 설정마다 6개 검정(가설 3 × 만기 2)에 적용한다. 굵게 = Holm p < 0.05. 판정 규칙: 설정 1·2 모두 통과하면 '유의', 하나만 통과하면 '설정 의존'. 결합 Wald 행의 계수 칸은 χ² 통계량이고, Holm은 만기 2개에 적용한다.</p></figure>
 <h3>C. 재현 방법</h3>
-<p>재현 자료는 R 코드 파일(<code>Team15_rcode.R</code>), 자료 파일(<code>Data_team15.csv</code>), 결과 파일(<code>Team15_result.RData</code>)의 세 파일이다. 코드와 자료 파일을 같은 폴더에 두고 <code>Rscript Team15_rcode.R</code>을 실행하면 <code>output/</code> 폴더에 모든 결과가 만들어진다. 실행 시간은 컴퓨터에 따라 약 10–30분이며, 대부분은 롤링 GARCH 변동성 예측과 블록 부트스트랩에 쓰인다. 필요한 R 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars이고, 난수 시드는 2026으로 고정했다.</p>
-<p>코드는 세 부분으로 되어 있다. 1부는 자료 수집 코드로, ECOS API 키와 한국거래소·금융감독원의 수동 내려받기 자료가 필요해 실행되지 않도록 묶어 두었다. 2부는 제공한 자료 파일에서 시작하는 분석 전체로, 결과 파일(리스트 <code>res</code>)과 <code>output/tables/</code>의 CSV 파일을 만든다. 3부는 이 논문의 그림 1–4(<code>output/figures/paper_figure*.svg</code>)와, 모든 표를 논문의 순서와 번호, 주석 그대로 모은 <code>output/report/paper_tables.html</code>을 만든다. 각 표·그림의 수치가 들어 있는 파일은 다음과 같다.</p>
-<table class='map'>
-<thead>
-<tr>
-<th>논문</th>
-<th><code>output/tables/</code>의 파일</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>표 1, 표 2</td>
-<td><code>paper_table1.csv</code>, <code>paper_table2.csv</code></td>
-</tr>
-<tr>
-<td>표 3, 그림 3</td>
-<td><code>table10_part5_confirmatory.csv</code>, <code>table10b_part5_period_stats.csv</code>, <code>table10d_part5_var_fevd.csv</code>, <code>table10e_part5_conditional_vr_year.csv</code></td>
-</tr>
-<tr>
-<td>표 4, 그림 4</td>
-<td><code>table11_part6_confirmatory.csv</code>, <code>table11b_part6_cirf.csv</code>, <code>table11d_part6_direct.csv</code></td>
-</tr>
-<tr>
-<td>표 5</td>
-<td><code>table11e_part6_variance_channel.csv</code></td>
-</tr>
-<tr>
-<td>6절 견고성</td>
-<td><code>table10c_part5_robustness.csv</code>, <code>table11c_part6_robustness.csv</code></td>
-</tr>
-<tr>
-<td>7.2절 반사실 계산</td>
-<td><code>table10g_part5_counterfactual.csv</code></td>
-</tr>
-<tr>
-<td>표 A1, 표 A2</td>
-<td><code>appendixA_unit_root.csv</code>, <code>granger_exogeneity.csv</code></td>
-</tr>
-<tr>
-<td>표 A3</td>
-<td><code>diagnostics.csv</code>, <code>table11e_part6_variance_channel.csv</code>, <code>table11f_part6_var_roots.csv</code>, <code>table9j_part4_cointegration.csv</code></td>
-</tr>
-<tr>
-<td>표 B1</td>
-<td><code>paper_table3.csv</code></td>
-</tr>
-</tbody>
-</table>
+<p>재현 자료는 R 코드 파일(Team15_rcode.R), 자료 파일(Data_team15.csv), 결과 파일(Team15_result.RData)의 세 파일이다. 코드 파일과 자료 파일을 같은 폴더에 두고 코드 파일을 실행하면 이 논문의 모든 추정 결과와 표, 그림이 다시 만들어진다. 실행 시간은 컴퓨터에 따라 약 10–30분이며, 대부분은 롤링 GARCH 변동성 예측과 블록 부트스트랩에 쓰인다. 필요한 R 패키지는 sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars이고, 난수 시드는 2026으로 고정했다. 코드 파일 안의 자료 수집 부분은 한국은행 ECOS API 키와 한국거래소·금융감독원에서 직접 내려받은 자료가 필요해 기본으로는 실행되지 않으며, 분석은 제출한 자료 파일에서 시작한다. 각 표와 그림의 수치가 어느 결과 파일에 저장되는지는 코드 파일 첫머리에 정리했다.</p>
 <script>document.querySelectorAll('.math').forEach(function (el) {
   katex.render(el.textContent, el, { displayMode: el.dataset.display === '1', throwOnError: true }); });</script></body></html>
