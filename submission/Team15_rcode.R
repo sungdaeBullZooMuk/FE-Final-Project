@@ -2184,7 +2184,7 @@ svg3 <- paste0(
   ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10년물", 15, 700, US, "start"),
   "</svg>")
 # (old figure 3 of design v7 is no longer written to disk; the paper figure 3 is paper_figure3_us_share.svg)
-F3 <- paste0("<figure class='fig'><figcaption>그림 3. 전이는 며칠 남는가, 시기에 따라 얼마인가</figcaption>",
+F3 <- paste0("<figure class='fig'><figcaption>그림 3. 전이는 며칠 유지되는가, 시기에 따라 얼마인가</figcaption>",
              "<img src='../figures/paper_figure3_horizon_fevd.svg'><p class='note'>",
              "(a) y(t+h) − y(t)를 s(t)에 회귀한 직접 다단계 계수(HAC 시차 max(9, h)). 통화정책형·성장형은 s × mon을 넣은 같은 식. ",
              "(b) 4변수 VAR[미 2년, 미 10년, 국고 3년, 국고 10년](시차 ", P4$var_model$lag_bic, ", BIC)을 1,000일 창으로 20일마다 추정해 구한 10일 예측오차 분산분해에서 미국 두 충격의 몫. Cholesky 순서는 시간 순서(미국 → 한국)다.",
@@ -2309,7 +2309,7 @@ TM <- tbl(c(th_span(c("", "3년물 (← 미 2년)", "10년물 (← 미 10년)"),
     m_row("<b>M1</b> 10일 누적 CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
     m_row("<b>M2</b> 첫날 뒤 추가 반응 A = CIRF(10) − CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
     m_row("확인: 직접 다단계 회귀 10일 누적", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
-  "표 4. 강해진 전이는 남는가: 기간별 누적 반응",
+  "표 4. 강해진 전이는 유지되는가: 기간별 누적 반응",
   paste0("4변수 VAR(시차 ", res$part4$var_model$lag_bic, ")를 기간마다 추정하고, 짝 미국 금리를 Cholesky 순서 맨 앞에 두어 그 금리가 첫날 1bp 움직이는 충격에 대한 국고채의 h일 누적 반응 CIRF(h)를 구한다. ",
          "M1은 단측, M2는 양측이며 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p다. Holm은 M1–M2 × 만기 2 = 4개(굵게 = Holm p < 0.05). ",
          "단위는 미국 1bp당 bp다. 마지막 행은 100·(y(t+h) − y(t))를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다.",
