@@ -213,7 +213,7 @@ FIG1_SVG <- "output/figures/paper_figure1_timing.svg"
 writeLines(svg1, FIG1_SVG, useBytes = TRUE)
 F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
-             "미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절, 표 2의 같은 날 점검). ",
+             "미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절). ",
              "미국 휴장일은 그날 변화가 0으로 들어가고, 자료가 없는 날의 값은 메워 넣지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다. 부록 B의 조건 변수도 한국 t일 마감 때 알려진 값만 사용한다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
 
 # ---- 그림 2 ------------------------------------------------------------------------
@@ -248,7 +248,7 @@ FIG2_SVG <- "output/figures/paper_figure2_rolling.svg"
 writeLines(svg2, FIG2_SVG, useBytes = TRUE)
 F2 <- paste0("<figure class='fig'><figcaption>그림 2. 250일 롤링 전이 계수</figcaption>",
              "<img src='../figures/paper_figure2_rolling.svg'><p class='note'>",
-             "각 날짜의 값은 그날까지 250거래일 창에서 Δy(t+1)를 s(t)에 단순 회귀한 계수다. 점선은 식 (1)의 전체 표본 β(3년물 0.29, 10년물 0.30)다.",
+             "각 날짜의 값은 그날까지 250거래일 창에서 Δy(t+1)를 s(t)에 단순 회귀한 계수로, 식 (1)의 Δy(t)와 더미를 넣지 않아 수준이 식 (1)의 β와 조금 다를 수 있다. 점선은 식 (1)의 전체 표본 β(3년물 0.29, 10년물 0.30)다.",
              src("res$rolling_beta (figure5_rolling_beta.png와 같은 계열)"), "</p></figure>")
 
 # ---- 부록 표 A1-A5 ------------------------------------------------------------------
@@ -453,7 +453,7 @@ l_row <- function(code, lab) { cells <- lab
   tr(c(cells, "")) }
 TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e (bp)", "분산 비율", "로짓", "VAR 몫", "GARCH 몫"), "th")),
   c(per_row("k3", 1), per_row("k3", 2), per_row("k10", 1), per_row("k10", 2),
-    tr(c("<b>(b) 분해와 검정</b>", "3년물: 값", "95% 구간", "p", "Holm p", "10년물: 값", "95% 구간", "p", "Holm p", ""), cls = "sec"),
+    tr(c("<b>(b) 분해와 검정</b>", "3년물 값", "95% 구간", "p", "Holm p", "10년물 값", "95% 구간", "p", "Holm p", ""), cls = "sec"),
     l_row("L1", "L1 몫 증가 (확인)"), l_row("L2", "L2 충격 확대 C_s"), l_row("L3", "L3 전이 강화 C_β"),
     l_row("L4", "L4 한국 고유 변동 C_e"), l_row("L5", "L5 C_s − C_β")),
   "표 3. 커진 미국 몫: 세 가지 측정과 분해",
@@ -461,7 +461,7 @@ TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e
          "VAR 몫 = 4변수 VAR(시차 1, Cholesky 미국 → 한국) 10일 예측오차 분산분해에서 미국 두 충격의 몫. ",
          "GARCH 몫 = 미국 충격과, 식 (1)에서 β와 상수항을 연도마다 둔 회귀 잔차의 GARCH(1,1)-t 조건부 분산을 연도별 β와 결합한 날마다의 분산 비율의 기간 평균(분해 결과를 본 뒤 계산한 서술적 값). ",
          "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = −Δlog σ²_e (2020년대 − 2010년대). C_e < 0은 한국 고유 변동이 커져 미국 몫을 줄였다는 뜻이다. L1은 %p, L2–L5는 로짓 단위다. 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
-         "L2·L5는 단측, L3·L4는 양측. Holm은 L2–L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 롤링 분석에서 이미 관찰한 방향의 확인이라 보정에서 뺀다.",
+         "L2·L5는 단측, L3·L4는 양측. Holm은 L2–L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 가설을 정할 때 이미 알려진 방향(1절)의 확인이라 보정에서 뺀다.",
          src("res$part5$period_stats, $tests, $var_fevd")))
 
 cy <- P5$cond_vr_year[P5$cond_vr_year$target == "k10" & P5$cond_vr_year$year >= 2011, ]
@@ -578,7 +578,7 @@ TG <- tbl(tr(c("", "기간", "ω (bp²)", "a + b", "c (강건 표준오차)", "c
   sapply(seq_len(nrow(gc6)), g_row),
   "표 5. 기간별 GARCH-X: 미국 충격이 국고채 변동성에 주는 영향",
   paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ̄²(50:50)다(보정 없음, 굵게 = p < 0.05). 판정은 LR p로 하고(5.4절), c = 0에 붙은 칸은 표준오차를 표시하지 않는다. ",
-         "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 장기 평균 분산 가운데 미국 충격이 변동성 경로로 만든 몫(변동성 경로 몫)이다. 함의된 E[σ²] = (ω + c·E[x]) / (1 − a − b)를 회귀 잔차 분산(표 3)과 비교한다. ",
+         "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 장기 평균 분산 가운데 미국 충격이 변동성 경로로 만든 몫(변동성 경로 몫)이다. 함의된 E[σ²] = (ω + c·E[x]) / (1 − a − b)를 오른쪽 열의 회귀 잔차 분산(표 3 σe의 제곱)과 비교한다. 3년물 2020–26의 VS는 E[σ²]가 회귀 잔차 분산의 두 배여서 불안정하다(5.4절). ",
          "VS의 수준은 모형 의존적이다(5.4절). 모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung–Box(10) p ≥ 0.17.",
          src("res$part6$variance_channel")))
 TG <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TG, fixed = TRUE)
