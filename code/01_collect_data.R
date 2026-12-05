@@ -5,14 +5,14 @@
 #
 # Builds data/Data_team.csv: one row per calendar day on which Korea or the US
 # traded, with raw daily LEVELS of every series. Derived variables (shock s,
-# target Œîy, gaps, z-scores, volatility) are built in the analysis code.
+# target •ƒy, gaps, z-scores, volatility) are built in the analysis code.
 #
 # In the submitted single R file this whole script goes inside
 #   if (FALSE) { ... }
 # so the TA can start from the csv without API keys.
 #
 # Run from the "Final Project" folder:
-#   Rscript code/01_collect_data.R
+#   Rscript -e 'source("code/01_collect_data.R", encoding = "EUC-KR")'
 #
 # Requirements
 #   - ECOS API key in the environment variable ECOS_API_KEY
@@ -161,7 +161,7 @@ mpc_dates <- function(years) {
   for (y in years) {
     url <- sprintf("https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?mtgSe=A&menuNo=200755&pYear=%d", y)
     txt <- content(RETRY("GET", url, UA, times = 3, timeout(60)), "text", encoding = "UTF-8")
-    md  <- regmatches(txt, gregexpr("[0-9]{2}Ïõî [0-9]{2}Ïùº\\(", txt))[[1]]
+    md  <- regmatches(txt, gregexpr("[0-9]{2}ø˘ [0-9]{2}¿œ\\(", txt))[[1]]
     if (length(md) == 0) warning("No MPC dates found for ", y)
     mm <- as.integer(substr(md, 1, 2)); dd <- as.integer(substr(md, 5, 6))
     out <- c(out, as.Date(sprintf("%d-%02d-%02d", y, mm, dd)))
@@ -172,9 +172,9 @@ mpc_dates <- function(years) {
 
 # ---- manual files ----------------------------------------------------------------
 # KRX downloads saved unchanged as data_raw/original/krx_*/<prefix>_<start year>.csv (CP949,
-# first column ÏùºÏûê "YYYY/MM/DD"). Stacks every chunk and keeps one column:
-#   futures (fut3, fut10): Ïô∏Íµ≠Ïù∏ Ìï©Í≥Ñ = foreign daily net buying, contracts, regular session
-#   vkospi             : Ï¢ÖÍ∞Ä = daily close
+# first column ¿œ¿⁄ "YYYY/MM/DD"). Stacks every chunk and keeps one column:
+#   futures (fut3, fut10): ø‹±π¿Œ «’∞Ë = foreign daily net buying, contracts, regular session
+#   vkospi             : ¡æ∞° = daily close
 read_krx <- function(prefix, name, col) {
   fs <- list.files(file.path(RAW_DIR, "original"), sprintf("^%s_[0-9]{4}\\.csv$", prefix),
                    full.names = TRUE, recursive = TRUE)   # krx_futures/, krx_vkospi/
@@ -210,7 +210,7 @@ ecos <- list(
   ecos_get("817Y002", "010190000", "kr1y"),       # KTB 1y
   ecos_get("817Y002", "010502000", "cd91"),       # CD 91d
   ecos_get("722Y001", "0101000",   "base_rate"),  # BOK base rate
-  # KRW/USD 15:30 close. Not 731Y001 (Îß§Îß§Í∏∞Ï§ÄÏú®): that rate is set from the previous
+  # KRW/USD 15:30 close. Not 731Y001 (∏≈∏≈±‚¡ÿ¿≤): that rate is set from the previous
   # day's trades, so it lags the market by one day.
   ecos_get("731Y003", "0000003",   "krw_usd"),    # KRW/USD close 15:30
   ecos_get("802Y001", "0001000",   "kospi")       # KOSPI
@@ -243,8 +243,8 @@ mpc_all <- mpc                                   # keeps scheduled meetings afte
 mpc  <- mpc[mpc >= START & mpc <= END]
 
 message("Manual files ...")
-krx_files <- list(fut3 = c("fut3_net", "Ïô∏Íµ≠Ïù∏ Ìï©Í≥Ñ"), fut10 = c("fut10_net", "Ïô∏Íµ≠Ïù∏ Ìï©Í≥Ñ"),
-                  vkospi = c("vkospi", "Ï¢ÖÍ∞Ä"))
+krx_files <- list(fut3 = c("fut3_net", "ø‹±π¿Œ «’∞Ë"), fut10 = c("fut10_net", "ø‹±π¿Œ «’∞Ë"),
+                  vkospi = c("vkospi", "¡æ∞°"))
 krx <- Filter(Negate(is.null), lapply(names(krx_files), function(p) {
   d <- read_krx(p, krx_files[[p]][1], krx_files[[p]][2])
   if (is.null(d)) warning("No data_raw/original/", p, "_*.csv files: ",

@@ -1,8 +1,10 @@
 # =============================================================================
 # Team15_rcode.R  (FE Final Project, single submission file)
-# Paper: êµ­ê³ ì±„ ê¸ˆë¦¬ì˜ ë¯¸êµ­ ì˜ì¡´ì€ ì™œ ì»¤ì¡Œë‚˜: ì¶©ê²© í™•ëŒ€ì™€ ì „ì´ ê°•í™”ì˜ ë¶„í•´
+# Paper: ±¹°íÃ¤ ±İ¸®ÀÇ ¹Ì±¹ ÀÇÁ¸Àº ¿Ö Ä¿Á³³ª: Ãæ°İ È®´ë¿Í ÀüÀÌ °­È­ÀÇ ºĞÇØ
 #
-# HOW TO RUN: put this file and the csv in one folder and run  Rscript <this file>
+# HOW TO RUN: this file is saved in EUC-KR. Put it and the csv in one folder, start R there and run
+#   source("Team15_rcode.R", encoding = "EUC-KR")
+#   or from a shell:  Rscript -e 'source("Team15_rcode.R", encoding = "EUC-KR")'
 #   (about 10-30 minutes). Everything is written under output/; all csv files below are in output/tables/.
 # Part 1 (inside if (FALSE)): data collection. Needs an ECOS API key and the manual
 #   KRX/FSS files, so it is not run by default. It produced the submitted csv.
@@ -41,14 +43,14 @@ if (FALSE) {
 #
 # Builds data/Data_team.csv: one row per calendar day on which Korea or the US
 # traded, with raw daily LEVELS of every series. Derived variables (shock s,
-# target Î”y, gaps, z-scores, volatility) are built in the analysis code.
+# target ¥Äy, gaps, z-scores, volatility) are built in the analysis code.
 #
 # In the submitted single R file this whole script goes inside
 #   if (FALSE) { ... }
 # so the TA can start from the csv without API keys.
 #
 # Not run by default (see the header of this file). In the repository it ran as:
-#   Rscript code/01_collect_data.R
+#   Rscript -e 'source("code/01_collect_data.R", encoding = "EUC-KR")'
 #
 # Requirements
 #   - ECOS API key in the environment variable ECOS_API_KEY
@@ -197,7 +199,7 @@ mpc_dates <- function(years) {
   for (y in years) {
     url <- sprintf("https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?mtgSe=A&menuNo=200755&pYear=%d", y)
     txt <- content(RETRY("GET", url, UA, times = 3, timeout(60)), "text", encoding = "UTF-8")
-    md  <- regmatches(txt, gregexpr("[0-9]{2}ì›” [0-9]{2}ì¼\\(", txt))[[1]]
+    md  <- regmatches(txt, gregexpr("[0-9]{2}¿ù [0-9]{2}ÀÏ\\(", txt))[[1]]
     if (length(md) == 0) warning("No MPC dates found for ", y)
     mm <- as.integer(substr(md, 1, 2)); dd <- as.integer(substr(md, 5, 6))
     out <- c(out, as.Date(sprintf("%d-%02d-%02d", y, mm, dd)))
@@ -208,9 +210,9 @@ mpc_dates <- function(years) {
 
 # ---- manual files ----------------------------------------------------------------
 # KRX downloads saved unchanged as data_raw/original/krx_*/<prefix>_<start year>.csv (CP949,
-# first column ì¼ì "YYYY/MM/DD"). Stacks every chunk and keeps one column:
-#   futures (fut3, fut10): ì™¸êµ­ì¸ í•©ê³„ = foreign daily net buying, contracts, regular session
-#   vkospi             : ì¢…ê°€ = daily close
+# first column ÀÏÀÚ "YYYY/MM/DD"). Stacks every chunk and keeps one column:
+#   futures (fut3, fut10): ¿Ü±¹ÀÎ ÇÕ°è = foreign daily net buying, contracts, regular session
+#   vkospi             : Á¾°¡ = daily close
 read_krx <- function(prefix, name, col) {
   fs <- list.files(file.path(RAW_DIR, "original"), sprintf("^%s_[0-9]{4}\\.csv$", prefix),
                    full.names = TRUE, recursive = TRUE)   # krx_futures/, krx_vkospi/
@@ -246,7 +248,7 @@ ecos <- list(
   ecos_get("817Y002", "010190000", "kr1y"),       # KTB 1y
   ecos_get("817Y002", "010502000", "cd91"),       # CD 91d
   ecos_get("722Y001", "0101000",   "base_rate"),  # BOK base rate
-  # KRW/USD 15:30 close. Not 731Y001 (ë§¤ë§¤ê¸°ì¤€ìœ¨): that rate is set from the previous
+  # KRW/USD 15:30 close. Not 731Y001 (¸Å¸Å±âÁØÀ²): that rate is set from the previous
   # day's trades, so it lags the market by one day.
   ecos_get("731Y003", "0000003",   "krw_usd"),    # KRW/USD close 15:30
   ecos_get("802Y001", "0001000",   "kospi")       # KOSPI
@@ -279,8 +281,8 @@ mpc_all <- mpc                                   # keeps scheduled meetings afte
 mpc  <- mpc[mpc >= START & mpc <= END]
 
 message("Manual files ...")
-krx_files <- list(fut3 = c("fut3_net", "ì™¸êµ­ì¸ í•©ê³„"), fut10 = c("fut10_net", "ì™¸êµ­ì¸ í•©ê³„"),
-                  vkospi = c("vkospi", "ì¢…ê°€"))
+krx_files <- list(fut3 = c("fut3_net", "¿Ü±¹ÀÎ ÇÕ°è"), fut10 = c("fut10_net", "¿Ü±¹ÀÎ ÇÕ°è"),
+                  vkospi = c("vkospi", "Á¾°¡"))
 krx <- Filter(Negate(is.null), lapply(names(krx_files), function(p) {
   d <- read_krx(p, krx_files[[p]][1], krx_files[[p]][2])
   if (is.null(d)) warning("No data_raw/original/", p, "_*.csv files: ",
@@ -365,13 +367,13 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 # order in which analyses were fixed before estimation.
 #
 # Run from the folder holding this file and the csv:
-#   Rscript Team15_rcode.R            # everything
-#   STAGE=1 Rscript Team15_rcode.R    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
+#   Rscript -e 'source("Team15_rcode.R", encoding = "EUC-KR")'            # everything
+#   STAGE=1 Rscript -e 'source("Team15_rcode.R", encoding = "EUC-KR")'    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
 #
 # Outputs: output/Team15_result.RData,
 #          output/tables/*.csv, output/figures/*.png
 #
-# Decisions fixed before estimation (see docs/ì¡°ê±´ë³„ì „ì´_ë°ì´í„°ì „ì²˜ë¦¬.md and the data review):
+# Decisions fixed before estimation (see docs/Á¶°Çº°ÀüÀÌ_µ¥ÀÌÅÍÀüÃ³¸®.md and the data review):
 #   - All tests are two-sided. The outline's predicted signs are reported next to
 #     each estimate, but a significant opposite sign is read as evidence, not a null.
 #   - Main hypothesis model adds trend and s x trend (trend = standardized date).
@@ -379,27 +381,27 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 #     otherwise pick up the trend. The no-trend model is reported alongside.
 #   - Forecasting models (4-5) do not use the trend: a 1,000-day window does not
 #     support extrapolating it.
-#   - Variables follow docs/ì¡°ê±´ë³„ì „ì´_ë³€ìˆ˜í™•ì •_ì„ í–‰ì—°êµ¬.md: 3 representatives (H1-H3),
+#   - Variables follow docs/Á¶°Çº°ÀüÀÌ_º¯¼öÈ®Á¤_¼±Çà¿¬±¸.md: 3 representatives (H1-H3),
 #     8 LASSO candidates, and the shock type mon (Hoek, Kamin & Yoldas 2022). mon = 1 when
 #     the NASDAQ return over the same US days as s has the opposite sign to s.
-#   - Design v6 (docs/ì¡°ê±´ë³„ì „ì´_ì—°êµ¬ì„¤ê³„_í†µí•©ì•ˆ.md) takes precedence:
+#   - Design v6 (docs/Á¶°Çº°ÀüÀÌ_¿¬±¸¼³°è_ÅëÇÕ¾È.md) takes precedence:
 #     part 1 = pre-registered model WITHOUT mon, specs A (trend) and B (no trend), plus
 #     C/D with mon as robustness (4-3a); part 3 = N2 FLAT, N3 GARCH-X by shock type,
 #     N5 M4 vs M1, N7 M4 vs M2 (no mon in M1/M2), Holm over the 8 tests.
 #     The older 4-3 tables (with mon) and R1-R11 (spec C base) are kept for reference.
-#   - Design v7 (docs/ì¡°ê±´ë³„ì „ì´_4ë¶€_ë³€ë™ì„±ì„¤ê³„.md, committed before running): part 4 =
+#   - Design v7 (docs/Á¶°Çº°ÀüÀÌ_4ºÎ_º¯µ¿¼º¼³°è.md, committed before running): part 4 =
 #     volatility spillover with course models (4-9): GARCH-X with log VIX as a persistent
 #     covariate (V1), s^2 coefficient by VIX regime (V2), rolling GARCH volatility forecasts
 #     compared by QLIKE/DMW (V3, V4); Holm over the 8 tests. VaR, direct multi-horizon
 #     regressions, a 4-variable VAR and cointegration tests are descriptive.
 #     The rolling GARCH forecasts (ugarchroll) take several minutes; a 'parallel' cluster is used.
-#   - Design v8 (docs/ë¯¸êµ­ëª«_ë¶„í•´ì„¤ê³„.md, committed before running): part 5 = why the US share
+#   - Design v8 (docs/¹Ì±¹¸ò_ºĞÇØ¼³°è.md, committed before running): part 5 = why the US share
 #     of KTB yield variance rose. Variance ratio from the baseline regression, 2010-2019 vs
 #     2020-2026, exact logit decomposition into US shock size, pass-through and Korea-specific
 #     variance (4-10); moving block bootstrap (20 days, 1,999 draws), L2-L5 x 2 maturities, Holm
 #     over 8. VAR FEVD by period, GARCH conditional variance ratio and a sup-Wald break in s^2
 #     are descriptive. P5_B sets the number of bootstrap draws (default 1999).
-#   - Design v9 (docs/ë¯¸êµ­ëª«_ì§€ì†ì„±_ë¶„ì‚°ê²½ë¡œì„¤ê³„.md, committed before running): part 6 = does the
+#   - Design v9 (docs/¹Ì±¹¸ò_Áö¼Ó¼º_ºĞ»ê°æ·Î¼³°è.md, committed before running): part 6 = does the
 #     stronger pass-through persist, and do US shocks also enter through the variance (4-11).
 #     VAR cumulative responses to a 1 bp US move by period, M1-M2 x 2 maturities, Holm over 4,
 #     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
@@ -623,8 +625,8 @@ tab2 <- do.call(rbind, lapply(names(base), function(tg) { b <- base[[tg]]
              same_day_beta = b$same_day$est[b$same_day$term == "s"], same_day_t = b$same_day$t[b$same_day$term == "s"]) }))
 res$baseline <- base; res$table2 <- tab2; save_tab(tab2, "table2_baseline")
 # exogeneity check (Granger, the US equation of a VAR): do past Korean changes predict the US shock?
-# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is Î”y(t-1), which ends at the Korean close
-# t-1, before any part of s(t); Î”y(t) itself is left out because it overlaps s(t) (same-day check).
+# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is ¥Äy(t-1), which ends at the Korean close
+# t-1, before any part of s(t); ¥Äy(t) itself is left out because it overlaps s(t) (same-day check).
 lagk <- function(x, k) c(rep(NA, k), head(x, -k))
 granger <- do.call(rbind, lapply(names(TARGETS), function(tg) do.call(rbind, lapply(c(1, 5, 10), function(p) {
   D <- prep(tg, conds = character(0)); stopifnot(nrow(D) == nrow(A))     # consecutive pairs, so row lags are pair lags
@@ -710,7 +712,7 @@ Dr <- prep("k10", conds = REPS)
 res$rep_cor <- cor(Dr[, REPS])
 res$rep_vif <- sapply(REPS, function(v) 1 / (1 - summary(lm(reformulate(setdiff(REPS, v), v), Dr))$r.squared))
 
-# ---- 4-3a. Part 1 of design v6 (docs/ì¡°ê±´ë³„ì „ì´_ì—°êµ¬ì„¤ê³„_í†µí•©ì•ˆ.md, 1-1..1-3) -----------
+# ---- 4-3a. Part 1 of design v6 (docs/Á¶°Çº°ÀüÀÌ_¿¬±¸¼³°è_ÅëÇÕ¾È.md, 1-1..1-3) -----------
 # Pre-registered model WITHOUT the shock-type control. Spec A = trend (#12), B = no trend
 # (11-14 outline); C/D add mon (post hoc, robustness). Holm over the 6 tests within a spec;
 # "significant" only if Holm < 0.05 in both A and B. Joint HAC Wald chi2(3) per maturity.
@@ -1133,7 +1135,7 @@ if (STAGE >= 3) {
   res$n3 <- n3; save_tab(n3, "table8b_n3_garchx")
 }
 
-# ---- 4-9. Part 4 (design v7, docs/ì¡°ê±´ë³„ì „ì´_4ë¶€_ë³€ë™ì„±ì„¤ê³„.md): volatility spillover ----
+# ---- 4-9. Part 4 (design v7, docs/Á¶°Çº°ÀüÀÌ_4ºÎ_º¯µ¿¼º¼³°è.md): volatility spillover ----
 # Pre-registered before running (commit 1a76750). Confirmatory: V1-V4 x 2 maturities, Holm 8.
 # Descriptive (no correction): supplementary GARCH-X splits, VaR, direct multi-horizon regressions,
 # 4-variable VAR, cointegration.
@@ -1333,7 +1335,7 @@ if (STAGE >= 3) {
   save_tab(granger_var, "table9i_part4_var_granger"); save_tab(co, "table9j_part4_cointegration")
 }
 
-# ---- 4-10. Part 5 (design v8, docs/ë¯¸êµ­ëª«_ë¶„í•´ì„¤ê³„.md): decomposing the rising US share ----
+# ---- 4-10. Part 5 (design v8, docs/¹Ì±¹¸ò_ºĞÇØ¼³°è.md): decomposing the rising US share ----
 # Variance ratio VR = b^2 var(s) / (b^2 var(s) + var(e)) from the baseline regression, early
 # (2010-2019) vs late (2020-2026) sample. logit VR difference = 2 dlog|b| + dlog var(s) - dlog var(e),
 # exactly. Moving block bootstrap within each period; L2-L5 x 2 maturities, Holm over 8.
@@ -1483,7 +1485,7 @@ if (STAGE >= 3) {
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
 }
 
-# ---- 4-11. Part 6 (design v9, docs/ë¯¸êµ­ëª«_ì§€ì†ì„±_ë¶„ì‚°ê²½ë¡œì„¤ê³„.md): persistence and variance channel ----
+# ---- 4-11. Part 6 (design v9, docs/¹Ì±¹¸ò_Áö¼Ó¼º_ºĞ»ê°æ·Î¼³°è.md): persistence and variance channel ----
 # M: 4-variable VAR (part 5 specification) by period, paired US yield first in the Cholesky order,
 # cumulative response of the KTB yield to a 1 bp US move over 1..10 days; M1 dCIRF(10) > 0,
 # M2 dD != 0 with D = CIRF(10) - CIRF(1); moving block bootstrap as in part 5, Holm over 4.
@@ -1700,7 +1702,7 @@ if (STAGE >= 2) {
   save_fig(p7, "figure7_robustness", 11, 5.5)
 }
 
-# ---- paper tables 1-6 (report outline, docs/ì¡°ê±´ë³„ì „ì´_ë³´ê³ ì„œ_êµ¬ì„±ì•ˆ.md) ---------
+# ---- paper tables 1-6 (report outline, docs/Á¶°Çº°ÀüÀÌ_º¸°í¼­_±¸¼º¾È.md) ---------
 # Main-text tables of the paper. Built only from res, so every number equals one in the
 # tables above. Files: output/tables/paper_table*.csv; list: res$paper.
 message("paper tables")
@@ -1803,14 +1805,14 @@ pt <- res$paper
 OUT_HTML <- "output/report/paper_tables.html"
 dir.create(dirname(OUT_HTML), recursive = TRUE, showWarnings = FALSE)
 
-f  <- function(x, d = 3) ifelse(is.na(x), "â€“", formatC(x, format = "f", digits = d))
-fp <- function(p) ifelse(is.na(p), "â€“", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
+f  <- function(x, d = 3) ifelse(is.na(x), "\u{2013}", formatC(x, format = "f", digits = d))
+fp <- function(p) ifelse(is.na(p), "\u{2013}", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
 bold_if <- function(txt, cond) ifelse(!is.na(cond) & cond, paste0("<b>", txt, "</b>"), txt)
-tg_ko <- c(k3 = "3ë…„ë¬¼ (â† ë¯¸ 2ë…„)", k10 = "10ë…„ë¬¼ (â† ë¯¸ 10ë…„)")
-tg_short_ko <- c(k3 = "3ë…„ë¬¼", k10 = "10ë…„ë¬¼")
-hyp_ko <- c(H1 = "P1 ì •ì±… ê¸°ëŒ€: s Ã— G", H2 = "P2 ì™¸êµ­ì¸ ìˆ˜ê¸‰: sâº Ã— F", H3 = "P3 ìœ„í—˜íšŒí”¼: s Ã— V")
-verdict_ko <- c("not rejected" = "ê¸°ê° ëª» í•¨", "spec-dependent" = "ì„¤ì • ì˜ì¡´",
-                "significant (opposite sign)" = "ìœ ì˜ (ì˜ˆì¸¡ê³¼ ë°˜ëŒ€ ë¶€í˜¸)", "significant (predicted sign)" = "ìœ ì˜ (ì˜ˆì¸¡ ë¶€í˜¸)")
+tg_ko <- c(k3 = "3³â¹° (¡ç ¹Ì 2³â)", k10 = "10³â¹° (¡ç ¹Ì 10³â)")
+tg_short_ko <- c(k3 = "3³â¹°", k10 = "10³â¹°")
+hyp_ko <- c(H1 = "P1 Á¤Ã¥ ±â´ë: s ¡¿ G", H2 = "P2 ¿Ü±¹ÀÎ ¼ö±Ş: s\u{207A} ¡¿ F", H3 = "P3 À§ÇèÈ¸ÇÇ: s ¡¿ V")
+verdict_ko <- c("not rejected" = "±â°¢ ¸ø ÇÔ", "spec-dependent" = "¼³Á¤ ÀÇÁ¸",
+                "significant (opposite sign)" = "À¯ÀÇ (¿¹Ãø°ú ¹İ´ë ºÎÈ£)", "significant (predicted sign)" = "À¯ÀÇ (¿¹Ãø ºÎÈ£)")
 
 tbl <- function(head_rows, body_rows, caption, note = NULL, align = NULL) {
   paste0("<figure class='tbl'><figcaption>", caption, "</figcaption><table>",
@@ -1822,44 +1824,44 @@ tr <- function(cells, tag = "td", cls = NULL) {
   paste0("<tr", cl, ">", paste0("<", tag, ">", cells, "</", tag, ">", collapse = ""), "</tr>")
 }
 th_span <- function(labels, spans) paste0("<tr>", paste0("<th class='grp' colspan='", spans, "'>", labels, "</th>", collapse = ""), "</tr>")
-src <- function(...) paste0("<br><span class='src'>ì¶œì²˜: ", paste(..., sep = ", "), "</span>")
-# "ìë£Œ:" line under a table or figure that shows raw data (journal convention; estimation results get none)
-data_src <- function(x) paste0("</p><p class='note dsrc'><span class='nlab'>ìë£Œ:</span> ", x)
-SRC_RATES <- "í•œêµ­ì€í–‰ ê²½ì œí†µê³„ì‹œìŠ¤í…œ(ECOS), ë¯¸êµ­ ì—°ì¤€ ê²½ì œìë£Œ(FRED)"
+src <- function(...) paste0("<br><span class='src'>ÃâÃ³: ", paste(..., sep = ", "), "</span>")
+# "ÀÚ·á:" line under a table or figure that shows raw data (journal convention; estimation results get none)
+data_src <- function(x) paste0("</p><p class='note dsrc'><span class='nlab'>ÀÚ·á:</span> ", x)
+SRC_RATES <- "ÇÑ±¹ÀºÇà °æÁ¦Åë°è½Ã½ºÅÛ(ECOS), ¹Ì±¹ ¿¬ÁØ °æÁ¦ÀÚ·á(FRED)"
 
-# ---- í‘œ 1 --------------------------------------------------------------------------
+# ---- Ç¥ 1 --------------------------------------------------------------------------
 t1 <- pt$table1
 t1 <- t1[t1$variable %in% c("dy_kr3y", "dy_kr10y", "s_us2y", "s_us10y"), ]   # main-text variables only (11-29 trim)
-lab1 <- c(dy_kr3y = "êµ­ê³ ì±„ 3ë…„ ì¼ë³„ ë³€í™” Î”y (bp)", dy_kr10y = "êµ­ê³ ì±„ 10ë…„ ì¼ë³„ ë³€í™” Î”y (bp)",
-          s_us2y = "ë¯¸ 2ë…„ ì¶©ê²© s (bp)", s_us10y = "ë¯¸ 10ë…„ ì¶©ê²© s (bp)",
-          abs_kr1y_gap = "|êµ­ê³ ì±„ 1ë…„ âˆ’ ê¸°ì¤€ê¸ˆë¦¬| (%p)", fut3_cum = "ì™¸êµ­ì¸ 3ë…„ ì„ ë¬¼ ëˆ„ì  ìˆœë§¤ìˆ˜ (250ì¼ z)", vix = "log VIX",
-          "mon share (k3)" = "í†µí™”ì •ì±…í˜• ë‚  ë¹„ìœ¨ mon = 1 (3ë…„ë¬¼ ì§)", "mon share (k10)" = "í†µí™”ì •ì±…í˜• ë‚  ë¹„ìœ¨ mon = 1 (10ë…„ë¬¼ ì§)",
-          "FLAT share (k3)" = "ë‹¨ê¸° ì£¼ë„ ë‚  ë¹„ìœ¨ FLAT = 1 (3ë…„ë¬¼ ì§)", "FLAT share (k10)" = "ë‹¨ê¸° ì£¼ë„ ë‚  ë¹„ìœ¨ FLAT = 1 (10ë…„ë¬¼ ì§)")
+lab1 <- c(dy_kr3y = "±¹°íÃ¤ 3³â ÀÏº° º¯È­ ¥Äy (bp)", dy_kr10y = "±¹°íÃ¤ 10³â ÀÏº° º¯È­ ¥Äy (bp)",
+          s_us2y = "¹Ì 2³â Ãæ°İ s (bp)", s_us10y = "¹Ì 10³â Ãæ°İ s (bp)",
+          abs_kr1y_gap = "|±¹°íÃ¤ 1³â \u{2212} ±âÁØ±İ¸®| (%p)", fut3_cum = "¿Ü±¹ÀÎ 3³â ¼±¹° ´©Àû ¼ø¸Å¼ö (250ÀÏ z)", vix = "log VIX",
+          "mon share (k3)" = "ÅëÈ­Á¤Ã¥Çü ³¯ ºñÀ² mon = 1 (3³â¹° Â¦)", "mon share (k10)" = "ÅëÈ­Á¤Ã¥Çü ³¯ ºñÀ² mon = 1 (10³â¹° Â¦)",
+          "FLAT share (k3)" = "´Ü±â ÁÖµµ ³¯ ºñÀ² FLAT = 1 (3³â¹° Â¦)", "FLAT share (k10)" = "´Ü±â ÁÖµµ ³¯ ºñÀ² FLAT = 1 (10³â¹° Â¦)")
 is_sh <- grepl("share", t1$variable)
 t1$kurt <- res$desc$kurt[match(t1$variable, res$desc$variable)]      # kurtosis (normal = 3), from table1_descriptive
 body1 <- sapply(seq_len(nrow(t1)), function(i) with(t1[i, ], tr(c(lab1[variable],
   if (is_sh[i]) c("", paste0(f(100 * mean, 1), "%"), "", "", "", "", "") else
     c(format(n, big.mark = ","), f(mean, 3), f(sd, 3), f(min, 2), f(median, 2), f(max, 2), f(kurt, 1))))))
-T1 <- tbl(tr(c("ë³€ìˆ˜", "N", "í‰ê· ", "í‘œì¤€í¸ì°¨", "ìµœì†Œ", "ì¤‘ì•™ê°’", "ìµœëŒ€", "ì²¨ë„"), "th"), body1,
-  "í‘œ 1. ê¸°ìˆ í†µê³„ (2010-01-04 ~ 2026-10-30, í•œêµ­ ê±°ë˜ì¼ ìŒ)",
-  paste0("Î”yëŠ” í•œêµ­ tì¼ ì¢…ê°€ â†’ t+1ì¼ ì¢…ê°€ ë³€í™”, sëŠ” ê·¸ì‚¬ì´ ëë‚œ ë¯¸êµ­ ê±°ë˜ì¼ ë³€í™”ì˜ í•©ì´ë‹¤. ì²¨ë„ëŠ” ì •ê·œë¶„í¬ì—ì„œ 3ì´ë‹¤. ",
-         src("paper_table1.csv", "table1_descriptive.csv(ì²¨ë„)"), data_src(SRC_RATES)))
+T1 <- tbl(tr(c("º¯¼ö", "N", "Æò±Õ", "Ç¥ÁØÆíÂ÷", "ÃÖ¼Ò", "Áß¾Ó°ª", "ÃÖ´ë", "Ã·µµ"), "th"), body1,
+  "Ç¥ 1. ±â¼úÅë°è (2010-01-04 ~ 2026-10-30, ÇÑ±¹ °Å·¡ÀÏ ½Ö)",
+  paste0("¥Äy´Â ÇÑ±¹ tÀÏ Á¾°¡ ¡æ t+1ÀÏ Á¾°¡ º¯È­, s´Â ±×»çÀÌ ³¡³­ ¹Ì±¹ °Å·¡ÀÏ º¯È­ÀÇ ÇÕÀÌ´Ù. Ã·µµ´Â Á¤±ÔºĞÆ÷¿¡¼­ 3ÀÌ´Ù. ",
+         src("paper_table1.csv", "table1_descriptive.csv(Ã·µµ)"), data_src(SRC_RATES)))
 
-# ---- í‘œ 2 --------------------------------------------------------------------------
+# ---- Ç¥ 2 --------------------------------------------------------------------------
 t2 <- pt$table2
 body2 <- sapply(seq_len(nrow(t2)), function(i) with(t2[i, ], tr(c(tg_short_ko[target],
   paste0(f(beta0), " (", f(t_beta0, 1), ")"), paste0(f(rho), " (", f(t_rho, 1), ")"), f(r2, 3), format(n, big.mark = ","),
   f(beta_up), f(beta_down), fp(p_up_eq_down), f(bp_per_10bp, 1), f(sd_dy_bp, 1),
   paste0(f(same_day_beta), " (", f(same_day_t, 1), ")")))))
-T2 <- tbl(c(th_span(c("", "ê¸°ì¤€ ëª¨í˜• (1)", "ìƒìŠ¹Â·í•˜ë½ ë¶„ë¦¬", "í¬ê¸° (bp)", "ê°™ì€ ë‚ "), c(1, 4, 3, 2, 1)),
-            tr(c("ëª©í‘œ", "Î² (t)", "Ï (t)", "RÂ²", "N", "Î²âº", "Î²â»", "ê°™ìŒ p", "ë¯¸ 10bp ì¶©ê²©ì˜ ì „ì´", "Î”y í‘œì¤€í¸ì°¨", "Î”y(t) ê³„ìˆ˜ (t)"), "th")),
-  body2, "í‘œ 2. ê¸°ì¤€ ì „ì´: ë¯¸êµ­ ê¸ˆë¦¬ ì¶©ê²©ì˜ ë‹¤ìŒ ë‚  êµ­ê³ ì±„ ì „ì´",
-  paste0("ì‹ (1): Î”y(t+1) = Î± + Î² s(t) + Ï Î”y(t) + Î´â€²D(t) + e(t+1). 3ë…„ë¬¼ì€ ë¯¸ 2ë…„, 10ë…„ë¬¼ì€ ë¯¸ 10ë…„ ì¶©ê²©. DëŠ” ë„¤ ë”ë¯¸(í•œêµ­ íœ´ì¥, ë¯¸êµ­ íœ´ì¥, FOMC, ê¸ˆí†µìœ„). ê´„í˜¸ ì•ˆì€ Neweyâ€“West(ì‹œì°¨ 9) tê°’. Î²âºÂ·Î²â»ëŠ” ìƒìŠ¹Â·í•˜ë½ ì¶©ê²©ì˜ ê³„ìˆ˜. í¬ê¸° ì¹¸ì€ ë¯¸êµ­ 10bp ì¶©ê²©ì´ ë‹¤ìŒ ë‚  êµ­ê³ ì±„ë¥¼ ì›€ì§ì´ëŠ” í¬ê¸°(10Î²)ì™€ êµ­ê³ ì±„ ì¼ë³„ ë³€í™”ì˜ í‘œì¤€í¸ì°¨ë‹¤(bp). ",
-         "'ê°™ìŒ p'ëŠ” Î²âº = Î²â»ì˜ HAC Wald ê²€ì •. ",
-         "'ê°™ì€ ë‚ 'ì€ í•œêµ­ tì¼ ë³€í™” Î”y(t)ë¥¼ s(t)ì— íšŒê·€í•œ ê³„ìˆ˜ë‹¤. ë¯¸êµ­ ê¸ˆë¦¬ëŠ” ë‰´ìš• ì˜¤í›„ 3ì‹œ 30ë¶„ ë¬´ë µ ê°’ì´ë¼ s(t)ì˜ ì¼ë¶€ëŠ” í•œêµ­ tì¼ ì¥ì¤‘ì— ì¼ì–´ë‚œë‹¤(3.2ì ˆ).",
+T2 <- tbl(c(th_span(c("", "±âÁØ ¸ğÇü (1)", "»ó½Â¡¤ÇÏ¶ô ºĞ¸®", "Å©±â (bp)", "°°Àº ³¯"), c(1, 4, 3, 2, 1)),
+            tr(c("¸ñÇ¥", "¥â (t)", "¥ñ (t)", "R©÷", "N", "¥â\u{207A}", "¥â\u{207B}", "°°À½ p", "¹Ì 10bp Ãæ°İÀÇ ÀüÀÌ", "¥Äy Ç¥ÁØÆíÂ÷", "¥Äy(t) °è¼ö (t)"), "th")),
+  body2, "Ç¥ 2. ±âÁØ ÀüÀÌ: ¹Ì±¹ ±İ¸® Ãæ°İÀÇ ´ÙÀ½ ³¯ ±¹°íÃ¤ ÀüÀÌ",
+  paste0("½Ä (1): ¥Äy(t+1) = ¥á + ¥â s(t) + ¥ñ ¥Äy(t) + ¥ä¡ÇD(t) + e(t+1). 3³â¹°Àº ¹Ì 2³â, 10³â¹°Àº ¹Ì 10³â Ãæ°İ. D´Â ³× ´õ¹Ì(ÇÑ±¹ ÈŞÀå, ¹Ì±¹ ÈŞÀå, FOMC, ±İÅëÀ§). °ıÈ£ ¾ÈÀº Newey\u{2013}West(½ÃÂ÷ 9) t°ª. ¥â\u{207A}¡¤¥â\u{207B}´Â »ó½Â¡¤ÇÏ¶ô Ãæ°İÀÇ °è¼ö. Å©±â Ä­Àº ¹Ì±¹ 10bp Ãæ°İÀÌ ´ÙÀ½ ³¯ ±¹°íÃ¤¸¦ ¿òÁ÷ÀÌ´Â Å©±â(10¥â)¿Í ±¹°íÃ¤ ÀÏº° º¯È­ÀÇ Ç¥ÁØÆíÂ÷´Ù(bp). ",
+         "'°°À½ p'´Â ¥â\u{207A} = ¥â\u{207B}ÀÇ HAC Wald °ËÁ¤. ",
+         "'°°Àº ³¯'Àº ÇÑ±¹ tÀÏ º¯È­ ¥Äy(t)¸¦ s(t)¿¡ È¸±ÍÇÑ °è¼ö´Ù. ¹Ì±¹ ±İ¸®´Â ´º¿å ¿ÀÈÄ 3½Ã 30ºĞ ¹«·Æ °ªÀÌ¶ó s(t)ÀÇ ÀÏºÎ´Â ÇÑ±¹ tÀÏ ÀåÁß¿¡ ÀÏ¾î³­´Ù(3.2Àı).",
          src("paper_table2.csv")))
 
-# ---- í‘œ 3 --------------------------------------------------------------------------
+# ---- Ç¥ 3 --------------------------------------------------------------------------
 t3 <- pt$table3; j3 <- pt$table3_joint
 body3 <- unlist(lapply(names(tg_ko), function(tg) {
   d <- t3[t3$target == tg, ]
@@ -1867,22 +1869,22 @@ body3 <- unlist(lapply(names(tg_ko), function(tg) {
     sapply(seq_len(nrow(d)), function(i) with(d[i, ], tr(c(hyp_ko[hyp],
       bold_if(f(est_A), holm_A < 0.05), fp(p_A), bold_if(fp(holm_A), holm_A < 0.05),
       bold_if(f(est_B), holm_B < 0.05), fp(p_B), bold_if(fp(holm_B), holm_B < 0.05), verdict_ko[verdict])))),
-    with(j3[j3$target == tg, ], tr(c("ê²°í•© Wald Ï‡Â²(3): ì„¸ ê³„ìˆ˜ = 0",
+    with(j3[j3$target == tg, ], tr(c("°áÇÕ Wald ¥ö©÷(3): ¼¼ °è¼ö = 0",
       f(W_A, 2), fp(p_A), fp(holm_A), f(W_B, 2), fp(p_B), fp(holm_B), ""), cls = "joint")))
 }))
-T3 <- tbl(c(th_span(c("", "ì„¤ì • 1: ì¶”ì„¸ ìˆìŒ", "ì„¤ì • 2: ì¶”ì„¸ ì—†ìŒ", ""), c(1, 3, 3, 1)),
-            tr(c("ê°€ì„¤ (ì˜ˆì¸¡ ë¶€í˜¸ +)", "ê³„ìˆ˜", "p", "Holm p", "ê³„ìˆ˜", "p", "Holm p", "íŒì •"), "th")),
-  body3, "í‘œ 4. ì‚¬ì „ ê°€ì„¤: ì‹œì¥ ì¡°ê±´ì— ë”°ë¥¸ ì „ì´ ì°¨ì´",
-  paste0("ì‹ (4)ì˜ ìƒí˜¸ì‘ìš© ê³„ìˆ˜. ì¡°ê±´ì€ í‘œì¤€í™”í–ˆìœ¼ë¯€ë¡œ ê³„ìˆ˜ëŠ” ì¡°ê±´ 1 í‘œì¤€í¸ì°¨ë‹¹ ì „ì´ ê³„ìˆ˜ì˜ ë³€í™”ë‹¤. P2ëŠ” së¥¼ ìƒìŠ¹(sâº)Â·í•˜ë½(sâ»)ìœ¼ë¡œ ë‚˜ëˆˆ ì‹ì—ì„œ sâº í•­ì´ë‹¤. ",
-         "ì˜ˆì¸¡ ë¶€í˜¸ëŠ” +ë¡œ ì •í–ˆì§€ë§Œ ì „ì´ë¥¼ í‚¤ìš°ëŠ” ê²½ë¡œì™€ ì¤„ì´ëŠ” ê²½ë¡œê°€ ëª¨ë‘ ìˆì–´ ê²€ì •ì€ ì–‘ì¸¡ì´ë‹¤. Neweyâ€“West(ì‹œì°¨ 9). Holmì€ ì„¤ì •ë§ˆë‹¤ 6ê°œ ê²€ì •(ê°€ì„¤ 3 Ã— ë§Œê¸° 2)ì— ì ìš©í•œë‹¤. êµµê²Œ = Holm p < 0.05. ",
-         "íŒì • ê·œì¹™: ì„¤ì • 1Â·2 ëª¨ë‘ í†µê³¼í•˜ë©´ 'ìœ ì˜', í•˜ë‚˜ë§Œ í†µê³¼í•˜ë©´ 'ì„¤ì • ì˜ì¡´'. ",
-         "ê²°í•© Wald í–‰ì˜ ê³„ìˆ˜ ì¹¸ì€ Ï‡Â² í†µê³„ëŸ‰ì´ê³ , Holmì€ ë§Œê¸° 2ê°œì— ì ìš©í•œë‹¤.", src("paper_table3.csv", "paper_table3_joint.csv")))
+T3 <- tbl(c(th_span(c("", "¼³Á¤ 1: Ãß¼¼ ÀÖÀ½", "¼³Á¤ 2: Ãß¼¼ ¾øÀ½", ""), c(1, 3, 3, 1)),
+            tr(c("°¡¼³ (¿¹Ãø ºÎÈ£ +)", "°è¼ö", "p", "Holm p", "°è¼ö", "p", "Holm p", "ÆÇÁ¤"), "th")),
+  body3, "Ç¥ 4. »çÀü °¡¼³: ½ÃÀå Á¶°Ç¿¡ µû¸¥ ÀüÀÌ Â÷ÀÌ",
+  paste0("½Ä (4)ÀÇ »óÈ£ÀÛ¿ë °è¼ö. Á¶°ÇÀº Ç¥ÁØÈ­ÇßÀ¸¹Ç·Î °è¼ö´Â Á¶°Ç 1 Ç¥ÁØÆíÂ÷´ç ÀüÀÌ °è¼öÀÇ º¯È­´Ù. P2´Â s¸¦ »ó½Â(s\u{207A})¡¤ÇÏ¶ô(s\u{207B})À¸·Î ³ª´« ½Ä¿¡¼­ s\u{207A} Ç×ÀÌ´Ù. ",
+         "¿¹Ãø ºÎÈ£´Â +·Î Á¤ÇßÁö¸¸ ÀüÀÌ¸¦ Å°¿ì´Â °æ·Î¿Í ÁÙÀÌ´Â °æ·Î°¡ ¸ğµÎ ÀÖ¾î °ËÁ¤Àº ¾çÃøÀÌ´Ù. Newey\u{2013}West(½ÃÂ÷ 9). HolmÀº ¼³Á¤¸¶´Ù 6°³ °ËÁ¤(°¡¼³ 3 ¡¿ ¸¸±â 2)¿¡ Àû¿ëÇÑ´Ù. ±½°Ô = Holm p < 0.05. ",
+         "ÆÇÁ¤ ±ÔÄ¢: ¼³Á¤ 1¡¤2 ¸ğµÎ Åë°úÇÏ¸é 'À¯ÀÇ', ÇÏ³ª¸¸ Åë°úÇÏ¸é '¼³Á¤ ÀÇÁ¸'. ",
+         "°áÇÕ Wald ÇàÀÇ °è¼ö Ä­Àº ¥ö©÷ Åë°è·®ÀÌ°í, HolmÀº ¸¸±â 2°³¿¡ Àû¿ëÇÑ´Ù.", src("paper_table3.csv", "paper_table3_joint.csv")))
 
-# ---- í‘œ 4 --------------------------------------------------------------------------
+# ---- Ç¥ 4 --------------------------------------------------------------------------
 t4 <- pt$table4; n3 <- pt$table4_n3
-test_ko <- c(N2 = "N2 s Ã— FLAT > 0 (ë‹¨ì¸¡ t)", N3 = "N3 c_m > c_g (ë¶€í˜¸ ë¶™ì¸ LR)",
-             N5 = "N5 M4 vs M1 (Clarkâ€“West)", N7 = "N7 M4 vs M2 (GW ë¬´ì¡°ê±´ë¶€, ë‹¨ì¸¡)")
-eff_ko <- c(N2 = "s Ã— FLAT ê³„ìˆ˜", N3 = "c_m âˆ’ c_g", N5 = "RÂ²_OOS", N7 = "RÂ²_OOS")
+test_ko <- c(N2 = "N2 s ¡¿ FLAT > 0 (´ÜÃø t)", N3 = "N3 c_m > c_g (ºÎÈ£ ºÙÀÎ LR)",
+             N5 = "N5 M4 vs M1 (Clark\u{2013}West)", N7 = "N7 M4 vs M2 (GW ¹«Á¶°ÇºÎ, ´ÜÃø)")
+eff_ko <- c(N2 = "s ¡¿ FLAT °è¼ö", N3 = "c_m \u{2212} c_g", N5 = "R©÷_OOS", N7 = "R©÷_OOS")
 efmt <- function(code, x) if (code %in% c("N5", "N7")) paste0(f(100 * x, 2), "%") else f(x, 3)
 codes <- unique(substr(t4$test, 1, 2))
 body4 <- sapply(codes, function(cd) {
@@ -1890,61 +1892,61 @@ body4 <- sapply(codes, function(cd) {
   for (tg in names(tg_ko)) { r <- t4[substr(t4$test, 1, 2) == cd & t4$target == tg, ]
     cells <- c(cells, efmt(cd, r$effect_value), f(r$stat, 2), fp(r$p), bold_if(fp(r$p_holm), r$p_holm < 0.05)) }
   tr(cells) })
-n3txt <- if (!is.null(n3)) paste0("N3ì˜ ì„±ê²©ë³„ c: 10ë…„ë¬¼ c_m ", f(n3$c_m[n3$target == "k10"], 2), " (", f(n3$se_c_m[n3$target == "k10"], 2), "), c_g ",
-  f(n3$c_g[n3$target == "k10"], 2), " (", f(n3$se_c_g[n3$target == "k10"], 2), "); 3ë…„ë¬¼ c_m ", f(n3$c_m[n3$target == "k3"], 2),
+n3txt <- if (!is.null(n3)) paste0("N3ÀÇ ¼º°İº° c: 10³â¹° c_m ", f(n3$c_m[n3$target == "k10"], 2), " (", f(n3$se_c_m[n3$target == "k10"], 2), "), c_g ",
+  f(n3$c_g[n3$target == "k10"], 2), " (", f(n3$se_c_g[n3$target == "k10"], 2), "); 3³â¹° c_m ", f(n3$c_m[n3$target == "k3"], 2),
   ", c_g ", f(n3$c_g[n3$target == "k3"], 2), ". ") else ""
-T4 <- tbl(c(th_span(c("", "", "3ë…„ë¬¼", "10ë…„ë¬¼"), c(1, 1, 4, 4)),
-            tr(c("ê²€ì • (ë¯¸ë¦¬ ì •í•œ ì˜ˆì¸¡)", "íš¨ê³¼ ì§€í‘œ", "íš¨ê³¼", "í†µê³„ëŸ‰", "p", "Holm p", "íš¨ê³¼", "í†µê³„ëŸ‰", "p", "Holm p"), "th")),
-  body4, "í‘œ 5. ì¶©ê²© ì„±ê²©: ë¯¸ë¦¬ ê³ ì •í•œ ê²€ì • 8ê°œ",
-  paste0("mon = 1ì€ ë¯¸êµ­ ê¸ˆë¦¬ ë³€í™”ì™€ ê°™ì€ ë‚  NASDAQ ìˆ˜ìµë¥ ì˜ ë¶€í˜¸ê°€ ë°˜ëŒ€ì¸ ë‚ (í†µí™”ì •ì±…í˜•, Hoek, Kamin & Yoldas 2022ì˜ ì¼ë³„ ê·¼ì‚¬), ",
-         "FLAT = 1ì€ |Î”ë¯¸ 2ë…„| > |Î”ë¯¸ 10ë…„|ì¸ ë‚ ì´ë‹¤. N3ëŠ” GARCH(1,1)-X ë¶„ì‚°ì‹ì— sÂ²Â·monê³¼ sÂ²Â·(1 âˆ’ mon)ì„ ë„£ì€ ëª¨í˜•(Student-t). ",
-         "N5Â·N7ì˜ RÂ²_OOS = 1 âˆ’ MSFE(M4)/MSFE(ë¹„êµ ëª¨í˜•), 1,000ì¼ ë¡¤ë§. M1 = ê¸°ì¤€, M2 = M1 + ì¡°ê±´ 3ê°œ, M4 = M1 + mon. ",
-         "Holmì€ 8ê°œ ê²€ì •(4 Ã— ë§Œê¸° 2)ì— í•¨ê»˜ ì ìš©í•œë‹¤. êµµê²Œ = Holm p < 0.05. ", n3txt,
-         "1ë¶€(ì„¤ì • A) 6ê°œì™€ í•©ì¹œ 14ê°œ Holmì—ì„œë„ 10ë…„ë¬¼ N2(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N2" & t4$target == "k10"]),
-         ")ì™€ N5(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N5" & t4$target == "k10"]), ")ëŠ” í†µê³¼í•œë‹¤.",
+T4 <- tbl(c(th_span(c("", "", "3³â¹°", "10³â¹°"), c(1, 1, 4, 4)),
+            tr(c("°ËÁ¤ (¹Ì¸® Á¤ÇÑ ¿¹Ãø)", "È¿°ú ÁöÇ¥", "È¿°ú", "Åë°è·®", "p", "Holm p", "È¿°ú", "Åë°è·®", "p", "Holm p"), "th")),
+  body4, "Ç¥ 5. Ãæ°İ ¼º°İ: ¹Ì¸® °íÁ¤ÇÑ °ËÁ¤ 8°³",
+  paste0("mon = 1Àº ¹Ì±¹ ±İ¸® º¯È­¿Í °°Àº ³¯ NASDAQ ¼öÀÍ·üÀÇ ºÎÈ£°¡ ¹İ´ëÀÎ ³¯(ÅëÈ­Á¤Ã¥Çü, Hoek, Kamin & Yoldas 2022ÀÇ ÀÏº° ±Ù»ç), ",
+         "FLAT = 1Àº |¥Ä¹Ì 2³â| > |¥Ä¹Ì 10³â|ÀÎ ³¯ÀÌ´Ù. N3´Â GARCH(1,1)-X ºĞ»ê½Ä¿¡ s©÷¡¤mon°ú s©÷¡¤(1 \u{2212} mon)À» ³ÖÀº ¸ğÇü(Student-t). ",
+         "N5¡¤N7ÀÇ R©÷_OOS = 1 \u{2212} MSFE(M4)/MSFE(ºñ±³ ¸ğÇü), 1,000ÀÏ ·Ñ¸µ. M1 = ±âÁØ, M2 = M1 + Á¶°Ç 3°³, M4 = M1 + mon. ",
+         "HolmÀº 8°³ °ËÁ¤(4 ¡¿ ¸¸±â 2)¿¡ ÇÔ²² Àû¿ëÇÑ´Ù. ±½°Ô = Holm p < 0.05. ", n3txt,
+         "1ºÎ(¼³Á¤ A) 6°³¿Í ÇÕÄ£ 14°³ Holm¿¡¼­µµ 10³â¹° N2(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N2" & t4$target == "k10"]),
+         ")¿Í N5(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N5" & t4$target == "k10"]), ")´Â Åë°úÇÑ´Ù.",
          src("paper_table4.csv", "paper_table4_n3.csv")))
 
-# ---- í‘œ 5 --------------------------------------------------------------------------
+# ---- Ç¥ 5 --------------------------------------------------------------------------
 t5 <- pt$table5
-item_ko <- c("baseline: 10 bp US shock" = "ê¸°ì¤€ ì „ì´ (ë¯¸ 10bp ì¶©ê²©)",
-             "change per +1 s.d. of H1 (spec A)" = "P1 |kr1y_gap| +1 í‘œì¤€í¸ì°¨ì¼ ë•Œ ë³€í™”",
-             "change per +1 s.d. of H2 (spec A)" = "P2 ì™¸êµ­ì¸ ì„ ë¬¼ +1 í‘œì¤€í¸ì°¨ì¼ ë•Œ ë³€í™” (ë¯¸ ê¸ˆë¦¬ ìƒìŠ¹ì¼)",
-             "change per +1 s.d. of H3 (spec A)" = "P3 log VIX +1 í‘œì¤€í¸ì°¨ì¼ ë•Œ ë³€í™”",
-             "growth-type day (mon = 0)" = "ì„±ì¥í˜• ë‚  (mon = 0)", "monetary-type day (mon = 1)" = "í†µí™”ì •ì±…í˜• ë‚  (mon = 1)",
-             "s.d. of daily KTB change" = "ì°¸ê³ : êµ­ê³ ì±„ ì¼ë³„ ë³€í™”ì˜ í‘œì¤€í¸ì°¨")
+item_ko <- c("baseline: 10 bp US shock" = "±âÁØ ÀüÀÌ (¹Ì 10bp Ãæ°İ)",
+             "change per +1 s.d. of H1 (spec A)" = "P1 |kr1y_gap| +1 Ç¥ÁØÆíÂ÷ÀÏ ¶§ º¯È­",
+             "change per +1 s.d. of H2 (spec A)" = "P2 ¿Ü±¹ÀÎ ¼±¹° +1 Ç¥ÁØÆíÂ÷ÀÏ ¶§ º¯È­ (¹Ì ±İ¸® »ó½ÂÀÏ)",
+             "change per +1 s.d. of H3 (spec A)" = "P3 log VIX +1 Ç¥ÁØÆíÂ÷ÀÏ ¶§ º¯È­",
+             "growth-type day (mon = 0)" = "¼ºÀåÇü ³¯ (mon = 0)", "monetary-type day (mon = 1)" = "ÅëÈ­Á¤Ã¥Çü ³¯ (mon = 1)",
+             "s.d. of daily KTB change" = "Âü°í: ±¹°íÃ¤ ÀÏº° º¯È­ÀÇ Ç¥ÁØÆíÂ÷")
 ord5 <- c(1, 5, 6, 2, 4, 3, 7)
 body5 <- sapply(ord5, function(i) with(t5[i, ], tr(c(item_ko[item], f(k3, 2), f(k10, 2)), cls = if (i == 7) "ref" else NULL)))
-T5 <- tbl(tr(c("ë¯¸êµ­ ê¸ˆë¦¬ 10bp ì¶©ê²©ì¼ ë•Œ ë‹¤ìŒ ë‚  êµ­ê³ ì±„ ë³€í™” (bp)", "3ë…„ë¬¼", "10ë…„ë¬¼"), "th"), body5,
-  "í‘œ 6. ê²½ì œì  í¬ê¸°",
-  paste0("ê¸°ì¤€ ì „ì´ = 10 Ã— Î²(í‘œ 2). ì„±ì¥í˜•Â·í†µí™”ì •ì±…í˜• = 10 Ã— ê° ë‚ ì˜ ì „ì´ ê³„ìˆ˜(s Ã— monì„ ë„£ì€ ì‹ N1. íš¨ê³¼ë¥¼ ë³¸ ë’¤ ì •í•œ ì‹ì´ë¼ í™•ì¦ ê²€ì •ì—ëŠ” ì“°ì§€ ì•ŠëŠ”ë‹¤). ",
-         "ì¡°ê±´ í–‰ = 10 Ã— ìƒí˜¸ì‘ìš© ê³„ìˆ˜(ì„¤ì • A, í‘œ 4). ì¡°ê±´ íš¨ê³¼ì™€ ì„±ê²© íš¨ê³¼ì˜ í¬ê¸° ë¹„êµëŠ” ê²€ì •ì´ ì•„ë‹ˆë‹¤(ì§ì ‘ ë¹„êµ N7ì€ í‘œ 5).",
+T5 <- tbl(tr(c("¹Ì±¹ ±İ¸® 10bp Ãæ°İÀÏ ¶§ ´ÙÀ½ ³¯ ±¹°íÃ¤ º¯È­ (bp)", "3³â¹°", "10³â¹°"), "th"), body5,
+  "Ç¥ 6. °æÁ¦Àû Å©±â",
+  paste0("±âÁØ ÀüÀÌ = 10 ¡¿ ¥â(Ç¥ 2). ¼ºÀåÇü¡¤ÅëÈ­Á¤Ã¥Çü = 10 ¡¿ °¢ ³¯ÀÇ ÀüÀÌ °è¼ö(s ¡¿ monÀ» ³ÖÀº ½Ä N1. È¿°ú¸¦ º» µÚ Á¤ÇÑ ½ÄÀÌ¶ó È®Áõ °ËÁ¤¿¡´Â ¾²Áö ¾Ê´Â´Ù). ",
+         "Á¶°Ç Çà = 10 ¡¿ »óÈ£ÀÛ¿ë °è¼ö(¼³Á¤ A, Ç¥ 4). Á¶°Ç È¿°ú¿Í ¼º°İ È¿°úÀÇ Å©±â ºñ±³´Â °ËÁ¤ÀÌ ¾Æ´Ï´Ù(Á÷Á¢ ºñ±³ N7Àº Ç¥ 5).",
          src("paper_table5.csv")))
 
-# ---- í‘œ 6 --------------------------------------------------------------------------
+# ---- Ç¥ 6 --------------------------------------------------------------------------
 t6 <- pt$table6
 chk_ko <- function(x) {
-  m <- c("Part 1 spec A" = "ë³¸ ì„¤ì • A (trend)", "Part 1 spec B" = "ì„¤ì • B (trend ì—†ìŒ)",
-         "Part 1 spec C" = "ì„¤ì • C (A + mon í†µì œ)", "Part 1 spec D" = "ì„¤ì • D (B + mon í†µì œ)",
-         "R1 shock us2y" = "R1 ì¶©ê²©ì„ ë¯¸ 2ë…„ìœ¼ë¡œ", "R1 shock us3y" = "R1 ì¶©ê²©ì„ ë¯¸ 3ë…„ìœ¼ë¡œ", "R1 shock us5y" = "R1 ì¶©ê²©ì„ ë¯¸ 5ë…„ìœ¼ë¡œ",
-         "R3 drop FOMC +-3 days" = "R3 FOMC Â±3ì¼ ì œì™¸", "R4 2010-2019" = "R4 2010â€“2019 (trend ì—†ìŒ)",
-         "R4 2020-2026" = "R4 2020â€“2026 (trend ì—†ìŒ)", "R5 winsorized 1%" = "R5 1% ìœˆì €í™”",
-         "R6 5-day average conditions" = "R6 ì¡°ê±´ 5ì¼ í‰ê· ", "R7 signed gap, fx_vol" = "R7 ë¶€í˜¸ ìˆëŠ” gap, VIX ëŒ€ì‹  í™˜ìœ¨ ë³€ë™ì„±",
-         "R8 st_spread for H2" = "R8 H2 ì¡°ê±´ì„ st_spreadë¡œ", "R9 sample from 2012-05-31" = "R9 2012-05-31 ì´í›„",
-         "R10 add s x |s|" = "R10 s Ã— |s| ì¶”ê°€", "R11 within-year (s x year)" = "R11 ì—°ë„ ë‚´ (s Ã— ì—°ë„, trend ì—†ìŒ)")
+  m <- c("Part 1 spec A" = "º» ¼³Á¤ A (trend)", "Part 1 spec B" = "¼³Á¤ B (trend ¾øÀ½)",
+         "Part 1 spec C" = "¼³Á¤ C (A + mon ÅëÁ¦)", "Part 1 spec D" = "¼³Á¤ D (B + mon ÅëÁ¦)",
+         "R1 shock us2y" = "R1 Ãæ°İÀ» ¹Ì 2³âÀ¸·Î", "R1 shock us3y" = "R1 Ãæ°İÀ» ¹Ì 3³âÀ¸·Î", "R1 shock us5y" = "R1 Ãæ°İÀ» ¹Ì 5³âÀ¸·Î",
+         "R3 drop FOMC +-3 days" = "R3 FOMC ¡¾3ÀÏ Á¦¿Ü", "R4 2010-2019" = "R4 2010\u{2013}2019 (trend ¾øÀ½)",
+         "R4 2020-2026" = "R4 2020\u{2013}2026 (trend ¾øÀ½)", "R5 winsorized 1%" = "R5 1% À©ÀúÈ­",
+         "R6 5-day average conditions" = "R6 Á¶°Ç 5ÀÏ Æò±Õ", "R7 signed gap, fx_vol" = "R7 ºÎÈ£ ÀÖ´Â gap, VIX ´ë½Å È¯À² º¯µ¿¼º",
+         "R8 st_spread for H2" = "R8 H2 Á¶°ÇÀ» st_spread·Î", "R9 sample from 2012-05-31" = "R9 2012-05-31 ÀÌÈÄ",
+         "R10 add s x |s|" = "R10 s ¡¿ |s| Ãß°¡", "R11 within-year (s x year)" = "R11 ¿¬µµ ³» (s ¡¿ ¿¬µµ, trend ¾øÀ½)")
   out <- m[x]; z <- grepl("^R12", x)
-  out[z] <- sub("R12 fut3 z-window (\\d+) days, spec (.)", "R12 fut3 z ì°½ \\1ì¼, ì„¤ì • \\2", x[z]); unname(out) }
-pc <- function(p, h) ifelse(is.na(p), "â€“", ifelse(is.na(h), fp(p), paste0(fp(p), " (", bold_if(fp(h), h < 0.05), ")")))
+  out[z] <- sub("R12 fut3 z-window (\\d+) days, spec (.)", "R12 fut3 z Ã¢ \\1ÀÏ, ¼³Á¤ \\2", x[z]); unname(out) }
+pc <- function(p, h) ifelse(is.na(p), "\u{2013}", ifelse(is.na(h), fp(p), paste0(fp(p), " (", bold_if(fp(h), h < 0.05), ")")))
 body6 <- sapply(seq_len(nrow(t6)), function(i) with(t6[i, ], tr(c(chk_ko(check),
   f(vix_est), pc(vix_p, vix_holm), f(fut3p_est), pc(fut3p_p, fut3p_holm), f(fut3sym_est), pc(fut3sym_p, NA)),
   cls = if (i == 1) "main" else NULL)))
-T6 <- tbl(c(th_span(c("", "P3: s Ã— log VIX", "P2: sâº Ã— fut3", "ì°¸ê³ : s Ã— fut3 (ëŒ€ì¹­)"), c(1, 2, 2, 2)),
-            tr(c("ì„¤ì • (10ë…„ë¬¼)", "ê³„ìˆ˜", "p (Holm)", "ê³„ìˆ˜", "p (Holm)", "ê³„ìˆ˜", "p"), "th")),
-  body6, "í‘œ 8. ê²¬ê³ ì„±: 10ë…„ë¬¼ì˜ ë‘ ì¡°ê±´ íš¨ê³¼",
-  paste0("ê´„í˜¸ ì•ˆ Holm pëŠ” í•´ë‹¹ ì„¤ì •ì˜ 1ë¶€ 6ê°œ ê²€ì • ë¬¶ìŒ ê¸°ì¤€ì´ë©°, 1ë¶€ ì„¤ì •ê³¼ R12ì—ë§Œ ìˆë‹¤. R1â€“R9ëŠ” fut3ë¥¼ ëŒ€ì¹­(s Ã— fut3)ìœ¼ë¡œ ë„£ì€ ì‹ì´ë¼ sâº í•­ì´ ì—†ë‹¤. ",
-         "R1ì˜ ë¯¸ 2ë…„ ì¶©ê²©ì€ 10ë…„ë¬¼ì— ì§§ì€ ë§Œê¸° ì¶©ê²©ì„ ë„£ì€ ê²ƒì´ë‹¤. 3ë…„ë¬¼ì€ Holmì„ ì ìš©í•œ ì„¤ì •(1ë¶€, R12)ì—ì„œ í†µê³¼í•˜ëŠ” ì¡°ê±´ íš¨ê³¼ê°€ ì—†ë‹¤. ë³´ì • ì—†ëŠ” ê²¬ê³ ì„± ì‹ì—ì„œëŠ” 2010â€“2019ë…„ì˜ s Ã— fut3(âˆ’0.091, p < 0.001)ì´ ìœ ì¼í•˜ê²Œ ê°•í•˜ë‹¤.",
+T6 <- tbl(c(th_span(c("", "P3: s ¡¿ log VIX", "P2: s\u{207A} ¡¿ fut3", "Âü°í: s ¡¿ fut3 (´ëÄª)"), c(1, 2, 2, 2)),
+            tr(c("¼³Á¤ (10³â¹°)", "°è¼ö", "p (Holm)", "°è¼ö", "p (Holm)", "°è¼ö", "p"), "th")),
+  body6, "Ç¥ 8. °ß°í¼º: 10³â¹°ÀÇ µÎ Á¶°Ç È¿°ú",
+  paste0("°ıÈ£ ¾È Holm p´Â ÇØ´ç ¼³Á¤ÀÇ 1ºÎ 6°³ °ËÁ¤ ¹­À½ ±âÁØÀÌ¸ç, 1ºÎ ¼³Á¤°ú R12¿¡¸¸ ÀÖ´Ù. R1\u{2013}R9´Â fut3¸¦ ´ëÄª(s ¡¿ fut3)À¸·Î ³ÖÀº ½ÄÀÌ¶ó s\u{207A} Ç×ÀÌ ¾ø´Ù. ",
+         "R1ÀÇ ¹Ì 2³â Ãæ°İÀº 10³â¹°¿¡ ÂªÀº ¸¸±â Ãæ°İÀ» ³ÖÀº °ÍÀÌ´Ù. 3³â¹°Àº HolmÀ» Àû¿ëÇÑ ¼³Á¤(1ºÎ, R12)¿¡¼­ Åë°úÇÏ´Â Á¶°Ç È¿°ú°¡ ¾ø´Ù. º¸Á¤ ¾ø´Â °ß°í¼º ½Ä¿¡¼­´Â 2010\u{2013}2019³âÀÇ s ¡¿ fut3(\u{2212}0.091, p < 0.001)ÀÌ À¯ÀÏÇÏ°Ô °­ÇÏ´Ù.",
          src("paper_table6.csv")))
 
-# ---- ê·¸ë¦¼ 1: ì‹œì  ì •ë ¬ ë„ì‹ (SVG) ---------------------------------------------------
+# ---- ±×¸² 1: ½ÃÁ¡ Á¤·Ä µµ½Ä (SVG) ---------------------------------------------------
 # Panel (a) a normal day, panel (b) the real holiday case stored by 02_analysis.R
 # (res$alignment_case, checked there with stopifnot).
 ac <- res$alignment_case
@@ -1952,7 +1954,7 @@ us_days <- seq(ac$date, ac$date1 - 1, by = "day")
 us_days <- us_days[!format(us_days, "%u") %in% c("6", "7")]          # US weekdays t <= d < t+1
 stopifnot(length(us_days) == ac$n_us)
 kr_gap <- seq(ac$date + 1, ac$date1 - 1, by = "day"); kr_gap <- kr_gap[!format(kr_gap, "%u") %in% c("6", "7")]
-wd <- function(d) c("ì›”", "í™”", "ìˆ˜", "ëª©", "ê¸ˆ", "í† ", "ì¼")[as.integer(format(d, "%u"))]
+wd <- function(d) c("¿ù", "È­", "¼ö", "¸ñ", "±İ", "Åä", "ÀÏ")[as.integer(format(d, "%u"))]
 md <- function(d) paste0(as.integer(format(d, "%m")), "/", as.integer(format(d, "%d")))
 sg <- function(x) sprintf("%+.1f", x)
 KR <- "#2a78d6"; US <- "#eb6834"; INK <- "#141413"; MUTE <- "#5b5a55"
@@ -1974,40 +1976,40 @@ svg1 <- paste0(
   "<defs><marker id='ar' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='", MUTE, "'/></marker></defs>",
   "<rect width='1000' height='505' fill='#ffffff'/>",
   # panel (a)
-  tx(20, 26, "(a) ë³´í†µì˜ í•˜ë£¨", 17, 700, INK, "start"),
-  tx(40, 62, "í†µì œ: ì „ë‚  ë³€í™” Î”y(t), ë”ë¯¸ D(t)", 16, 700, INK, "start"),
-  tx(40, 85, "í•œêµ­ tì¼ ë§ˆê° ë•Œ ì•Œë ¤ì§„ ê°’", 15, 400, MUTE, "start"),
+  tx(20, 26, "(a) º¸ÅëÀÇ ÇÏ·ç", 17, 700, INK, "start"),
+  tx(40, 62, "ÅëÁ¦: Àü³¯ º¯È­ ¥Äy(t), ´õ¹Ì D(t)", 16, 700, INK, "start"),
+  tx(40, 85, "ÇÑ±¹ tÀÏ ¸¶°¨ ¶§ ¾Ë·ÁÁø °ª", 15, 400, MUTE, "start"),
   ln(250, 94, 250, 122, MUTE, 1.2, "4 3"),
-  tx(620, 62, "ì¶©ê²© s(t) = ë¯¸êµ­ ê¸ˆë¦¬ ë³€í™” (bp)", 16, 700),
-  tx(620, 85, "í•œêµ­ tì¼ ë§ˆê° ë’¤ ëë‚œ ë¯¸êµ­ ê±°ë˜ì¼ì˜ í•©", 15, 400, MUTE),
+  tx(620, 62, "Ãæ°İ s(t) = ¹Ì±¹ ±İ¸® º¯È­ (bp)", 16, 700),
+  tx(620, 85, "ÇÑ±¹ tÀÏ ¸¶°¨ µÚ ³¡³­ ¹Ì±¹ °Å·¡ÀÏÀÇ ÇÕ", 15, 400, MUTE),
   ln(30, 184, 975, 184, INK, 1.5, arrow = TRUE),
-  box2(40, 124, 210, KR, "#eef4fc", "í•œêµ­ tì¼ ë§ˆê°", "ì¢…ê°€ y(t)"),
-  box2(400, 124, 280, US, "#fdf1eb", "ë¯¸êµ­ dì¼ ì¥", "í•œêµ­ ì‹œê°„ìœ¼ë¡œ ë°¤"),
-  box2(760, 124, 200, KR, "#eef4fc", "í•œêµ­ t+1ì¼ ë§ˆê°", "ì¢…ê°€ y(t+1)"),
-  brk(145, 860, 192), tx(500, 234, "ëª©í‘œ Î”y(t+1) = y(t+1) âˆ’ y(t) (bp)", 16, 700),
+  box2(40, 124, 210, KR, "#eef4fc", "ÇÑ±¹ tÀÏ ¸¶°¨", "Á¾°¡ y(t)"),
+  box2(400, 124, 280, US, "#fdf1eb", "¹Ì±¹ dÀÏ Àå", "ÇÑ±¹ ½Ã°£À¸·Î ¹ã"),
+  box2(760, 124, 200, KR, "#eef4fc", "ÇÑ±¹ t+1ÀÏ ¸¶°¨", "Á¾°¡ y(t+1)"),
+  brk(145, 860, 192), tx(500, 234, "¸ñÇ¥ ¥Äy(t+1) = y(t+1) \u{2212} y(t) (bp)", 16, 700),
   # divider
   ln(20, 258, 980, 258, "#d9d8d2", 1),
   # panel (b)
-  tx(20, 292, paste0("(b) í•œêµ­ íœ´ì¥ì´ ë‚€ ì‹¤ì œ ì‚¬ë¡€: ", format(ac$date, "%Y"), "ë…„ ", md(ac$date), " â†’ ", md(ac$date1)), 17, 700, INK, "start"),
-  tx(540, 326, paste0("s(t) = ë¯¸ 2ë…„ ê¸ˆë¦¬ ", md(max(us_days)), " ì¢…ê°€ âˆ’ ", md(min(us_days) - 1), " ì¢…ê°€ = ", sg(ac$s_us2y), "bp"), 16, 700),
-  tx(540, 350, paste0("ë¯¸êµ­ ê±°ë˜ì¼ ", nb, "ê°œ ë³€í™”ì˜ í•©. í•œêµ­ì€ ",
-                      if (length(kr_gap)) paste0(md(min(kr_gap)), "â€“", md(max(kr_gap)), " íœ´ì¥") else "íœ´ì¥ ì—†ìŒ", " (íœ´ì¥ ë”ë¯¸ = 1)"), 15, 400, MUTE),
+  tx(20, 292, paste0("(b) ÇÑ±¹ ÈŞÀåÀÌ ³¤ ½ÇÁ¦ »ç·Ê: ", format(ac$date, "%Y"), "³â ", md(ac$date), " ¡æ ", md(ac$date1)), 17, 700, INK, "start"),
+  tx(540, 326, paste0("s(t) = ¹Ì 2³â ±İ¸® ", md(max(us_days)), " Á¾°¡ \u{2212} ", md(min(us_days) - 1), " Á¾°¡ = ", sg(ac$s_us2y), "bp"), 16, 700),
+  tx(540, 350, paste0("¹Ì±¹ °Å·¡ÀÏ ", nb, "°³ º¯È­ÀÇ ÇÕ. ÇÑ±¹Àº ",
+                      if (length(kr_gap)) paste0(md(min(kr_gap)), "\u{2013}", md(max(kr_gap)), " ÈŞÀå") else "ÈŞÀå ¾øÀ½", " (ÈŞÀå ´õ¹Ì = 1)"), 15, 400, MUTE),
   brk(ux0, ux0 + 420, 372, up = TRUE),
   ln(30, 436, 975, 436, INK, 1.5, arrow = TRUE),
-  box2(40, 376, 210, KR, "#eef4fc", paste0("í•œêµ­ ", md(ac$date), "(", wd(ac$date), ")"), "ì¢…ê°€"),
+  box2(40, 376, 210, KR, "#eef4fc", paste0("ÇÑ±¹ ", md(ac$date), "(", wd(ac$date), ")"), "Á¾°¡"),
   paste0(sapply(seq_len(nb), function(i) { x <- ux0 + (i - 1) * (uw + 16)
-    box2(x, 376, uw, US, "#fdf1eb", paste0(md(us_days[i]), "(", wd(us_days[i]), ")"), "ë¯¸êµ­ ì¥") }), collapse = ""),
-  box2(790, 376, 170, KR, "#eef4fc", paste0("í•œêµ­ ", md(ac$date1), "(", wd(ac$date1), ")"), "ì¢…ê°€"),
-  brk(145, 875, 444), tx(510, 488, paste0("Î”y(t+1) êµ­ê³ ì±„ 3ë…„ = ", sg(ac$dy_kr3y), "bp (", md(ac$date), " ì¢…ê°€ â†’ ", md(ac$date1), " ì¢…ê°€)"), 16, 700),
+    box2(x, 376, uw, US, "#fdf1eb", paste0(md(us_days[i]), "(", wd(us_days[i]), ")"), "¹Ì±¹ Àå") }), collapse = ""),
+  box2(790, 376, 170, KR, "#eef4fc", paste0("ÇÑ±¹ ", md(ac$date1), "(", wd(ac$date1), ")"), "Á¾°¡"),
+  brk(145, 875, 444), tx(510, 488, paste0("¥Äy(t+1) ±¹°íÃ¤ 3³â = ", sg(ac$dy_kr3y), "bp (", md(ac$date), " Á¾°¡ ¡æ ", md(ac$date1), " Á¾°¡)"), 16, 700),
   "</svg>")
 FIG1_SVG <- "output/figures/paper_figure1_timing.svg"
 writeLines(svg1, FIG1_SVG, useBytes = TRUE)
-F1 <- paste0("<figure class='fig'><figcaption>ê·¸ë¦¼ 1. ìë£Œì˜ ì‹œì  ì •ë ¬</figcaption>",
+F1 <- paste0("<figure class='fig'><figcaption>±×¸² 1. ÀÚ·áÀÇ ½ÃÁ¡ Á¤·Ä</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
-             "ë¯¸êµ­ ê¸ˆë¦¬ëŠ” ë‰´ìš• ì˜¤í›„ 3ì‹œ 30ë¶„ ë¬´ë µ ê°’ì´ì–´ì„œ, (a)ì˜ ë¯¸êµ­ ì¥ ë³€í™” ì¤‘ ì•„ì‹œì•„ ì‹œê°„ëŒ€ ì•ë¶€ë¶„ì€ í•œêµ­ tì¼ ì¥ì¤‘ê³¼ ê²¹ì¹œë‹¤(3.2ì ˆ). ",
-             "ë¯¸êµ­ íœ´ì¥ì¼ì€ ê·¸ë‚  ë³€í™”ê°€ 0ìœ¼ë¡œ ë“¤ì–´ê°€ê³ , ìë£Œê°€ ì—†ëŠ” ë‚ ì˜ ê°’ì€ ë©”ì›Œ ë„£ì§€ ì•ŠëŠ”ë‹¤. (b)ëŠ” í‘œë³¸ì— ì‹¤ì œë¡œ ìˆëŠ” ì—°íœ´ êµ¬ê°„ì˜ ì •ë ¬ ì‚¬ë¡€ë‹¤. ë¶€ë¡ Bì˜ ì¡°ê±´ ë³€ìˆ˜ë„ í•œêµ­ tì¼ ë§ˆê° ë•Œ ì•Œë ¤ì§„ ê°’ë§Œ ì‚¬ìš©í•œë‹¤.", src("paper_figure1_timing.svg (05_paper_tables.Rê°€ ìƒì„±)"), data_src(SRC_RATES), "</p></figure>")
+             "¹Ì±¹ ±İ¸®´Â ´º¿å ¿ÀÈÄ 3½Ã 30ºĞ ¹«·Æ °ªÀÌ¾î¼­, (a)ÀÇ ¹Ì±¹ Àå º¯È­ Áß ¾Æ½Ã¾Æ ½Ã°£´ë ¾ÕºÎºĞÀº ÇÑ±¹ tÀÏ ÀåÁß°ú °ãÄ£´Ù(3.2Àı). ",
+             "¹Ì±¹ ÈŞÀåÀÏÀº ±×³¯ º¯È­°¡ 0À¸·Î µé¾î°¡°í, ÀÚ·á°¡ ¾ø´Â ³¯ÀÇ °ªÀº ¸Ş¿ö ³ÖÁö ¾Ê´Â´Ù. (b)´Â Ç¥º»¿¡ ½ÇÁ¦·Î ÀÖ´Â ¿¬ÈŞ ±¸°£ÀÇ Á¤·Ä »ç·Ê´Ù. ºÎ·Ï BÀÇ Á¶°Ç º¯¼öµµ ÇÑ±¹ tÀÏ ¸¶°¨ ¶§ ¾Ë·ÁÁø °ª¸¸ »ç¿ëÇÑ´Ù.", src("paper_figure1_timing.svg (05_paper_tables.R°¡ »ı¼º)"), data_src(SRC_RATES), "</p></figure>")
 
-# ---- ê·¸ë¦¼ 2 ------------------------------------------------------------------------
+# ---- ±×¸² 2 ------------------------------------------------------------------------
 # Redrawn as SVG from res$rolling_beta (the same series as figure5_rolling_beta.png) so the
 # paper figure has Korean labels and no title inside the image.
 rb <- res$rolling_beta
@@ -2029,92 +2031,92 @@ svg2 <- paste0(
                                          tx(X0 - 10, py(v) + 6, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(xt, function(y) { x <- px(as.Date(paste0(y, "-01-01")))
     paste0(ln(x, Y1, x, Y1 + 6, MUTE, 1), tx(x, Y1 + 28, y, 15, 400, MUTE)) }), collapse = ""),
-  tx(X0, 30, "ì „ì´ ê³„ìˆ˜", 15, 400, MUTE, "start"),
-  tx((X0 + X1) / 2, Y1 + 46, "ì°½ì˜ ë ë‚ ì§œ", 15, 400, MUTE),
+  tx(X0, 30, "ÀüÀÌ °è¼ö", 15, 400, MUTE, "start"),
+  tx((X0 + X1) / 2, Y1 + 46, "Ã¢ÀÇ ³¡ ³¯Â¥", 15, 400, MUTE),
   full_of("k3"), full_of("k10"), path_of("k3"), path_of("k10"),
-  ln(500, 22, 536, 22, KR, 2.4), tx(544, 28, "3ë…„ë¬¼ (â† ë¯¸ 2ë…„)", 16, 700, KR, "start"),
-  ln(740, 22, 776, 22, US, 2.4), tx(784, 28, "10ë…„ë¬¼ (â† ë¯¸ 10ë…„)", 16, 700, US, "start"),
+  ln(500, 22, 536, 22, KR, 2.4), tx(544, 28, "3³â¹° (¡ç ¹Ì 2³â)", 16, 700, KR, "start"),
+  ln(740, 22, 776, 22, US, 2.4), tx(784, 28, "10³â¹° (¡ç ¹Ì 10³â)", 16, 700, US, "start"),
   "</svg>")
 FIG2_SVG <- "output/figures/paper_figure2_rolling.svg"
 writeLines(svg2, FIG2_SVG, useBytes = TRUE)
-F2 <- paste0("<figure class='fig'><figcaption>ê·¸ë¦¼ 2. 250ì¼ ë¡¤ë§ ì „ì´ ê³„ìˆ˜</figcaption>",
+F2 <- paste0("<figure class='fig'><figcaption>±×¸² 2. 250ÀÏ ·Ñ¸µ ÀüÀÌ °è¼ö</figcaption>",
              "<img src='../figures/paper_figure2_rolling.svg'><p class='note'>",
-             "ê° ë‚ ì§œì˜ ê°’ì€ ê·¸ë‚ ê¹Œì§€ 250ê±°ë˜ì¼ ì°½ì—ì„œ Î”y(t+1)ë¥¼ s(t)ì— ë‹¨ìˆœ íšŒê·€í•œ ê³„ìˆ˜ë¡œ, ì‹ (1)ì˜ Î”y(t)ì™€ ë”ë¯¸ë¥¼ ë„£ì§€ ì•Šì•„ ìˆ˜ì¤€ì´ ì‹ (1)ì˜ Î²ì™€ ì¡°ê¸ˆ ë‹¤ë¥¼ ìˆ˜ ìˆë‹¤. ì ì„ ì€ ì‹ (1)ì˜ ì „ì²´ í‘œë³¸ Î²(3ë…„ë¬¼ 0.29, 10ë…„ë¬¼ 0.30)ë‹¤.",
-             src("res$rolling_beta (figure5_rolling_beta.pngì™€ ê°™ì€ ê³„ì—´)"), "</p></figure>")
+             "°¢ ³¯Â¥ÀÇ °ªÀº ±×³¯±îÁö 250°Å·¡ÀÏ Ã¢¿¡¼­ ¥Äy(t+1)¸¦ s(t)¿¡ ´Ü¼ø È¸±ÍÇÑ °è¼ö·Î, ½Ä (1)ÀÇ ¥Äy(t)¿Í ´õ¹Ì¸¦ ³ÖÁö ¾Ê¾Æ ¼öÁØÀÌ ½Ä (1)ÀÇ ¥â¿Í Á¶±İ ´Ù¸¦ ¼ö ÀÖ´Ù. Á¡¼±Àº ½Ä (1)ÀÇ ÀüÃ¼ Ç¥º» ¥â(3³â¹° 0.29, 10³â¹° 0.30)´Ù.",
+             src("res$rolling_beta (figure5_rolling_beta.png¿Í °°Àº °è¿­)"), "</p></figure>")
 
-# ---- ë¶€ë¡ í‘œ A1-A5 ------------------------------------------------------------------
+# ---- ºÎ·Ï Ç¥ A1-A5 ------------------------------------------------------------------
 # A1 unit roots
 ur <- res$unit_root
 ur <- ur[ur$series %in% c("kr3y (level)", "kr10y (level)", "us2y (level)", "us10y (level)", "dy_kr3y", "dy_kr10y",
                         "s_us2y", "s_us10y", "abs_kr1y_gap", "fut3_cum", "vix"), ]   # main text + appendix B conditions (11-29 trim)
-used_ko <- function(x, s) ifelse(grepl("(level)", s, fixed = TRUE), "ì°¨ë¶„", ifelse(x == "level", "ìˆ˜ì¤€", ifelse(x == "250-day rolling z", "250ì¼ z", "ê·¸ëŒ€ë¡œ")))
-ser_ko <- c("kr3y (level)" = "êµ­ê³ ì±„ 3ë…„ ê¸ˆë¦¬ (ìˆ˜ì¤€)", "kr10y (level)" = "êµ­ê³ ì±„ 10ë…„ ê¸ˆë¦¬ (ìˆ˜ì¤€)",
-            "us2y (level)" = "ë¯¸êµ­ 2ë…„ ê¸ˆë¦¬ (ìˆ˜ì¤€)", "us10y (level)" = "ë¯¸êµ­ 10ë…„ ê¸ˆë¦¬ (ìˆ˜ì¤€)",
-            dy_kr3y = "êµ­ê³ ì±„ 3ë…„ ì¼ë³„ ë³€í™” Î”y", dy_kr10y = "êµ­ê³ ì±„ 10ë…„ ì¼ë³„ ë³€í™” Î”y",
-            s_us2y = "ë¯¸êµ­ 2ë…„ ì¶©ê²© s", s_us10y = "ë¯¸êµ­ 10ë…„ ì¶©ê²© s", abs_kr1y_gap = "G: |êµ­ê³ ì±„ 1ë…„ âˆ’ ê¸°ì¤€ê¸ˆë¦¬|",
-            fut3_cum = "F: ì™¸êµ­ì¸ 3ë…„ ì„ ë¬¼ ëˆ„ì  ìˆœë§¤ìˆ˜", vix = "V: log VIX")
-TA1 <- tbl(tr(c("ê³„ì—´", "N", "ADF Ï„", "5% ì„ê³„ê°’", "KPSS", "KPSS p", "I(1) íŒì •", "ë¶„ì„ì— ì‚¬ìš©í•œ í˜•íƒœ"), "th"),
+used_ko <- function(x, s) ifelse(grepl("(level)", s, fixed = TRUE), "Â÷ºĞ", ifelse(x == "level", "¼öÁØ", ifelse(x == "250-day rolling z", "250ÀÏ z", "±×´ë·Î")))
+ser_ko <- c("kr3y (level)" = "±¹°íÃ¤ 3³â ±İ¸® (¼öÁØ)", "kr10y (level)" = "±¹°íÃ¤ 10³â ±İ¸® (¼öÁØ)",
+            "us2y (level)" = "¹Ì±¹ 2³â ±İ¸® (¼öÁØ)", "us10y (level)" = "¹Ì±¹ 10³â ±İ¸® (¼öÁØ)",
+            dy_kr3y = "±¹°íÃ¤ 3³â ÀÏº° º¯È­ ¥Äy", dy_kr10y = "±¹°íÃ¤ 10³â ÀÏº° º¯È­ ¥Äy",
+            s_us2y = "¹Ì±¹ 2³â Ãæ°İ s", s_us10y = "¹Ì±¹ 10³â Ãæ°İ s", abs_kr1y_gap = "G: |±¹°íÃ¤ 1³â \u{2212} ±âÁØ±İ¸®|",
+            fut3_cum = "F: ¿Ü±¹ÀÎ 3³â ¼±¹° ´©Àû ¼ø¸Å¼ö", vix = "V: log VIX")
+TA1 <- tbl(tr(c("°è¿­", "N", "ADF ¥ó", "5% ÀÓ°è°ª", "KPSS", "KPSS p", "I(1) ÆÇÁ¤", "ºĞ¼®¿¡ »ç¿ëÇÑ ÇüÅÂ"), "th"),
   sapply(seq_len(nrow(ur)), function(i) with(ur[i, ], tr(c(ser_ko[[series]], format(n, big.mark = ","), f(adf_tau, 2), f(adf_cv5, 2), f(kpss, 3),
-    fp(kpss_p), ifelse(I1, "ì˜ˆ", "ì•„ë‹ˆì˜¤"), used_ko(used_as, series))))),
-  "í‘œ A1. ë‹¨ìœ„ê·¼ ê²€ì •",
-  paste0("ADFëŠ” ìƒìˆ˜í•­ê³¼ AIC ì‹œì°¨, KPSSëŠ” ìˆ˜ì¤€ ì •ìƒì„± ê·€ë¬´ê°€ì„¤. I(1) íŒì • = ADFê°€ ë‹¨ìœ„ê·¼ì„ ê¸°ê°í•˜ì§€ ëª»í•˜ê³  KPSSê°€ ì •ìƒì„±ì„ ê¸°ê°í•œ ê²½ìš°(ì‚¬ì „ ê·œì¹™). ",
-         "ê¸ˆë¦¬ ìˆ˜ì¤€ì€ I(1)ì´ë¼ ë¶„ì„ì—ëŠ” ì°¨ë¶„(Î”y, s)ì„ ì‚¬ìš©í•œë‹¤. êµ­ê³ ì±„ ë³€í™”ì˜ KPSSëŠ” 5%ì—ì„œ ê²½ê³„ì ìœ¼ë¡œ ê¸°ê°í•˜ì§€ë§Œ 1%ì—ì„œëŠ” ê¸°ê°í•˜ì§€ ëª»í•œë‹¤(3.1ì ˆ). ë¶€ë¡ Bì˜ ì„¸ ì¡°ê±´(G, F, V)ì€ ìˆ˜ì¤€ ê·¸ëŒ€ë¡œë‹¤. KPSS pëŠ” í‘œ ë³´ê°„ê°’ì´ë¼ 0.01â€“0.10ì—ì„œ ì˜ë¦°ë‹¤.", src("appendixA_unit_root.csv")))
+    fp(kpss_p), ifelse(I1, "¿¹", "¾Æ´Ï¿À"), used_ko(used_as, series))))),
+  "Ç¥ A1. ´ÜÀ§±Ù °ËÁ¤",
+  paste0("ADF´Â »ó¼öÇ×°ú AIC ½ÃÂ÷, KPSS´Â ¼öÁØ Á¤»ó¼º ±Í¹«°¡¼³. I(1) ÆÇÁ¤ = ADF°¡ ´ÜÀ§±ÙÀ» ±â°¢ÇÏÁö ¸øÇÏ°í KPSS°¡ Á¤»ó¼ºÀ» ±â°¢ÇÑ °æ¿ì(»çÀü ±ÔÄ¢). ",
+         "±İ¸® ¼öÁØÀº I(1)ÀÌ¶ó ºĞ¼®¿¡´Â Â÷ºĞ(¥Äy, s)À» »ç¿ëÇÑ´Ù. ±¹°íÃ¤ º¯È­ÀÇ KPSS´Â 5%¿¡¼­ °æ°èÀûÀ¸·Î ±â°¢ÇÏÁö¸¸ 1%¿¡¼­´Â ±â°¢ÇÏÁö ¸øÇÑ´Ù(3.1Àı). ºÎ·Ï BÀÇ ¼¼ Á¶°Ç(G, F, V)Àº ¼öÁØ ±×´ë·Î´Ù. KPSS p´Â Ç¥ º¸°£°ªÀÌ¶ó 0.01\u{2013}0.10¿¡¼­ Àß¸°´Ù.", src("appendixA_unit_root.csv")))
 # A2 diagnostics
 dg <- res$diagnostics
-TA2 <- tbl(c(th_span(c("", "Ljungâ€“Box Q(10)", "ARCH LM(5)", "VIF (ì„¤ì • A ì‹)"), c(1, 2, 2, 3)),
-             tr(c("ëª©í‘œ", "Q", "p", "LM", "p", "|kr1y_gap|", "fut3", "log VIX"), "th")),
+TA2 <- tbl(c(th_span(c("", "Ljung\u{2013}Box Q(10)", "ARCH LM(5)", "VIF (¼³Á¤ A ½Ä)"), c(1, 2, 2, 3)),
+             tr(c("¸ñÇ¥", "Q", "p", "LM", "p", "|kr1y_gap|", "fut3", "log VIX"), "th")),
   sapply(seq_len(nrow(dg)), function(i) with(dg[i, ], tr(c(tg_ko[target], f(ljung_box_q10, 2), fp(lb_p), f(arch_lm5, 1), fp(arch_p),
     f(vif_H1, 2), f(vif_H2, 2), f(vif_H3, 2))))),
-  "ì°¸ê³  í‘œ R1. ì”ì°¨ ì§„ë‹¨ (ì„¤ì • A, ë³¸ë¬¸ ì œì™¸)",
-  paste0("ì”ì°¨ì— ë‚¨ì€ ìê¸°ìƒê´€ì€ ì—†ì§€ë§Œ(Ljungâ€“Box) ì¡°ê±´ë¶€ ì´ë¶„ì‚°ì€ ê°•í•˜ë‹¤(ARCH LM). ê·¸ë˜ì„œ í‘œì¤€ì˜¤ì°¨ëŠ” HACë¡œ êµ¬í•˜ê³  ë³€ë™ì„±ì€ GARCH-Xë¡œ ë”°ë¡œ ë³¸ë‹¤. ",
-         "VIFëŠ” ì„¸ ì¡°ê±´ ì‚¬ì´ì˜ ê³µì„ ì„± ì§€í‘œë‹¤.", src("diagnostics.csv")))
+  "Âü°í Ç¥ R1. ÀÜÂ÷ Áø´Ü (¼³Á¤ A, º»¹® Á¦¿Ü)",
+  paste0("ÀÜÂ÷¿¡ ³²Àº ÀÚ±â»ó°üÀº ¾øÁö¸¸(Ljung\u{2013}Box) Á¶°ÇºÎ ÀÌºĞ»êÀº °­ÇÏ´Ù(ARCH LM). ±×·¡¼­ Ç¥ÁØ¿ÀÂ÷´Â HAC·Î ±¸ÇÏ°í º¯µ¿¼ºÀº GARCH-X·Î µû·Î º»´Ù. ",
+         "VIF´Â ¼¼ Á¶°Ç »çÀÌÀÇ °ø¼±¼º ÁöÇ¥´Ù.", src("diagnostics.csv")))
 # A3 R2 decomposition (10-year, no trend, no mon)
 rb2 <- res$robustness[grepl("^R2", res$robustness$check) & res$robustness$target == "k10", ]
 r2g <- function(tp, term, col) pick_v(rb2[rb2$check == paste0("R2 split by tp_", tp) & rb2$term == term, col])
 pick_v <- function(v) if (length(v)) v[1] else NA
 terms_a3 <- c("s_exp", "s_tp", "s_exp:vix", "s_tp:vix", "s_exp:fut3_cum", "s_tp:fut3_cum", "s_exp:abs_kr1y_gap", "s_tp:abs_kr1y_gap")
-lab_a3 <- c("s_exp (ê¸°ëŒ€ ë¶€ë¶„)", "s_tp (ê¸°ê°„ í”„ë¦¬ë¯¸ì—„ ë¶€ë¶„)", "s_exp Ã— log VIX", "s_tp Ã— log VIX", "s_exp Ã— fut3", "s_tp Ã— fut3",
-            "s_exp Ã— |kr1y_gap|", "s_tp Ã— |kr1y_gap|")
-TA3 <- tbl(c(th_span(c("", "ACM ë¶„í•´", "KW ë¶„í•´"), c(1, 2, 2)), tr(c("í•­ (10ë…„ë¬¼)", "ê³„ìˆ˜", "p", "ê³„ìˆ˜", "p"), "th")),
+lab_a3 <- c("s_exp (±â´ë ºÎºĞ)", "s_tp (±â°£ ÇÁ¸®¹Ì¾ö ºÎºĞ)", "s_exp ¡¿ log VIX", "s_tp ¡¿ log VIX", "s_exp ¡¿ fut3", "s_tp ¡¿ fut3",
+            "s_exp ¡¿ |kr1y_gap|", "s_tp ¡¿ |kr1y_gap|")
+TA3 <- tbl(c(th_span(c("", "ACM ºĞÇØ", "KW ºĞÇØ"), c(1, 2, 2)), tr(c("Ç× (10³â¹°)", "°è¼ö", "p", "°è¼ö", "p"), "th")),
   sapply(seq_along(terms_a3), function(i) tr(c(lab_a3[i], f(r2g("acm", terms_a3[i], "est")), fp(r2g("acm", terms_a3[i], "p")),
                                             f(r2g("kw", terms_a3[i], "est")), fp(r2g("kw", terms_a3[i], "p"))))),
-  "í‘œ A2. ë¯¸êµ­ 10ë…„ë¬¼ ì¶©ê²©ì˜ ê¸°ëŒ€Â·ê¸°ê°„ í”„ë¦¬ë¯¸ì—„ ë¶„í•´ (ì‚¬í›„ ì ê²€, 5.3ì ˆ)",
-  paste0("s_tp = ë¯¸êµ­ 10ë…„ë¬¼ ê¸°ê°„ í”„ë¦¬ë¯¸ì—„ ë³€í™”(ACM: Adrian, Crump and Moench 2013; KW: Kim and Wright 2005), s_exp = s âˆ’ s_tp. ",
-         "ì‹ (4)ì—ì„œ së¥¼ ë‘ ë¶€ë¶„ìœ¼ë¡œ ë‚˜ëˆˆ ê²ƒ(ì¶”ì„¸Â·mon ì—†ìŒ). ë³´ì • ì—†ì´ ë³´ê³ í•œë‹¤.", src("table6_robustness.csv (R2 í–‰)")))
+  "Ç¥ A2. ¹Ì±¹ 10³â¹° Ãæ°İÀÇ ±â´ë¡¤±â°£ ÇÁ¸®¹Ì¾ö ºĞÇØ (»çÈÄ Á¡°Ë, 5.3Àı)",
+  paste0("s_tp = ¹Ì±¹ 10³â¹° ±â°£ ÇÁ¸®¹Ì¾ö º¯È­(ACM: Adrian, Crump and Moench 2013; KW: Kim and Wright 2005), s_exp = s \u{2212} s_tp. ",
+         "½Ä (4)¿¡¼­ s¸¦ µÎ ºÎºĞÀ¸·Î ³ª´« °Í(Ãß¼¼¡¤mon ¾øÀ½). º¸Á¤ ¾øÀÌ º¸°íÇÑ´Ù.", src("table6_robustness.csv (R2 Çà)")))
 # A4 out-of-sample, all comparisons
 t5o <- res$table5
-cmp_ko <- c("M1 vs M0" = "M1 vs M0 (ìƒìˆ˜ ì˜ˆì¸¡)", "M2 vs M1" = "M2 vs M1", "M4 vs M1 (N5)" = "M4 vs M1 (N5)",
-            "M4 vs M2 (N7, non-nested)" = "M4 vs M2 (N7, ë¹„ì¤‘ì²©)", "M3 vs M1" = "M3 vs M1 (LASSO)", "M3 vs M2 (non-nested)" = "M3 vs M2 (ë¹„ì¤‘ì²©)")
-TA4 <- tbl(tr(c("ëª©í‘œ", "ë¹„êµ", "N", "RÂ²_OOS", "Clarkâ€“West p", "GW ë¬´ì¡°ê±´ë¶€ p", "ìˆ˜ì—… gwtest p"), "th"),
+cmp_ko <- c("M1 vs M0" = "M1 vs M0 (»ó¼ö ¿¹Ãø)", "M2 vs M1" = "M2 vs M1", "M4 vs M1 (N5)" = "M4 vs M1 (N5)",
+            "M4 vs M2 (N7, non-nested)" = "M4 vs M2 (N7, ºñÁßÃ¸)", "M3 vs M1" = "M3 vs M1 (LASSO)", "M3 vs M2 (non-nested)" = "M3 vs M2 (ºñÁßÃ¸)")
+TA4 <- tbl(tr(c("¸ñÇ¥", "ºñ±³", "N", "R©÷_OOS", "Clark\u{2013}West p", "GW ¹«Á¶°ÇºÎ p", "¼ö¾÷ gwtest p"), "th"),
   sapply(seq_len(nrow(t5o)), function(i) with(t5o[i, ], tr(c(tg_short_ko[target], cmp_ko[comparison], format(n, big.mark = ","),
     paste0(f(100 * r2_oos, 2), "%"), fp(cw_p), fp(p_uncond), fp(gw_course_p))))),
-  "ì°¸ê³  í‘œ R2. í‘œë³¸ì™¸ ì˜ˆì¸¡ ë¹„êµ ì „ì²´ (2014-01-10 ~ 2026-10, 1,000ì¼ ë¡¤ë§, ë³¸ë¬¸ ì œì™¸)",
-  paste0("RÂ²_OOS = 1 âˆ’ MSFE(ì• ëª¨í˜•)/MSFE(ë’¤ ëª¨í˜•). Clarkâ€“WestëŠ” ì¤‘ì²© ë¹„êµì—ë§Œ ì“°ë©° ë‹¨ì¸¡ì´ë‹¤. GW ë¬´ì¡°ê±´ë¶€ pëŠ” ì–‘ì¸¡(ë³¸ë¬¸ N7ì€ ê°™ì€ í†µê³„ëŸ‰ì˜ ë‹¨ì¸¡). ",
-         "M0 = ìƒìˆ˜, M3 = ë¡¤ë§ LASSO(BIC, 20ì¼ë§ˆë‹¤ ì¬ì¶”ì •; í›„ë³´ 8ê°œ ì¡°ê±´ê³¼ ìƒí˜¸ì‘ìš©). ì „ì²´ í‘œë³¸ LASSOì™€ Elastic Netì€ ë‘ ë§Œê¸° ëª¨ë‘ ìƒí˜¸ì‘ìš© í›„ë³´ 8ê°œ ì¤‘ í•˜ë‚˜ë„ ê³ ë¥´ì§€ ì•ŠëŠ”ë‹¤(table4_lasso.csv). ",
-         "ìˆ˜ì—… gwtest pëŠ” ìˆ˜ì—… ì½”ë“œ gw.test(Ï„ = 1)ì˜ ê²°ê³¼ë¡œ, ì ˆëŒ€ ì˜¤ì°¨ ì†ì‹¤ì˜ ë¬´ì¡°ê±´ë¶€ ê²€ì •(ì–‘ì¸¡)ì´ë‹¤.", src("table5_oos.csv")))
+  "Âü°í Ç¥ R2. Ç¥º»¿Ü ¿¹Ãø ºñ±³ ÀüÃ¼ (2014-01-10 ~ 2026-10, 1,000ÀÏ ·Ñ¸µ, º»¹® Á¦¿Ü)",
+  paste0("R©÷_OOS = 1 \u{2212} MSFE(¾Õ ¸ğÇü)/MSFE(µÚ ¸ğÇü). Clark\u{2013}West´Â ÁßÃ¸ ºñ±³¿¡¸¸ ¾²¸ç ´ÜÃøÀÌ´Ù. GW ¹«Á¶°ÇºÎ p´Â ¾çÃø(º»¹® N7Àº °°Àº Åë°è·®ÀÇ ´ÜÃø). ",
+         "M0 = »ó¼ö, M3 = ·Ñ¸µ LASSO(BIC, 20ÀÏ¸¶´Ù ÀçÃßÁ¤; ÈÄº¸ 8°³ Á¶°Ç°ú »óÈ£ÀÛ¿ë). ÀüÃ¼ Ç¥º» LASSO¿Í Elastic NetÀº µÎ ¸¸±â ¸ğµÎ »óÈ£ÀÛ¿ë ÈÄº¸ 8°³ Áß ÇÏ³ªµµ °í¸£Áö ¾Ê´Â´Ù(table4_lasso.csv). ",
+         "¼ö¾÷ gwtest p´Â ¼ö¾÷ ÄÚµå gw.test(¥ó = 1)ÀÇ °á°ú·Î, Àı´ë ¿ÀÂ÷ ¼Õ½ÇÀÇ ¹«Á¶°ÇºÎ °ËÁ¤(¾çÃø)ÀÌ´Ù.", src("table5_oos.csv")))
 # A5 Holm over all 14 tests
 h14 <- res$part3$holm14
-lab14 <- function(x) { mat <- ifelse(grepl(" k3$", x), " Â· 3ë…„ë¬¼", " Â· 10ë…„ë¬¼"); x <- sub(" k(3|10)$", "", x)
-  h <- c(H1 = "P1 ê¸°ëŒ€", H2 = "P2 ìˆ˜ê¸‰ (sâº)", H3 = "P3 ìœ„í—˜")
-  ifelse(grepl("^P1 spec A ", x), paste0("1ë¶€ ì„¤ì • A ", h[sub("^P1 spec A ", "", x)]), paste0("3ë¶€ ", test_ko[substr(x, 1, 2)])) |> paste0(mat) }
-TA5 <- tbl(tr(c("ê²€ì •", "p", "14ê°œ Holm p"), "th"),
+lab14 <- function(x) { mat <- ifelse(grepl(" k3$", x), " ¡¤ 3³â¹°", " ¡¤ 10³â¹°"); x <- sub(" k(3|10)$", "", x)
+  h <- c(H1 = "P1 ±â´ë", H2 = "P2 ¼ö±Ş (s\u{207A})", H3 = "P3 À§Çè")
+  ifelse(grepl("^P1 spec A ", x), paste0("1ºÎ ¼³Á¤ A ", h[sub("^P1 spec A ", "", x)]), paste0("3ºÎ ", test_ko[substr(x, 1, 2)])) |> paste0(mat) }
+TA5 <- tbl(tr(c("°ËÁ¤", "p", "14°³ Holm p"), "th"),
   sapply(seq_len(nrow(h14)), function(i) with(h14[i, ], tr(c(lab14(test), fp(p), bold_if(fp(p_holm_14), p_holm_14 < 0.05))))),
-  "ì°¸ê³  í‘œ R3. 1ë¶€(ì„¤ì • A) 6ê°œì™€ 3ë¶€ 8ê°œë¥¼ í•©ì¹œ 14ê°œ Holm ë³´ì • (ë³¸ë¬¸ ì œì™¸)",
-  paste0("ë³¸ë¬¸ íŒì •ì€ ë¬¶ìŒë³„(1ë¶€ 6ê°œ, 3ë¶€ 8ê°œ) ë³´ì •ì„ ë”°ë¥¸ë‹¤. ì´ í‘œëŠ” ë‘ ë¬¶ìŒì„ í•©ì³ë„ ê²°ë¡ ì´ ê°™ì€ì§€ ë³´ì´ëŠ” ê°ì£¼ìš©ì´ë‹¤. êµµê²Œ = 14ê°œ Holm p < 0.05.",
+  "Âü°í Ç¥ R3. 1ºÎ(¼³Á¤ A) 6°³¿Í 3ºÎ 8°³¸¦ ÇÕÄ£ 14°³ Holm º¸Á¤ (º»¹® Á¦¿Ü)",
+  paste0("º»¹® ÆÇÁ¤Àº ¹­À½º°(1ºÎ 6°³, 3ºÎ 8°³) º¸Á¤À» µû¸¥´Ù. ÀÌ Ç¥´Â µÎ ¹­À½À» ÇÕÃÄµµ °á·ĞÀÌ °°ÀºÁö º¸ÀÌ´Â °¢ÁÖ¿ëÀÌ´Ù. ±½°Ô = 14°³ Holm p < 0.05.",
          src("table8c_holm14_footnote.csv")))
 
 # A6 exogeneity (Granger) check
 gr <- res$granger
-TA6 <- tbl(c(th_span(c("", "", "ë¯¸êµ­ ì‹: s(t) â† êµ­ê³ ì±„ ì‹œì°¨", "ì‹ (1)ì˜ Î²"), c(1, 2, 4, 2)),
-             tr(c("ëª©í‘œ", "ì‹œì°¨ p", "N", "êµ­ê³ ì±„ ì‹œì°¨ ê³„ìˆ˜ í•©", "Wald Ï‡Â²(p)", "p", "Î”RÂ² (%p)", "ê¸°ì¤€", "+ êµ­ê³ ì±„ ì‹œì°¨"), "th")),
+TA6 <- tbl(c(th_span(c("", "", "¹Ì±¹ ½Ä: s(t) ¡ç ±¹°íÃ¤ ½ÃÂ÷", "½Ä (1)ÀÇ ¥â"), c(1, 2, 4, 2)),
+             tr(c("¸ñÇ¥", "½ÃÂ÷ p", "N", "±¹°íÃ¤ ½ÃÂ÷ °è¼ö ÇÕ", "Wald ¥ö©÷(p)", "p", "¥ÄR©÷ (%p)", "±âÁØ", "+ ±¹°íÃ¤ ½ÃÂ÷"), "th")),
   sapply(seq_len(nrow(gr)), function(i) with(gr[i, ], tr(c(tg_ko[target], lags, format(n, big.mark = ","), f(sum_kr), f(W, 2),
     bold_if(fp(p), p < 0.05), f(100 * dR2, 2), f(beta0_base), f(beta0_with_lags))))),
-  "í‘œ A3. ë¯¸êµ­ ì¶©ê²©ì˜ ì™¸ìƒì„± ì ê²€ (Granger ê²€ì •)",
-  paste0("s(t)ë¥¼ ìê¸° ì‹œì°¨ pê°œì™€ êµ­ê³ ì±„ ë³€í™” Î”y(tâˆ’1), â€¦, Î”y(tâˆ’p)ì— íšŒê·€í•˜ê³  êµ­ê³ ì±„ ì‹œì°¨ ê³„ìˆ˜ê°€ ëª¨ë‘ 0ì¸ì§€ HAC Waldë¡œ ê²€ì •í•œë‹¤. ",
-         "Î”y(t)ëŠ” s(t)ì™€ ì‹œê°„ì´ ê²¹ì³ ë„£ì§€ ì•ŠëŠ”ë‹¤. Î”RÂ²ëŠ” êµ­ê³ ì±„ ì‹œì°¨ë¥¼ ë”í–ˆì„ ë•Œ ëŠ˜ì–´ë‚œ RÂ². ì˜¤ë¥¸ìª½ ë‘ ì—´ì€ ê°™ì€ ì‹œì°¨ë¥¼ ì‹ (1)ì— ë„£ê¸° ì „ê³¼ í›„ì˜ Î². êµµê²Œ = p < 0.05.",
+  "Ç¥ A3. ¹Ì±¹ Ãæ°İÀÇ ¿Ü»ı¼º Á¡°Ë (Granger °ËÁ¤)",
+  paste0("s(t)¸¦ ÀÚ±â ½ÃÂ÷ p°³¿Í ±¹°íÃ¤ º¯È­ ¥Äy(t\u{2212}1), ¡¦, ¥Äy(t\u{2212}p)¿¡ È¸±ÍÇÏ°í ±¹°íÃ¤ ½ÃÂ÷ °è¼ö°¡ ¸ğµÎ 0ÀÎÁö HAC Wald·Î °ËÁ¤ÇÑ´Ù. ",
+         "¥Äy(t)´Â s(t)¿Í ½Ã°£ÀÌ °ãÃÄ ³ÖÁö ¾Ê´Â´Ù. ¥ÄR©÷´Â ±¹°íÃ¤ ½ÃÂ÷¸¦ ´õÇßÀ» ¶§ ´Ã¾î³­ R©÷. ¿À¸¥ÂÊ µÎ ¿­Àº °°Àº ½ÃÂ÷¸¦ ½Ä (1)¿¡ ³Ö±â Àü°ú ÈÄÀÇ ¥â. ±½°Ô = p < 0.05.",
          src("granger_exogeneity.csv")))
 
-# ---- 4ë¶€ (design v7): í‘œ 7 GARCH-XÂ·ë³€ë™ì„± ì˜ˆì¸¡, í‘œ 8 VaR, ê·¸ë¦¼ 3 ì—¬ëŸ¬ ë‚  ì „ì´Â·ë¶„ì‚°ë¶„í•´, ë¶€ë¡ í‘œ A7 ----
+# ---- 4ºÎ (design v7): Ç¥ 7 GARCH-X¡¤º¯µ¿¼º ¿¹Ãø, Ç¥ 8 VaR, ±×¸² 3 ¿©·¯ ³¯ ÀüÀÌ¡¤ºĞ»êºĞÇØ, ºÎ·Ï Ç¥ A7 ----
 P4 <- res$part4
 stopifnot(!is.null(P4))
 gxv <- function(tg, model, term, col = "est") { r <- P4$garchx[P4$garchx$target == tg & P4$garchx$model == model & P4$garchx$term == term, col]; if (length(r)) r else NA }
@@ -2127,39 +2129,39 @@ test_row <- function(code, lab, eff_fmt) {
     cells <- c(cells, eff_fmt(r$effect_value), f(ifelse(abs(r$stat) < 0.005, 0, r$stat), 2), fp(r$p), bold_if(fp(r$p_holm), r$p_holm < 0.05)) }
   tr(cells) }
 pctf <- function(x) paste0(f(100 * x, 2), "%")
-T7 <- tbl(c(th_span(c("", "3ë…„ë¬¼", "10ë…„ë¬¼"), c(1, 4, 4)),
-            tr(c("(a) ë¯¸ë¦¬ ì •í•œ ê²€ì • (Holm 8ê°œ)", "íš¨ê³¼", "í†µê³„ëŸ‰", "p", "Holm p", "íš¨ê³¼", "í†µê³„ëŸ‰", "p", "Holm p"), "th")),
-  c(test_row("V1", "V1 d(log VIX) > 0 (LR, Ï‡Ì„Â²)", function(x) f(x, 3)),
-    test_row("V2", "V2 c_hi = c_lo (LR, ì–‘ì¸¡)", function(x) f(x, 3)),
-    test_row("V3", "V3 G1 vs G0: ë¯¸êµ­ ì¶©ê²© (QLIKE, DMW)", pctf),
+T7 <- tbl(c(th_span(c("", "3³â¹°", "10³â¹°"), c(1, 4, 4)),
+            tr(c("(a) ¹Ì¸® Á¤ÇÑ °ËÁ¤ (Holm 8°³)", "È¿°ú", "Åë°è·®", "p", "Holm p", "È¿°ú", "Åë°è·®", "p", "Holm p"), "th")),
+  c(test_row("V1", "V1 d(log VIX) > 0 (LR, ¥ö\u{0304}©÷)", function(x) f(x, 3)),
+    test_row("V2", "V2 c_hi = c_lo (LR, ¾çÃø)", function(x) f(x, 3)),
+    test_row("V3", "V3 G1 vs G0: ¹Ì±¹ Ãæ°İ (QLIKE, DMW)", pctf),
     test_row("V4", "V4 G2 vs G1: + log VIX (QLIKE, DMW)", pctf),
-    tr(c("<b>(b) GARCH-X ì¶”ì • (Student t)</b>", rep("", 8)), cls = "sec")),
-  "í‘œ 7. ë³€ë™ì„± ì „ì´: GARCH-Xì™€ ë³€ë™ì„± ì˜ˆì¸¡ (ì„¤ê³„ v7)",
-  paste0("ë¶„ì‚°ì‹ h(t+1) = Ï‰ + Î± Îµ(t)Â² + Î² h(t) + cÂ·s(t)Â²/100 + dÂ·log VIX(t). V1ì€ d = 0ì„ cë§Œ ìˆëŠ” GARCH-Xì™€ ë¹„êµí•˜ëŠ” ìš°ë„ë¹„ ê²€ì •ì´ë©° d â‰¥ 0 ì œì•½ ë•Œë¬¸ì— Ï‡Ì„Â²(50:50)ë¥¼ ì“´ë‹¤. ",
-         "V2ëŠ” cë¥¼ VIXê°€ ì¤‘ì•™ê°’ë³´ë‹¤ ë†’ì€ ë‚ (c_hi)ê³¼ ë‚®ì€ ë‚ (c_lo)ë¡œ ë‚˜ëˆˆë‹¤(í‰ê· ì‹ì— HV, s Ã— HV í¬í•¨). íš¨ê³¼ = c_hi âˆ’ c_lo. ",
-         "V3Â·V4ëŠ” 1,000ì¼ ë¡¤ë§ ì°½(20ì¼ë§ˆë‹¤ ì¬ì¶”ì •)ì˜ 1ì¼ ì• ë¶„ì‚° ì˜ˆì¸¡ 3,140ê°œë¥¼ M1 ì˜ˆì¸¡ì˜¤ì°¨ ì œê³±(í•˜í•œ 0.01)ì— ëŒ€í•´ QLIKEë¡œ ë¹„êµí•œ DMW ë‹¨ì¸¡ ê²€ì •ì´ë‹¤. íš¨ê³¼ = ìƒëŒ€ QLIKE ê°œì„ (ì–‘ìˆ˜ = í° ëª¨í˜•ì´ ë‚˜ìŒ). ",
-         "ì„¤ê³„ëŠ” ê²°ê³¼ ì „ì— ì»¤ë°‹í–ˆë‹¤(docs/ì¡°ê±´ë³„ì „ì´_4ë¶€_ë³€ë™ì„±ì„¤ê³„.md). êµµê²Œ = Holm p < 0.05."))
+    tr(c("<b>(b) GARCH-X ÃßÁ¤ (Student t)</b>", rep("", 8)), cls = "sec")),
+  "Ç¥ 7. º¯µ¿¼º ÀüÀÌ: GARCH-X¿Í º¯µ¿¼º ¿¹Ãø (¼³°è v7)",
+  paste0("ºĞ»ê½Ä h(t+1) = ¥ø + ¥á ¥å(t)©÷ + ¥â h(t) + c¡¤s(t)©÷/100 + d¡¤log VIX(t). V1Àº d = 0À» c¸¸ ÀÖ´Â GARCH-X¿Í ºñ±³ÇÏ´Â ¿ìµµºñ °ËÁ¤ÀÌ¸ç d ¡Ã 0 Á¦¾à ¶§¹®¿¡ ¥ö\u{0304}©÷(50:50)¸¦ ¾´´Ù. ",
+         "V2´Â c¸¦ VIX°¡ Áß¾Ó°ªº¸´Ù ³ôÀº ³¯(c_hi)°ú ³·Àº ³¯(c_lo)·Î ³ª´«´Ù(Æò±Õ½Ä¿¡ HV, s ¡¿ HV Æ÷ÇÔ). È¿°ú = c_hi \u{2212} c_lo. ",
+         "V3¡¤V4´Â 1,000ÀÏ ·Ñ¸µ Ã¢(20ÀÏ¸¶´Ù ÀçÃßÁ¤)ÀÇ 1ÀÏ ¾Õ ºĞ»ê ¿¹Ãø 3,140°³¸¦ M1 ¿¹Ãø¿ÀÂ÷ Á¦°ö(ÇÏÇÑ 0.01)¿¡ ´ëÇØ QLIKE·Î ºñ±³ÇÑ DMW ´ÜÃø °ËÁ¤ÀÌ´Ù. È¿°ú = »ó´ë QLIKE °³¼±(¾ç¼ö = Å« ¸ğÇüÀÌ ³ªÀ½). ",
+         "¼³°è´Â °á°ú Àü¿¡ Ä¿¹ÔÇß´Ù(docs/Á¶°Çº°ÀüÀÌ_4ºÎ_º¯µ¿¼º¼³°è.md). ±½°Ô = Holm p < 0.05."))
 # GARCH-X coefficient panel appended as extra rows
 T7 <- sub("</table>", paste0(
-  row7("Î± (ARCH)", "V1: c + d logVIX", "alpha1"), row7("Î² (GARCH)", "V1: c + d logVIX", "beta1"),
-  row7("c (ë¯¸êµ­ ì¶©ê²©Â² / 100)", "V1: c + d logVIX", "vxreg1"), row7("d (log VIX)", "V1: c + d logVIX", "vxreg2"),
+  row7("¥á (ARCH)", "V1: c + d logVIX", "alpha1"), row7("¥â (GARCH)", "V1: c + d logVIX", "beta1"),
+  row7("c (¹Ì±¹ Ãæ°İ©÷ / 100)", "V1: c + d logVIX", "vxreg1"), row7("d (log VIX)", "V1: c + d logVIX", "vxreg2"),
   "</table>"), T7, fixed = TRUE)
 T7 <- gsub("<tr class='sec'><td><b>\\(b\\)[^<]*</b></td>(<td></td>){8}</tr>",
-           "<tr class='sec'><td colspan='9'><b>(b) V1 ëª¨í˜•ì˜ ë¶„ì‚°ì‹ ê³„ìˆ˜ (ê´„í˜¸: robust í‘œì¤€ì˜¤ì°¨)</b></td></tr>", T7)
+           "<tr class='sec'><td colspan='9'><b>(b) V1 ¸ğÇüÀÇ ºĞ»ê½Ä °è¼ö (°ıÈ£: robust Ç¥ÁØ¿ÀÂ÷)</b></td></tr>", T7)
 
 vr <- P4$var
 var_row <- function(m) { cells <- m
   for (tg in names(tg_ko)) for (q in c(0.01, 0.05)) { r <- vr[vr$target == tg & vr$level == q & vr$model == m, ]
     cells <- c(cells, paste0(f(100 * r$rate, 2), "%"), fp(r$kupiec_p)) }
   tr(cells) }
-model_ko <- c(RiskMetrics = "RiskMetrics (Î» = 0.94)", G0 = "G0 GARCH-t", G1 = "G1 + ë¯¸êµ­ ì¶©ê²©", G2 = "G2 + ë¯¸êµ­ ì¶©ê²© + log VIX")
-T8 <- tbl(c(th_span(c("", "3ë…„ë¬¼", "10ë…„ë¬¼"), c(1, 4, 4)),
+model_ko <- c(RiskMetrics = "RiskMetrics (¥ë = 0.94)", G0 = "G0 GARCH-t", G1 = "G1 + ¹Ì±¹ Ãæ°İ", G2 = "G2 + ¹Ì±¹ Ãæ°İ + log VIX")
+T8 <- tbl(c(th_span(c("", "3³â¹°", "10³â¹°"), c(1, 4, 4)),
             th_span(c("", "1% VaR", "5% VaR", "1% VaR", "5% VaR"), c(1, 2, 2, 2, 2)),
-            tr(c("ëª¨í˜•", "ìœ„ë°˜ìœ¨", "Kupiec p", "ìœ„ë°˜ìœ¨", "Kupiec p", "ìœ„ë°˜ìœ¨", "Kupiec p", "ìœ„ë°˜ìœ¨", "Kupiec p"), "th")),
+            tr(c("¸ğÇü", "À§¹İÀ²", "Kupiec p", "À§¹İÀ²", "Kupiec p", "À§¹İÀ²", "Kupiec p", "À§¹İÀ²", "Kupiec p"), "th")),
   sapply(names(model_ko), function(m) sub(paste0("<td>", m, "</td>"), paste0("<td>", model_ko[m], "</td>"), var_row(m), fixed = TRUE)),
-  "í‘œ 8. êµ­ê³ ì±„ ê¸ˆë¦¬ ìƒìŠ¹ ìœ„í—˜ì˜ 1ì¼ VaR (ì„œìˆ ì  ë¶„ì„)",
-  paste0("êµ­ê³ ì±„ ê¸ˆë¦¬ ìƒìŠ¹(ì±„ê¶Œ ê°€ê²© í•˜ë½)ì„ ì†ì‹¤ë¡œ ë³¸ ìœ„ìª½ ê¼¬ë¦¬ VaR. í‘œ 7ê³¼ ê°™ì€ ë¡¤ë§ ì˜ˆì¸¡ 3,140ì¼. ìœ„ë°˜ìœ¨ì˜ ê¸°ëŒ€ê°’ì€ 1%ì™€ 5%ì´ê³ , Kupiec ê²€ì •ì€ ìœ„ë°˜ìœ¨ì´ ê¸°ëŒ€ê°’ê³¼ ê°™ì€ì§€ë¥¼ ë³¸ë‹¤(pê°€ ì‘ìœ¼ë©´ VaRê°€ í‹€ë¦¼). ",
-         "RiskMetricsëŠ” M1 ì˜ˆì¸¡ì˜¤ì°¨ì˜ EWMA ë¶„ì‚°ê³¼ ì •ê·œ ë¶„ìœ„ìˆ˜, G ëª¨í˜•ì€ Student t ë¶„ìœ„ìˆ˜ë¥¼ ì“´ë‹¤. ë³´ì • ì—†ëŠ” ì„œìˆ ì  ë¶„ì„ì´ë‹¤."))
+  "Ç¥ 8. ±¹°íÃ¤ ±İ¸® »ó½Â À§ÇèÀÇ 1ÀÏ VaR (¼­¼úÀû ºĞ¼®)",
+  paste0("±¹°íÃ¤ ±İ¸® »ó½Â(Ã¤±Ç °¡°İ ÇÏ¶ô)À» ¼Õ½Ç·Î º» À§ÂÊ ²¿¸® VaR. Ç¥ 7°ú °°Àº ·Ñ¸µ ¿¹Ãø 3,140ÀÏ. À§¹İÀ²ÀÇ ±â´ë°ªÀº 1%¿Í 5%ÀÌ°í, Kupiec °ËÁ¤Àº À§¹İÀ²ÀÌ ±â´ë°ª°ú °°ÀºÁö¸¦ º»´Ù(p°¡ ÀÛÀ¸¸é VaR°¡ Æ²¸²). ",
+         "RiskMetrics´Â M1 ¿¹Ãø¿ÀÂ÷ÀÇ EWMA ºĞ»ê°ú Á¤±Ô ºĞÀ§¼ö, G ¸ğÇüÀº Student t ºĞÀ§¼ö¸¦ ¾´´Ù. º¸Á¤ ¾ø´Â ¼­¼úÀû ºĞ¼®ÀÌ´Ù."))
 
 # figure 3: (a) direct multi-horizon beta_h for the 10y pair by shock type, (b) rolling FEVD US share
 mh <- P4$multi_horizon[P4$multi_horizon$target == "k10", ]
@@ -2179,80 +2181,80 @@ svg3 <- paste0(
   paste0(sapply(seq(0, ax_a$ymax, 0.1), function(v) paste0(ln(ax_a$x0, pya(v), ax_a$x1, pya(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_a$x0 - 8, pya(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(1:10, function(h) tx(pxa(h), ax_a$y1 + 24, h, 15, 400, MUTE)), collapse = ""),
-  tx((ax_a$x0 + ax_a$x1) / 2, ax_a$y1 + 46, "h (í•œêµ­ ê±°ë˜ì¼)", 15, 400, MUTE),
-  tx(ax_a$x0, 24, "(a) 10ë…„ë¬¼: hì¼ ëˆ„ì  ì „ì´ Î²_h", 17, 700, INK, "start"),
+  tx((ax_a$x0 + ax_a$x1) / 2, ax_a$y1 + 46, "h (ÇÑ±¹ °Å·¡ÀÏ)", 15, 400, MUTE),
+  tx(ax_a$x0, 24, "(a) 10³â¹°: hÀÏ ´©Àû ÀüÀÌ ¥â_h", 17, 700, INK, "start"),
   pline(pxa(mh$h), pya(mh$beta_monetary), US, 2.4), pline(pxa(mh$h), pya(mh$beta_growth), KR, 2.4), pline(pxa(mh$h), pya(mh$beta), GRY, 1.6, "5 4"),
-  tx(pxa(10) - 4, pya(mh$beta_monetary[10]) - 10, "í†µí™”ì •ì±…í˜•", 15, 700, US, "end"),
-  tx(pxa(10) - 4, pya(mh$beta_growth[10]) + 22, "ì„±ì¥í˜•", 15, 700, KR, "end"),
-  tx(pxa(1) + 4, pya(mh$beta[1]) + 24, "ì „ì²´", 15, 400, GRY, "start"),
+  tx(pxa(10) - 4, pya(mh$beta_monetary[10]) - 10, "ÅëÈ­Á¤Ã¥Çü", 15, 700, US, "end"),
+  tx(pxa(10) - 4, pya(mh$beta_growth[10]) + 22, "¼ºÀåÇü", 15, 700, KR, "end"),
+  tx(pxa(1) + 4, pya(mh$beta[1]) + 24, "ÀüÃ¼", 15, 400, GRY, "start"),
   paste0(sapply(seq(0, ax_b$ymax, 0.1), function(v) paste0(ln(ax_b$x0, pyb(v), ax_b$x1, pyb(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_b$x0 - 8, pyb(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxb(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_b$y1, x, ax_b$y1 + 5, MUTE, 1), tx(x, ax_b$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
-  tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "ì°½ì˜ ë ë‚ ì§œ", 15, 400, MUTE),
-  tx(ax_b$x0, 24, "(b) êµ­ê³ ì±„ ì˜ˆì¸¡ì˜¤ì°¨ ë¶„ì‚° ì¤‘ ë¯¸êµ­ ì¶©ê²© ëª«", 17, 700, INK, "start"),
+  tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "Ã¢ÀÇ ³¡ ³¯Â¥", 15, 400, MUTE),
+  tx(ax_b$x0, 24, "(b) ±¹°íÃ¤ ¿¹Ãø¿ÀÂ÷ ºĞ»ê Áß ¹Ì±¹ Ãæ°İ ¸ò", 17, 700, INK, "start"),
   pline(pxb(rf$end_date), pyb(rf$us_share_kr3), KR, 1.8), pline(pxb(rf$end_date), pyb(rf$us_share_kr10), US, 1.8),
-  ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3ë…„ë¬¼", 15, 700, KR, "start"),
-  ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10ë…„ë¬¼", 15, 700, US, "start"),
+  ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3³â¹°", 15, 700, KR, "start"),
+  ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10³â¹°", 15, 700, US, "start"),
   "</svg>")
 # (old figure 3 of design v7 is no longer written to disk; the paper figure 3 is paper_figure3_us_share.svg)
-F3 <- paste0("<figure class='fig'><figcaption>ê·¸ë¦¼ 3. ì „ì´ëŠ” ë©°ì¹  ìœ ì§€ë˜ëŠ”ê°€, ì‹œê¸°ì— ë”°ë¼ ì–¼ë§ˆì¸ê°€</figcaption>",
+F3 <- paste0("<figure class='fig'><figcaption>±×¸² 3. ÀüÀÌ´Â ¸çÄ¥ À¯ÁöµÇ´Â°¡, ½Ã±â¿¡ µû¶ó ¾ó¸¶ÀÎ°¡</figcaption>",
              "<img src='../figures/paper_figure3_horizon_fevd.svg'><p class='note'>",
-             "(a) y(t+h) âˆ’ y(t)ë¥¼ s(t)ì— íšŒê·€í•œ ì§ì ‘ ë‹¤ë‹¨ê³„ ê³„ìˆ˜(HAC ì‹œì°¨ max(9, h)). í†µí™”ì •ì±…í˜•Â·ì„±ì¥í˜•ì€ s Ã— monì„ ë„£ì€ ê°™ì€ ì‹. ",
-             "(b) 4ë³€ìˆ˜ VAR[ë¯¸ 2ë…„, ë¯¸ 10ë…„, êµ­ê³  3ë…„, êµ­ê³  10ë…„](ì‹œì°¨ ", P4$var_model$lag_bic, ", BIC)ì„ 1,000ì¼ ì°½ìœ¼ë¡œ 20ì¼ë§ˆë‹¤ ì¶”ì •í•´ êµ¬í•œ 10ì¼ ì˜ˆì¸¡ì˜¤ì°¨ ë¶„ì‚°ë¶„í•´ì—ì„œ ë¯¸êµ­ ë‘ ì¶©ê²©ì˜ ëª«. Cholesky ìˆœì„œëŠ” ì‹œê°„ ìˆœì„œ(ë¯¸êµ­ â†’ í•œêµ­)ë‹¤.",
+             "(a) y(t+h) \u{2212} y(t)¸¦ s(t)¿¡ È¸±ÍÇÑ Á÷Á¢ ´Ù´Ü°è °è¼ö(HAC ½ÃÂ÷ max(9, h)). ÅëÈ­Á¤Ã¥Çü¡¤¼ºÀåÇüÀº s ¡¿ monÀ» ³ÖÀº °°Àº ½Ä. ",
+             "(b) 4º¯¼ö VAR[¹Ì 2³â, ¹Ì 10³â, ±¹°í 3³â, ±¹°í 10³â](½ÃÂ÷ ", P4$var_model$lag_bic, ", BIC)À» 1,000ÀÏ Ã¢À¸·Î 20ÀÏ¸¶´Ù ÃßÁ¤ÇØ ±¸ÇÑ 10ÀÏ ¿¹Ãø¿ÀÂ÷ ºĞ»êºĞÇØ¿¡¼­ ¹Ì±¹ µÎ Ãæ°İÀÇ ¸ò. Cholesky ¼ø¼­´Â ½Ã°£ ¼ø¼­(¹Ì±¹ ¡æ ÇÑ±¹)´Ù.",
              src("res$part4$multi_horizon, res$part4$var_model$rolling_fevd"), "</p></figure>")
 
 # appendix A7: supplementary GARCH-X checks, diagnostics, VAR Granger, cointegration
 sp <- P4$supp; dg <- P4$diag; co <- P4$coint; gv <- P4$var_model$granger
-chk_ko4 <- c("US up vs down shock: c+ = c-" = "ë¯¸ ê¸ˆë¦¬ ìƒìŠ¹ vs í•˜ë½ ì¶©ê²©: câº = câ»",
-             "P1 split: c(G high) = c(G low)" = "P1 ë¶„í• : c(G ë†’ìŒ) = c(G ë‚®ìŒ)",
-             "P2 split: c+(F high) = c+(F low)" = "P2 ë¶„í• : câº(F ë†’ìŒ) = câº(F ë‚®ìŒ)",
-             "V1 under gjrGARCH: d > 0 (chi-bar)" = "V1ì„ gjrGARCHë¡œ: d > 0 (Ï‡Ì„Â²)")
-TA7 <- tbl(c(th_span(c("", "3ë…„ë¬¼", "10ë…„ë¬¼"), c(1, 3, 3)), tr(c("ë³´ì¡° ì ê²€ (ë³´ì • ì—†ìŒ)", "a", "b", "p", "a", "b", "p"), "th")),
+chk_ko4 <- c("US up vs down shock: c+ = c-" = "¹Ì ±İ¸® »ó½Â vs ÇÏ¶ô Ãæ°İ: c\u{207A} = c\u{207B}",
+             "P1 split: c(G high) = c(G low)" = "P1 ºĞÇÒ: c(G ³ôÀ½) = c(G ³·À½)",
+             "P2 split: c+(F high) = c+(F low)" = "P2 ºĞÇÒ: c\u{207A}(F ³ôÀ½) = c\u{207A}(F ³·À½)",
+             "V1 under gjrGARCH: d > 0 (chi-bar)" = "V1À» gjrGARCH·Î: d > 0 (¥ö\u{0304}©÷)")
+TA7 <- tbl(c(th_span(c("", "3³â¹°", "10³â¹°"), c(1, 3, 3)), tr(c("º¸Á¶ Á¡°Ë (º¸Á¤ ¾øÀ½)", "a", "b", "p", "a", "b", "p"), "th")),
   c(sapply(names(chk_ko4), function(k) { cells <- chk_ko4[k]
       for (tg in names(tg_ko)) { r <- sp[sp$check == k & sp$target == tg, ]; cells <- c(cells, f(r$a, 3), f(r$b, 3), bold_if(fp(r$p), r$p < 0.05)) }
       tr(cells) }),
-    tr(c("í‘œì¤€í™” ì”ì°¨ Ljungâ€“Box(10) p: z / zÂ² (V1 ëª¨í˜•)", "", fp(dg$lb_z[dg$target == "k3" & dg$model == "V1"]), fp(dg$lb_z2[dg$target == "k3" & dg$model == "V1"]),
+    tr(c("Ç¥ÁØÈ­ ÀÜÂ÷ Ljung\u{2013}Box(10) p: z / z©÷ (V1 ¸ğÇü)", "", fp(dg$lb_z[dg$target == "k3" & dg$model == "V1"]), fp(dg$lb_z2[dg$target == "k3" & dg$model == "V1"]),
          "", fp(dg$lb_z[dg$target == "k10" & dg$model == "V1"]), fp(dg$lb_z2[dg$target == "k10" & dg$model == "V1"])), cls = "sec"),
-    tr(c("ê³µì ë¶„: Phillipsâ€“Ouliaris Pz (5% ì„ê³„ê°’)", f(co$po_stat[2], 2), f(co$po_cv5[2], 2), ifelse(co$po_reject[2], "ê¸°ê°", "ìœ ì§€"),
-         f(co$po_stat[1], 2), f(co$po_cv5[1], 2), ifelse(co$po_reject[1], "ê¸°ê°", "ìœ ì§€"))),
-    tr(c("ê³µì ë¶„: Johansen trace r = 0 (5% ì„ê³„ê°’)", f(co$jo_r0[2], 2), f(co$jo_r0_cv5[2], 2), ifelse(co$jo_reject_r0[2], "ê¸°ê°", "ìœ ì§€"),
-         f(co$jo_r0[1], 2), f(co$jo_r0_cv5[1], 2), ifelse(co$jo_reject_r0[1], "ê¸°ê°", "ìœ ì§€"))),
-    paste0("<tr class='sec'><td colspan='7'>VAR Granger (ë‘ ë§Œê¸° í•¨ê»˜): ë¯¸êµ­ â†’ êµ­ê³ ì±„ F ", f(gv$F[gv$cause == "US -> KTB"], 2), ", p ", fp(gv$p[gv$cause == "US -> KTB"]),
-           " Â· êµ­ê³ ì±„ â†’ ë¯¸êµ­ F ", f(gv$F[gv$cause == "KTB -> US"], 2), ", p ", ifelse(gv$p[gv$cause == "KTB -> US"] < 1e-10, "< 1e-10", fp(gv$p[gv$cause == "KTB -> US"])), "</td></tr>")),
-  "í‘œ A4. 4ë¶€ ë³´ì¡° ì ê²€: GARCH-X ë³€í˜•, ì§„ë‹¨, ê³µì ë¶„, VAR",
-  paste0("a, b: ìƒìŠ¹Â·í•˜ë½ í–‰ì€ câº, câ»; ë¶„í•  í–‰ì€ ì¡°ê±´ì´ ë†’ì€ ë‚ ê³¼ ë‚®ì€ ë‚ ì˜ c; gjrGARCH í–‰ì€ dì™€ ë¹„ëŒ€ì¹­ ê³„ìˆ˜ Î³. ê³µì ë¶„ í–‰ì˜ a = í†µê³„ëŸ‰, b = 5% ì„ê³„ê°’, p ì—´ = ê·€ë¬´ê°€ì„¤(ê³µì ë¶„ ì—†ìŒ)ì˜ ê¸°ê° ì—¬ë¶€. ",
-         "ê³µì ë¶„ ì§ì€ êµ­ê³  3ë…„â€“ë¯¸ 2ë…„, êµ­ê³  10ë…„â€“ë¯¸ 10ë…„ ìˆ˜ì¤€(í•œêµ­ tì¼ ì¢…ê°€, ê·¸ ì „ ë§ˆì§€ë§‰ ë¯¸êµ­ ì¢…ê°€). ",
-         "VAR Grangerì˜ êµ­ê³ ì±„ â†’ ë¯¸êµ­ ë°©í–¥ì€ í•œ í–‰ì˜ êµ­ê³ ì±„ ì‹œì°¨ Î”y(t)ê°€ s(t)ì˜ ì•ë¶€ë¶„ê³¼ ì‹œê°„ì´ ê²¹ì¹˜ëŠ” ê¸°ê³„ì  ê´€ê³„ë¥¼ í¬í•¨í•œë‹¤(3.2ì ˆ, í‘œ A3ì€ ì´ë¥¼ ë¹¼ê³  ê²€ì •)."))
+    tr(c("°øÀûºĞ: Phillips\u{2013}Ouliaris Pz (5% ÀÓ°è°ª)", f(co$po_stat[2], 2), f(co$po_cv5[2], 2), ifelse(co$po_reject[2], "±â°¢", "À¯Áö"),
+         f(co$po_stat[1], 2), f(co$po_cv5[1], 2), ifelse(co$po_reject[1], "±â°¢", "À¯Áö"))),
+    tr(c("°øÀûºĞ: Johansen trace r = 0 (5% ÀÓ°è°ª)", f(co$jo_r0[2], 2), f(co$jo_r0_cv5[2], 2), ifelse(co$jo_reject_r0[2], "±â°¢", "À¯Áö"),
+         f(co$jo_r0[1], 2), f(co$jo_r0_cv5[1], 2), ifelse(co$jo_reject_r0[1], "±â°¢", "À¯Áö"))),
+    paste0("<tr class='sec'><td colspan='7'>VAR Granger (µÎ ¸¸±â ÇÔ²²): ¹Ì±¹ ¡æ ±¹°íÃ¤ F ", f(gv$F[gv$cause == "US -> KTB"], 2), ", p ", fp(gv$p[gv$cause == "US -> KTB"]),
+           " ¡¤ ±¹°íÃ¤ ¡æ ¹Ì±¹ F ", f(gv$F[gv$cause == "KTB -> US"], 2), ", p ", ifelse(gv$p[gv$cause == "KTB -> US"] < 1e-10, "< 1e-10", fp(gv$p[gv$cause == "KTB -> US"])), "</td></tr>")),
+  "Ç¥ A4. 4ºÎ º¸Á¶ Á¡°Ë: GARCH-X º¯Çü, Áø´Ü, °øÀûºĞ, VAR",
+  paste0("a, b: »ó½Â¡¤ÇÏ¶ô ÇàÀº c\u{207A}, c\u{207B}; ºĞÇÒ ÇàÀº Á¶°ÇÀÌ ³ôÀº ³¯°ú ³·Àº ³¯ÀÇ c; gjrGARCH ÇàÀº d¿Í ºñ´ëÄª °è¼ö ¥ã. °øÀûºĞ ÇàÀÇ a = Åë°è·®, b = 5% ÀÓ°è°ª, p ¿­ = ±Í¹«°¡¼³(°øÀûºĞ ¾øÀ½)ÀÇ ±â°¢ ¿©ºÎ. ",
+         "°øÀûºĞ Â¦Àº ±¹°í 3³â\u{2013}¹Ì 2³â, ±¹°í 10³â\u{2013}¹Ì 10³â ¼öÁØ(ÇÑ±¹ tÀÏ Á¾°¡, ±× Àü ¸¶Áö¸· ¹Ì±¹ Á¾°¡). ",
+         "VAR GrangerÀÇ ±¹°íÃ¤ ¡æ ¹Ì±¹ ¹æÇâÀº ÇÑ ÇàÀÇ ±¹°íÃ¤ ½ÃÂ÷ ¥Äy(t)°¡ s(t)ÀÇ ¾ÕºÎºĞ°ú ½Ã°£ÀÌ °ãÄ¡´Â ±â°èÀû °ü°è¸¦ Æ÷ÇÔÇÑ´Ù(3.2Àı, Ç¥ A3Àº ÀÌ¸¦ »©°í °ËÁ¤)."))
 
-# ---- ì„¤ê³„ v8: í‘œ 3 ë¯¸êµ­ ëª«ê³¼ ë¶„í•´, ê·¸ë¦¼ 3 ë¡¤ë§ ë¶„ì‚°ë¶„í•´ì™€ ì—°ë„ë³„ ë¶„í•´ ------------------------------
+# ---- ¼³°è v8: Ç¥ 3 ¹Ì±¹ ¸ò°ú ºĞÇØ, ±×¸² 3 ·Ñ¸µ ºĞ»êºĞÇØ¿Í ¿¬µµº° ºĞÇØ ------------------------------
 P5 <- res$part5
 stopifnot(!is.null(P5))
 ps <- P5$period_stats; t5x <- P5$tests; vf <- P5$var_fevd
 per_row <- function(tg, k) { r <- ps[ps$target == tg, ][k, ]; v <- vf[vf$response == sub("k", "kr", tg), ]
-  tr(c(if (k == 1) tg_short_ko[tg] else "", c("2010â€“19", "2020â€“26")[k], format(r$n, big.mark = ","), f(r$beta, 3), f(sqrt(r$var_s), 2), f(sqrt(r$var_e), 2),
+  tr(c(if (k == 1) tg_short_ko[tg] else "", c("2010\u{2013}19", "2020\u{2013}26")[k], format(r$n, big.mark = ","), f(r$beta, 3), f(sqrt(r$var_s), 2), f(sqrt(r$var_e), 2),
        paste0(f(100 * r$vr, 1), "%"), f(log(r$vr / (1 - r$vr)), 2), paste0(f(100 * c(v$share_early, v$share_late)[k], 1), "%"),
        paste0(f(100 * gvr(tg, k), 1), "%"))) }
 # GARCH measure of the share: period mean of the daily conditional variance ratio (computed after the v8 run, see design v9 section 2)
 gvr <- function(tg, k) { cv <- P5$cond_vr[P5$cond_vr$target == tg, ]; late <- cv$date >= as.Date("2020-01-01")
   mean(cv$vr[if (k == 1) !late else late]) }
-fpb <- function(p) ifelse(is.na(p), "â€“", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
+fpb <- function(p) ifelse(is.na(p), "\u{2013}", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
 ci_txt <- function(lo, hi, pct = FALSE) if (pct) paste0("[", f(100 * lo, 1), ", ", f(100 * hi, 1), "]") else paste0("[", f(lo, 2), ", ", f(hi, 2), "]")
 l_row <- function(code, lab) { cells <- lab
   for (tg in c("k3", "k10")) { r <- t5x[startsWith(t5x$test, code) & t5x$target == tg, ]; pc <- code == "L1"
     cells <- c(cells, if (pc) paste0("+", f(100 * r$estimate, 1), "%p") else f(r$estimate, 2), ci_txt(r$lo, r$hi, pc),
-               fpb(r$p), if (is.na(r$p_holm)) "â€“" else bold_if(fpb(r$p_holm), r$p_holm < 0.05)) }
+               fpb(r$p), if (is.na(r$p_holm)) "\u{2013}" else bold_if(fpb(r$p_holm), r$p_holm < 0.05)) }
   tr(c(cells, "")) }
-TD <- tbl(c(tr(c("(a) ê¸°ê°„ë³„ ì¶”ì •", "ê¸°ê°„", "N", "Î²", "Ïƒ_s (bp)", "Ïƒ_e (bp)", "ë¶„ì‚° ë¹„ìœ¨", "ë¡œì§“", "VAR ëª«", "GARCH ëª«"), "th")),
+TD <- tbl(c(tr(c("(a) ±â°£º° ÃßÁ¤", "±â°£", "N", "¥â", "¥ò_s (bp)", "¥ò_e (bp)", "ºĞ»ê ºñÀ²", "·ÎÁş", "VAR ¸ò", "GARCH ¸ò"), "th")),
   c(per_row("k3", 1), per_row("k3", 2), per_row("k10", 1), per_row("k10", 2),
-    tr(c("<b>(b) ë¶„í•´ì™€ ê²€ì •</b>", "3ë…„ë¬¼ ê°’", "95% êµ¬ê°„", "p", "Holm p", "10ë…„ë¬¼ ê°’", "95% êµ¬ê°„", "p", "Holm p", ""), cls = "sec"),
-    l_row("L1", "L1 ëª« ì¦ê°€ (í™•ì¸)"), l_row("L2", "L2 ì¶©ê²© í™•ëŒ€ C_s"), l_row("L3", "L3 ì „ì´ ê°•í™” C_Î²"),
-    l_row("L4", "L4 í•œêµ­ ê³ ìœ  ë³€ë™ C_e"), l_row("L5", "L5 C_s âˆ’ C_Î²")),
-  "í‘œ 3. ì»¤ì§„ ë¯¸êµ­ ëª«: ì„¸ ê°€ì§€ ì¸¡ì •ê³¼ ë¶„í•´",
-  paste0("(a) ì‹ (1)ì„ ê¸°ê°„ë§ˆë‹¤ ì¶”ì •. Ïƒ_s = ë¯¸êµ­ ì¶©ê²© í‘œì¤€í¸ì°¨, Ïƒ_e = ì”ì°¨ í‘œì¤€í¸ì°¨, ë¶„ì‚° ë¹„ìœ¨ = Î²Â²ÏƒÂ²_s / (Î²Â²ÏƒÂ²_s + ÏƒÂ²_e). ",
-         "VAR ëª« = 4ë³€ìˆ˜ VAR(ì‹œì°¨ 1, Cholesky ë¯¸êµ­ â†’ í•œêµ­) 10ì¼ ì˜ˆì¸¡ì˜¤ì°¨ ë¶„ì‚°ë¶„í•´ì—ì„œ ë¯¸êµ­ ë‘ ì¶©ê²©ì˜ ëª«. ",
-         "GARCH ëª« = ë¯¸êµ­ ì¶©ê²©ê³¼, ì‹ (1)ì—ì„œ Î²ì™€ ìƒìˆ˜í•­ì„ ì—°ë„ë§ˆë‹¤ ë‘” íšŒê·€ ì”ì°¨ì˜ GARCH(1,1)-t ì¡°ê±´ë¶€ ë¶„ì‚°ì„ ì—°ë„ë³„ Î²ì™€ ê²°í•©í•œ ë‚ ë§ˆë‹¤ì˜ ë¶„ì‚° ë¹„ìœ¨ì˜ ê¸°ê°„ í‰ê· (ì¶”ì • ì „ì— ì •í•œ ì„œìˆ ì  ì¸¡ì •, ê²€ì • ì—†ìŒ). ",
-         "(b) ì‹ (3)ì˜ ë¡œì§“ ë¶„í•´: C_s = Î”log ÏƒÂ²_s, C_Î² = 2Î”log|Î²|, C_e = âˆ’Î”log ÏƒÂ²_e (2020ë…„ëŒ€ âˆ’ 2010ë…„ëŒ€). C_e < 0ì€ í•œêµ­ ê³ ìœ  ë³€ë™ì´ ì»¤ì ¸ ë¯¸êµ­ ëª«ì„ ì¤„ì˜€ë‹¤ëŠ” ëœ»ì´ë‹¤. L1ì€ %p, L2â€“L5ëŠ” ë¡œì§“ ë‹¨ìœ„ë‹¤. ì´ë™ ë¸”ë¡ ë¶€íŠ¸ìŠ¤íŠ¸ë©(20ì¼, 1,999íšŒ) 95% ë°±ë¶„ìœ„ êµ¬ê°„ê³¼ ê·€ë¬´ê°€ì„¤ë¡œ ì˜®ê¸´ ë¶„í¬ì˜ p. ",
-         "L2Â·L5ëŠ” ë‹¨ì¸¡, L3Â·L4ëŠ” ì–‘ì¸¡. Holmì€ L2â€“L5 Ã— ë§Œê¸° 2 = 8ê°œì— ì ìš©(êµµê²Œ = Holm p < 0.05). L1ì€ ê°€ì„¤ì„ ì •í•  ë•Œ ì´ë¯¸ ì•Œë ¤ì§„ ë°©í–¥(1ì ˆ)ì˜ í™•ì¸ì´ë¼ ë³´ì •ì—ì„œ ëº€ë‹¤.",
+    tr(c("<b>(b) ºĞÇØ¿Í °ËÁ¤</b>", "3³â¹° °ª", "95% ±¸°£", "p", "Holm p", "10³â¹° °ª", "95% ±¸°£", "p", "Holm p", ""), cls = "sec"),
+    l_row("L1", "L1 ¸ò Áõ°¡ (È®ÀÎ)"), l_row("L2", "L2 Ãæ°İ È®´ë C_s"), l_row("L3", "L3 ÀüÀÌ °­È­ C_¥â"),
+    l_row("L4", "L4 ÇÑ±¹ °íÀ¯ º¯µ¿ C_e"), l_row("L5", "L5 C_s \u{2212} C_¥â")),
+  "Ç¥ 3. Ä¿Áø ¹Ì±¹ ¸ò: ¼¼ °¡Áö ÃøÁ¤°ú ºĞÇØ",
+  paste0("(a) ½Ä (1)À» ±â°£¸¶´Ù ÃßÁ¤. ¥ò_s = ¹Ì±¹ Ãæ°İ Ç¥ÁØÆíÂ÷, ¥ò_e = ÀÜÂ÷ Ç¥ÁØÆíÂ÷, ºĞ»ê ºñÀ² = ¥â©÷¥ò©÷_s / (¥â©÷¥ò©÷_s + ¥ò©÷_e). ",
+         "VAR ¸ò = 4º¯¼ö VAR(½ÃÂ÷ 1, Cholesky ¹Ì±¹ ¡æ ÇÑ±¹) 10ÀÏ ¿¹Ãø¿ÀÂ÷ ºĞ»êºĞÇØ¿¡¼­ ¹Ì±¹ µÎ Ãæ°İÀÇ ¸ò. ",
+         "GARCH ¸ò = ¹Ì±¹ Ãæ°İ°ú, ½Ä (1)¿¡¼­ ¥â¿Í »ó¼öÇ×À» ¿¬µµ¸¶´Ù µĞ È¸±Í ÀÜÂ÷ÀÇ GARCH(1,1)-t Á¶°ÇºÎ ºĞ»êÀ» ¿¬µµº° ¥â¿Í °áÇÕÇÑ ³¯¸¶´ÙÀÇ ºĞ»ê ºñÀ²ÀÇ ±â°£ Æò±Õ(ÃßÁ¤ Àü¿¡ Á¤ÇÑ ¼­¼úÀû ÃøÁ¤, °ËÁ¤ ¾øÀ½). ",
+         "(b) ½Ä (3)ÀÇ ·ÎÁş ºĞÇØ: C_s = ¥Älog ¥ò©÷_s, C_¥â = 2¥Älog|¥â|, C_e = \u{2212}¥Älog ¥ò©÷_e (2020³â´ë \u{2212} 2010³â´ë). C_e < 0Àº ÇÑ±¹ °íÀ¯ º¯µ¿ÀÌ Ä¿Á® ¹Ì±¹ ¸òÀ» ÁÙ¿´´Ù´Â ¶æÀÌ´Ù. L1Àº %p, L2\u{2013}L5´Â ·ÎÁş ´ÜÀ§´Ù. ÀÌµ¿ ºí·Ï ºÎÆ®½ºÆ®·¦(20ÀÏ, 1,999È¸) 95% ¹éºĞÀ§ ±¸°£°ú ±Í¹«°¡¼³·Î ¿Å±ä ºĞÆ÷ÀÇ p. ",
+         "L2¡¤L5´Â ´ÜÃø, L3¡¤L4´Â ¾çÃø. HolmÀº L2\u{2013}L5 ¡¿ ¸¸±â 2 = 8°³¿¡ Àû¿ë(±½°Ô = Holm p < 0.05). L1Àº °¡¼³À» Á¤ÇÒ ¶§ ÀÌ¹Ì ¾Ë·ÁÁø ¹æÇâ(1Àı)ÀÇ È®ÀÎÀÌ¶ó º¸Á¤¿¡¼­ »«´Ù.",
          src("res$part5$period_stats, $tests, $var_fevd")))
 
 cy <- P5$cond_vr_year[P5$cond_vr_year$target == "k10" & P5$cond_vr_year$year >= 2011, ]
@@ -2274,32 +2276,32 @@ svgD <- paste0(
   paste0(sapply(seq(0, ax_c$ymax, 0.1), function(v) paste0(ln(ax_c$x0, pyc(v), ax_c$x1, pyc(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_c$x0 - 8, pyc(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxc(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_c$y1, x, ax_c$y1 + 5, MUTE, 1), tx(x, ax_c$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
-  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000ì¼ ì°½ì˜ ë ë‚ ì§œ", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "ë¯¸êµ­ ëª«"),
-  tx(ax_c$x0, 24, "(a) VAR ë¶„ì‚°ë¶„í•´ì˜ ë¯¸êµ­ ëª« (ë¡¤ë§)", 17, 700, INK, "start"),
+  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000ÀÏ Ã¢ÀÇ ³¡ ³¯Â¥", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "¹Ì±¹ ¸ò"),
+  tx(ax_c$x0, 24, "(a) VAR ºĞ»êºĞÇØÀÇ ¹Ì±¹ ¸ò (·Ñ¸µ)", 17, 700, INK, "start"),
   pline(pxc(rf$end_date), pyc(rf$us_share_kr3), KR, 1.8), pline(pxc(rf$end_date), pyc(rf$us_share_kr10), US, 1.8),
-  ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3ë…„ë¬¼", 15, 700, KR, "start"),
-  ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10ë…„ë¬¼", 15, 700, US, "start"),
+  ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3³â¹°", 15, 700, KR, "start"),
+  ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10³â¹°", 15, 700, US, "start"),
   paste0(sapply(seq(ax_d$ymin, ax_d$ymax, 0.5), function(v) paste0(ln(ax_d$x0, pyd(v), ax_d$x1, pyd(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_d$x0 - 8, pyd(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2011, 2026, 3), function(y) tx(pxd(y), ax_d$y1 + 24, y, 15, 400, MUTE)), collapse = ""),
-  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "ì—°ë„", 15, 400, MUTE), ytx(ax_d$x0 - 54, (ax_d$y0 + ax_d$y1) / 2, "2011â€“2026ë…„ í‰ê·  ëŒ€ë¹„ ë¡œê·¸ ì°¨ì´"),
-  tx(ax_d$x0, 24, "(b) 10ë…„ë¬¼ ì—°ë„ë³„ ë¶„í•´", 17, 700, INK, "start"),
+  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "¿¬µµ", 15, 400, MUTE), ytx(ax_d$x0 - 54, (ax_d$y0 + ax_d$y1) / 2, "2011\u{2013}2026³â Æò±Õ ´ëºñ ·Î±× Â÷ÀÌ"),
+  tx(ax_d$x0, 24, "(b) 10³â¹° ¿¬µµº° ºĞÇØ", 17, 700, INK, "start"),
   pline(pxd(cy$year), pyd(cy$c_s), US, 2.2), pline(pxd(cy$year), pyd(cy$c_beta), KR, 2.2), pline(pxd(cy$year), pyd(cy$c_e), GRN, 2.2, "6 4"),
-  ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "ì¶©ê²© í¬ê¸°", 15, 700, US, "start"),
-  ln(ax_d$x0 + 135, ax_d$y0 + 6, ax_d$x0 + 165, ax_d$y0 + 6, KR, 2.4), tx(ax_d$x0 + 171, ax_d$y0 + 11, "ì „ì´ ê³„ìˆ˜", 15, 700, KR, "start"),
-  ln(ax_d$x0 + 260, ax_d$y0 + 6, ax_d$x0 + 290, ax_d$y0 + 6, GRN, 2.4, "6 4"), tx(ax_d$x0 + 296, ax_d$y0 + 11, "í•œêµ­ ê³ ìœ  ë³€ë™", 15, 700, GRN, "start"),
+  ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "Ãæ°İ Å©±â", 15, 700, US, "start"),
+  ln(ax_d$x0 + 135, ax_d$y0 + 6, ax_d$x0 + 165, ax_d$y0 + 6, KR, 2.4), tx(ax_d$x0 + 171, ax_d$y0 + 11, "ÀüÀÌ °è¼ö", 15, 700, KR, "start"),
+  ln(ax_d$x0 + 260, ax_d$y0 + 6, ax_d$x0 + 290, ax_d$y0 + 6, GRN, 2.4, "6 4"), tx(ax_d$x0 + 296, ax_d$y0 + 11, "ÇÑ±¹ °íÀ¯ º¯µ¿", 15, 700, GRN, "start"),
   "</svg>")
 TD <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TD, fixed = TRUE)
 FIGD_SVG <- "output/figures/paper_figure3_us_share.svg"
 writeLines(svgD, FIGD_SVG, useBytes = TRUE)
-FD <- paste0("<figure class='fig'><figcaption>ê·¸ë¦¼ 3. ì»¤ì§„ ë¯¸êµ­ ëª«ê³¼ ê·¸ êµ¬ì„±</figcaption>",
+FD <- paste0("<figure class='fig'><figcaption>±×¸² 3. Ä¿Áø ¹Ì±¹ ¸ò°ú ±× ±¸¼º</figcaption>",
              "<img src='../figures/paper_figure3_us_share.svg'><p class='note'>",
-             "(a) 4ë³€ìˆ˜ VAR(ì‹œì°¨ ", P4$var_model$lag_bic, ")ë¥¼ 1,000ì¼ ì°½ìœ¼ë¡œ 20ì¼ë§ˆë‹¤ ì¶”ì •í•œ 10ì¼ ì˜ˆì¸¡ì˜¤ì°¨ ë¶„ì‚°ë¶„í•´ì—ì„œ ë¯¸êµ­ ë‘ ì¶©ê²©ì˜ ëª«. ",
-             "(b) ë¯¸êµ­ ì¶©ê²©ê³¼ ì‹ (1) ì”ì°¨ì˜ GARCH(1,1)-t ì¡°ê±´ë¶€ ë¶„ì‚°ì˜ ì—°í‰ê· ê³¼ ì—°ë„ë³„ ì „ì´ ê³„ìˆ˜ë¡œ êµ¬í•œ ì„¸ ìš”ì¸: ì¶©ê²© í¬ê¸° = log(ì—°í‰ê·  ÏƒÂ²_s(t) / 2011â€“2026ë…„ í‰ê· ), ì „ì´ ê³„ìˆ˜ = 2 log(|Î²_ì—°ë„| / 2011â€“2026ë…„ ê¸°í•˜í‰ê· ), í•œêµ­ ê³ ìœ  ë³€ë™ = âˆ’log(ì—°í‰ê·  ÏƒÂ²_e(t) / 2011â€“2026ë…„ í‰ê· ). ",
-             "ì„¸ ê°’ì˜ í•©ì€ ê·¸í•´ ë¶„ì‚° ë¹„ìœ¨ ë¡œì§“ì´ 2011â€“2026ë…„ í‰ê·  ìˆ˜ì¤€ì—ì„œ ë–¨ì–´ì§„ ì •ë„ë‹¤(í•œêµ­ ê³ ìœ  ë³€ë™ì´ ì»¤ì§€ë©´ ìŒìˆ˜). 2010ë…„ì€ 10ë…„ë¬¼ ì „ì´ ê³„ìˆ˜ê°€ 0ì— ê°€ê¹Œì›Œ(0.02) ê·¸ë¦¼ê³¼ ê¸°ì¤€ í‰ê· ì—ì„œ ëª¨ë‘ ëºë‹¤. Â±1.5ì—ì„œ ì˜ëë‹¤.",
+             "(a) 4º¯¼ö VAR(½ÃÂ÷ ", P4$var_model$lag_bic, ")¸¦ 1,000ÀÏ Ã¢À¸·Î 20ÀÏ¸¶´Ù ÃßÁ¤ÇÑ 10ÀÏ ¿¹Ãø¿ÀÂ÷ ºĞ»êºĞÇØ¿¡¼­ ¹Ì±¹ µÎ Ãæ°İÀÇ ¸ò. ",
+             "(b) ¹Ì±¹ Ãæ°İ°ú ½Ä (1) ÀÜÂ÷ÀÇ GARCH(1,1)-t Á¶°ÇºÎ ºĞ»êÀÇ ¿¬Æò±Õ°ú ¿¬µµº° ÀüÀÌ °è¼ö·Î ±¸ÇÑ ¼¼ ¿äÀÎ: Ãæ°İ Å©±â = log(¿¬Æò±Õ ¥ò©÷_s(t) / 2011\u{2013}2026³â Æò±Õ), ÀüÀÌ °è¼ö = 2 log(|¥â_¿¬µµ| / 2011\u{2013}2026³â ±âÇÏÆò±Õ), ÇÑ±¹ °íÀ¯ º¯µ¿ = \u{2212}log(¿¬Æò±Õ ¥ò©÷_e(t) / 2011\u{2013}2026³â Æò±Õ). ",
+             "¼¼ °ªÀÇ ÇÕÀº ±×ÇØ ºĞ»ê ºñÀ² ·ÎÁşÀÌ 2011\u{2013}2026³â Æò±Õ ¼öÁØ¿¡¼­ ¶³¾îÁø Á¤µµ´Ù(ÇÑ±¹ °íÀ¯ º¯µ¿ÀÌ Ä¿Áö¸é À½¼ö). 2010³âÀº 10³â¹° ÀüÀÌ °è¼ö°¡ 0¿¡ °¡±î¿ö(0.02) ±×¸²°ú ±âÁØ Æò±Õ¿¡¼­ ¸ğµÎ »°´Ù. ¡¾1.5¿¡¼­ Àß¶ú´Ù.",
              src("res$part5$cond_vr_year, res$part4$var_model$rolling_fevd"), "</p></figure>")
 
-# ---- ì„¤ê³„ v9: í‘œ 4 ì§€ì†ì„±, ê·¸ë¦¼ 4 ê¸°ê°„ë³„ ëˆ„ì  ë°˜ì‘, í‘œ 5 ë³€ë™ì„± ê²½ë¡œ --------------------------------
+# ---- ¼³°è v9: Ç¥ 4 Áö¼Ó¼º, ±×¸² 4 ±â°£º° ´©Àû ¹İÀÀ, Ç¥ 5 º¯µ¿¼º °æ·Î --------------------------------
 P6 <- res$part6
 stopifnot(!is.null(P6))
 mt6 <- P6$tests; cr6 <- P6$cirf; dr6 <- P6$direct; gc6 <- P6$variance_channel
@@ -2312,23 +2314,23 @@ m_row <- function(lab, val, test = NULL, lp = FALSE) { cells <- lab
       cells <- c(cells, f(e, 3), f(l, 3), paste0(f(r$estimate, 3), " ", ci_txt(r$lo, r$hi)), pq(r))
     } else if (lp) { r <- dr6[dr6$target == tg & dr6$h == 10, ]
       cells <- c(cells, f(e, 3), f(l, 3), paste0(f(r$diff, 3), " (z ", f(r$z, 2), ")"), fpb(r$p_one))
-    } else cells <- c(cells, f(e, 3), f(l, 3), f(l - e, 3), "â€“") }
+    } else cells <- c(cells, f(e, 3), f(l, 3), f(l - e, 3), "\u{2013}") }
   tr(cells) }
-TM <- tbl(c(th_span(c("", "3ë…„ë¬¼ (â† ë¯¸ 2ë…„)", "10ë…„ë¬¼ (â† ë¯¸ 10ë…„)"), c(1, 4, 4)),
-            tr(c("", "2010â€“19", "2020â€“26", "ì°¨ì´ [95% êµ¬ê°„]", "p (Holm p)", "2010â€“19", "2020â€“26", "ì°¨ì´ [95% êµ¬ê°„]", "p (Holm p)"), "th")),
-  c(m_row("ë‹¤ìŒ ë‚  ë°˜ì‘ CIRF(1)", function(tg, k) cv6(tg, k, 1)),
-    m_row("<b>M1</b> 10ì¼ ëˆ„ì  CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
-    m_row("<b>M2</b> ì²«ë‚  ë’¤ ì¶”ê°€ ë°˜ì‘ A = CIRF(10) âˆ’ CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
-    m_row("ì§ì ‘ ë‹¤ë‹¨ê³„ íšŒê·€ 10ì¼ ëˆ„ì  (í™•ì¸)", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
-  "í‘œ 4. ê¸°ê°„ë³„ ëˆ„ì  ë°˜ì‘ê³¼ ì§€ì†ì„± ê²€ì •",
-  paste0("4ë³€ìˆ˜ VAR(ì‹œì°¨ ", res$part4$var_model$lag_bic, ")ë¥¼ ê¸°ê°„ë§ˆë‹¤ ì¶”ì •í•˜ê³ , ì§ ë¯¸êµ­ ê¸ˆë¦¬ë¥¼ Cholesky ìˆœì„œ ë§¨ ì•ì— ë‘ì–´ ê·¸ ê¸ˆë¦¬ê°€ ì²«ë‚  1bp ì›€ì§ì´ëŠ” ì¶©ê²©ì— ëŒ€í•œ êµ­ê³ ì±„ì˜ hì¼ ëˆ„ì  ë°˜ì‘ CIRF(h)ë¥¼ êµ¬í•œë‹¤. ",
-         "M1ì€ ë‹¨ì¸¡, M2ëŠ” ì–‘ì¸¡ì´ë©° ì´ë™ ë¸”ë¡ ë¶€íŠ¸ìŠ¤íŠ¸ë©(20ì¼, 1,999íšŒ) 95% ë°±ë¶„ìœ„ êµ¬ê°„ê³¼ ê·€ë¬´ê°€ì„¤ë¡œ ì˜®ê¸´ ë¶„í¬ì˜ pë‹¤. Holmì€ M1â€“M2 Ã— ë§Œê¸° 2 = 4ê°œ(êµµê²Œ = Holm p < 0.05). ",
-         "ë‹¨ìœ„ëŠ” ë¯¸êµ­ 1bpë‹¹ bpë‹¤. ë§ˆì§€ë§‰ í–‰ì€ 100Â·(y(t+h) âˆ’ y(t))ë¥¼ ì‹ (1)ì˜ ì„¤ëª…ë³€ìˆ˜ì— ê¸°ê°„ë§ˆë‹¤ íšŒê·€í•œ ê³„ìˆ˜(HAC ì‹œì°¨ max(9, h), ê¸°ê°„ ê²½ê³„ë¥¼ ë„˜ëŠ” ê´€ì¸¡ ì œì™¸)ì´ë©°, zëŠ” ë‘ ê¸°ê°„ ì°¨ì´, pëŠ” ë‹¨ì¸¡ì´ë‹¤.",
+TM <- tbl(c(th_span(c("", "3³â¹° (¡ç ¹Ì 2³â)", "10³â¹° (¡ç ¹Ì 10³â)"), c(1, 4, 4)),
+            tr(c("", "2010\u{2013}19", "2020\u{2013}26", "Â÷ÀÌ [95% ±¸°£]", "p (Holm p)", "2010\u{2013}19", "2020\u{2013}26", "Â÷ÀÌ [95% ±¸°£]", "p (Holm p)"), "th")),
+  c(m_row("´ÙÀ½ ³¯ ¹İÀÀ CIRF(1)", function(tg, k) cv6(tg, k, 1)),
+    m_row("<b>M1</b> 10ÀÏ ´©Àû CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
+    m_row("<b>M2</b> Ã¹³¯ µÚ Ãß°¡ ¹İÀÀ A = CIRF(10) \u{2212} CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
+    m_row("Á÷Á¢ ´Ù´Ü°è È¸±Í 10ÀÏ ´©Àû (È®ÀÎ)", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
+  "Ç¥ 4. ±â°£º° ´©Àû ¹İÀÀ°ú Áö¼Ó¼º °ËÁ¤",
+  paste0("4º¯¼ö VAR(½ÃÂ÷ ", res$part4$var_model$lag_bic, ")¸¦ ±â°£¸¶´Ù ÃßÁ¤ÇÏ°í, Â¦ ¹Ì±¹ ±İ¸®¸¦ Cholesky ¼ø¼­ ¸Ç ¾Õ¿¡ µÎ¾î ±× ±İ¸®°¡ Ã¹³¯ 1bp ¿òÁ÷ÀÌ´Â Ãæ°İ¿¡ ´ëÇÑ ±¹°íÃ¤ÀÇ hÀÏ ´©Àû ¹İÀÀ CIRF(h)¸¦ ±¸ÇÑ´Ù. ",
+         "M1Àº ´ÜÃø, M2´Â ¾çÃøÀÌ¸ç ÀÌµ¿ ºí·Ï ºÎÆ®½ºÆ®·¦(20ÀÏ, 1,999È¸) 95% ¹éºĞÀ§ ±¸°£°ú ±Í¹«°¡¼³·Î ¿Å±ä ºĞÆ÷ÀÇ p´Ù. HolmÀº M1\u{2013}M2 ¡¿ ¸¸±â 2 = 4°³(±½°Ô = Holm p < 0.05). ",
+         "´ÜÀ§´Â ¹Ì±¹ 1bp´ç bp´Ù. ¸¶Áö¸· ÇàÀº 100¡¤(y(t+h) \u{2212} y(t))¸¦ ½Ä (1)ÀÇ ¼³¸íº¯¼ö¿¡ ±â°£¸¶´Ù È¸±ÍÇÑ °è¼ö(HAC ½ÃÂ÷ max(9, h), ±â°£ °æ°è¸¦ ³Ñ´Â °üÃø Á¦¿Ü)ÀÌ¸ç, z´Â µÎ ±â°£ Â÷ÀÌ, p´Â ´ÜÃøÀÌ´Ù.",
          src("res$part6$tests, $cirf, $direct")))
 TM <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TM, fixed = TRUE)
 
 W5 <- 1000; H5 <- 380
-ax5 <- list(list(x0 = 70, x1 = 470, tg = "k3", ttl = "(a) êµ­ê³  3ë…„ â† ë¯¸ 2ë…„"), list(x0 = 575, x1 = 975, tg = "k10", ttl = "(b) êµ­ê³  10ë…„ â† ë¯¸ 10ë…„"))
+ax5 <- list(list(x0 = 70, x1 = 470, tg = "k3", ttl = "(a) ±¹°í 3³â ¡ç ¹Ì 2³â"), list(x0 = 575, x1 = 975, tg = "k10", ttl = "(b) ±¹°í 10³â ¡ç ¹Ì 10³â"))
 y50 <- 50; y51 <- 320; ymx5 <- 0.6
 py5 <- function(v) y51 - v / ymx5 * (y51 - y50)
 px5 <- function(a, h) a$x0 + (h - 1) / 9 * (a$x1 - a$x0)
@@ -2341,36 +2343,36 @@ panel5 <- function(a) { dE <- cr6[cr6$target == a$tg & cr6$period == "2010-2019"
     paste0(sapply(seq(0, ymx5, 0.1), function(v) paste0(ln(a$x0, py5(v), a$x1, py5(v), if (v == 0) GRY else "#e4e3dd", 1),
       tx(a$x0 - 8, py5(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
     paste0(sapply(1:10, function(h) tx(px5(a, h), y51 + 24, h, 15, 400, MUTE)), collapse = ""),
-    tx((a$x0 + a$x1) / 2, y51 + 46, "h (í•œêµ­ ê±°ë˜ì¼)", 15, 400, MUTE),
-    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"), if (a$tg == "k3") ytx(16, (y50 + y51) / 2, "ëˆ„ì  ë°˜ì‘ (bp)") else "",
+    tx((a$x0 + a$x1) / 2, y51 + 46, "h (ÇÑ±¹ °Å·¡ÀÏ)", 15, 400, MUTE),
+    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"), if (a$tg == "k3") ytx(16, (y50 + y51) / 2, "´©Àû ¹İÀÀ (bp)") else "",
     band(a, dE, KR), band(a, dL, US),
     pline(px5(a, dE$h), py5(dE$cirf), KR, 2.4), pline(px5(a, dL$h), py5(dL$cirf), US, 2.4),
     dots(a, dd$h, dd$b_early, KR), dots(a, dd$h, dd$b_late, US)) }
 svg5 <- paste0(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ", W5, " ", H5, "' font-family=\"'Noto Serif KR','AppleMyungjo',serif\">",
   "<rect width='", W5, "' height='", H5, "' fill='#ffffff'/>", panel5(ax5[[1]]), panel5(ax5[[2]]),
-  ln(ax5[[1]]$x0 + 10, y50 + 6, ax5[[1]]$x0 + 40, y50 + 6, KR, 2.4), tx(ax5[[1]]$x0 + 46, y50 + 11, "2010â€“19", 15, 700, KR, "start"),
-  ln(ax5[[1]]$x0 + 130, y50 + 6, ax5[[1]]$x0 + 160, y50 + 6, US, 2.4), tx(ax5[[1]]$x0 + 166, y50 + 11, "2020â€“26", 15, 700, US, "start"),
+  ln(ax5[[1]]$x0 + 10, y50 + 6, ax5[[1]]$x0 + 40, y50 + 6, KR, 2.4), tx(ax5[[1]]$x0 + 46, y50 + 11, "2010\u{2013}19", 15, 700, KR, "start"),
+  ln(ax5[[1]]$x0 + 130, y50 + 6, ax5[[1]]$x0 + 160, y50 + 6, US, 2.4), tx(ax5[[1]]$x0 + 166, y50 + 11, "2020\u{2013}26", 15, 700, US, "start"),
   sprintf("<circle cx='%g' cy='%g' r='4' fill='#ffffff' stroke='%s' stroke-width='1.8'/>", ax5[[1]]$x0 + 265, y50 + 6, MUTE),
-  tx(ax5[[1]]$x0 + 276, y50 + 11, "ì§ì ‘ ë‹¤ë‹¨ê³„ íšŒê·€", 15, 400, MUTE, "start"),
+  tx(ax5[[1]]$x0 + 276, y50 + 11, "Á÷Á¢ ´Ù´Ü°è È¸±Í", 15, 400, MUTE, "start"),
   "</svg>")
 FIGM_SVG <- "output/figures/paper_figure4_persistence.svg"
 writeLines(svg5, FIGM_SVG, useBytes = TRUE)
-FM <- paste0("<figure class='fig'><figcaption>ê·¸ë¦¼ 4. ë¯¸êµ­ 1bp ì¶©ê²©ì— ëŒ€í•œ êµ­ê³ ì±„ì˜ ëˆ„ì  ë°˜ì‘, ê¸°ê°„ë³„</figcaption>",
+FM <- paste0("<figure class='fig'><figcaption>±×¸² 4. ¹Ì±¹ 1bp Ãæ°İ¿¡ ´ëÇÑ ±¹°íÃ¤ÀÇ ´©Àû ¹İÀÀ, ±â°£º°</figcaption>",
              "<img src='../figures/paper_figure4_persistence.svg'><p class='note'>",
-             "ì„  = ê¸°ê°„ë³„ VARì˜ ëˆ„ì  ë°˜ì‘ CIRF(h), ë  = ê° ê¸°ê°„ CIRF(h)ì˜ ë¸”ë¡ ë¶€íŠ¸ìŠ¤íŠ¸ë© 90% êµ¬ê°„(5â€“95% ë¶„ìœ„), ì  = ê°™ì€ ê¸°ê°„ì˜ ì§ì ‘ ë‹¤ë‹¨ê³„ íšŒê·€ ê³„ìˆ˜. ë‹¨ìœ„ëŠ” ë¯¸êµ­ 1bpë‹¹ bp. í‘œ 4ì˜ 95% êµ¬ê°„ì€ ë‘ ê¸°ê°„ì˜ ì°¨ì´ì— ëŒ€í•œ ê²ƒì´ë¼ ì´ ë ì™€ ë‹¤ë¥´ë‹¤.",
+             "¼± = ±â°£º° VARÀÇ ´©Àû ¹İÀÀ CIRF(h), ¶ì = °¢ ±â°£ CIRF(h)ÀÇ ºí·Ï ºÎÆ®½ºÆ®·¦ 90% ±¸°£(5\u{2013}95% ºĞÀ§), Á¡ = °°Àº ±â°£ÀÇ Á÷Á¢ ´Ù´Ü°è È¸±Í °è¼ö. ´ÜÀ§´Â ¹Ì±¹ 1bp´ç bp. Ç¥ 4ÀÇ 95% ±¸°£Àº µÎ ±â°£ÀÇ Â÷ÀÌ¿¡ ´ëÇÑ °ÍÀÌ¶ó ÀÌ ¶ì¿Í ´Ù¸£´Ù.",
              src("res$part6$cirf, $direct"), "</p></figure>")
 
 g_row <- function(i) { r <- gc6[i, ]
-  tr(c(if (r$period == "2010-2019") tg_short_ko[r$target] else "", c("2010-2019" = "2010â€“19", "2020-2026" = "2020â€“26")[r$period],
-       f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", if (r$c < 1e-4) "â€“" else f(r$se_c, 3), ")</span>"),   # no se at the boundary c = 0
+  tr(c(if (r$period == "2010-2019") tg_short_ko[r$target] else "", c("2010-2019" = "2010\u{2013}19", "2020-2026" = "2020\u{2013}26")[r$period],
+       f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", if (r$c < 1e-4) "\u{2013}" else f(r$se_c, 3), ")</span>"),   # no se at the boundary c = 0
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
-TG <- tbl(tr(c("", "ê¸°ê°„", "Ï‰ (bpÂ²)", "a + b", "c (ê°•ê±´ í‘œì¤€ì˜¤ì°¨)", "c = 0 LR p", "ë³€ë™ì„± ê²½ë¡œ ëª« VS", "í•¨ì˜ëœ ì¥ê¸° í‰ê·  ë¶„ì‚° E[ÏƒÂ²] (bpÂ²)", "íšŒê·€ ì”ì°¨ ë¶„ì‚° (bpÂ²)"), "th"),
+TG <- tbl(tr(c("", "±â°£", "¥ø (bp©÷)", "a + b", "c (°­°Ç Ç¥ÁØ¿ÀÂ÷)", "c = 0 LR p", "º¯µ¿¼º °æ·Î ¸ò VS", "ÇÔÀÇµÈ Àå±â Æò±Õ ºĞ»ê E[¥ò©÷] (bp©÷)", "È¸±Í ÀÜÂ÷ ºĞ»ê (bp©÷)"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
-  "í‘œ 5. ê¸°ê°„ë³„ GARCH-X: ë¯¸êµ­ ì¶©ê²©ì´ êµ­ê³ ì±„ ë³€ë™ì„±ì— ì£¼ëŠ” ì˜í–¥",
-  paste0("ì‹ (5)ë¥¼ ê¸°ê°„ë§ˆë‹¤ ì¶”ì •(í‰ê· ì‹ = ì‹ (1), Student t). cëŠ” ë‹¤ìŒ ë‚  ë¶„ì‚°ì— ë¯¸êµ­ ì¶©ê²©Â² / 100ì´ ë”í•˜ëŠ” í¬ê¸°ì´ê³ , c â‰¥ 0 ì œì•½ ë•Œë¬¸ì— LR ê²€ì •ì€ Ï‡Ì„Â²(50:50)ë‹¤(ë³´ì • ì—†ìŒ, êµµê²Œ = p < 0.05). íŒì •ì€ LR pë¡œ í•˜ê³ , c = 0ì— ë¶™ì€ ì¹¸ì€ í‘œì¤€ì˜¤ì°¨ë¥¼ í‘œì‹œí•˜ì§€ ì•ŠëŠ”ë‹¤. ",
-         "VS = cÂ·E[x] / (Ï‰ + cÂ·E[x])ëŠ” ì •ìƒ GARCH-Xì˜ ì¥ê¸° í‰ê·  ë¶„ì‚° ê°€ìš´ë° ë¯¸êµ­ ì¶©ê²©ì´ ë³€ë™ì„± ê²½ë¡œë¡œ ë§Œë“  ëª«(ë³€ë™ì„± ê²½ë¡œ ëª«)ì´ë‹¤. í•¨ì˜ëœ E[ÏƒÂ²] = (Ï‰ + cÂ·E[x]) / (1 âˆ’ a âˆ’ b)ë¥¼ ì˜¤ë¥¸ìª½ ì—´ì˜ íšŒê·€ ì”ì°¨ ë¶„ì‚°(í‘œ 3 Ïƒeì˜ ì œê³±)ê³¼ ë¹„êµí•œë‹¤. 3ë…„ë¬¼ 2020â€“26ì˜ VSëŠ” E[ÏƒÂ²]ê°€ íšŒê·€ ì”ì°¨ ë¶„ì‚°ì˜ ë‘ ë°°ì—¬ì„œ ë¶ˆì•ˆì •í•˜ë‹¤. ",
-         "ëª¨ë“  ì í•©ì´ ìˆ˜ë ´í–ˆê³  í‘œì¤€í™” ì”ì°¨ì™€ ê·¸ ì œê³±ì˜ Ljungâ€“Box(10) p â‰¥ 0.17.",
+  "Ç¥ 5. ±â°£º° GARCH-X: ¹Ì±¹ Ãæ°İÀÌ ±¹°íÃ¤ º¯µ¿¼º¿¡ ÁÖ´Â ¿µÇâ",
+  paste0("½Ä (5)¸¦ ±â°£¸¶´Ù ÃßÁ¤(Æò±Õ½Ä = ½Ä (1), Student t). c´Â ´ÙÀ½ ³¯ ºĞ»ê¿¡ ¹Ì±¹ Ãæ°İ©÷ / 100ÀÌ ´õÇÏ´Â Å©±âÀÌ°í, c ¡Ã 0 Á¦¾à ¶§¹®¿¡ LR °ËÁ¤Àº ¥ö\u{0304}©÷(50:50)´Ù(º¸Á¤ ¾øÀ½, ±½°Ô = p < 0.05). ÆÇÁ¤Àº LR p·Î ÇÏ°í, c = 0¿¡ ºÙÀº Ä­Àº Ç¥ÁØ¿ÀÂ÷¸¦ Ç¥½ÃÇÏÁö ¾Ê´Â´Ù. ",
+         "VS = c¡¤E[x] / (¥ø + c¡¤E[x])´Â Á¤»ó GARCH-XÀÇ Àå±â Æò±Õ ºĞ»ê °¡¿îµ¥ ¹Ì±¹ Ãæ°İÀÌ º¯µ¿¼º °æ·Î·Î ¸¸µç ¸ò(º¯µ¿¼º °æ·Î ¸ò)ÀÌ´Ù. ÇÔÀÇµÈ E[¥ò©÷] = (¥ø + c¡¤E[x]) / (1 \u{2212} a \u{2212} b)¸¦ ¿À¸¥ÂÊ ¿­ÀÇ È¸±Í ÀÜÂ÷ ºĞ»ê(Ç¥ 3 ¥òeÀÇ Á¦°ö)°ú ºñ±³ÇÑ´Ù. 3³â¹° 2020\u{2013}26ÀÇ VS´Â E[¥ò©÷]°¡ È¸±Í ÀÜÂ÷ ºĞ»êÀÇ µÎ ¹è¿©¼­ ºÒ¾ÈÁ¤ÇÏ´Ù. ",
+         "¸ğµç ÀûÇÕÀÌ ¼ö·ÅÇß°í Ç¥ÁØÈ­ ÀÜÂ÷¿Í ±× Á¦°öÀÇ Ljung\u{2013}Box(10) p ¡Ã 0.17.",
          src("res$part6$variance_channel")))
 TG <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TG, fixed = TRUE)
 
@@ -2380,21 +2382,21 @@ gcell <- function(tg, col) paste(f(gcx[[col]][gcx$target == tg & gcx$period == "
                                  f(gcx[[col]][gcx$target == tg & gcx$period == "2020-2026"], 3), sep = " / ")
 gpz <- function(tg) paste(sapply(c("2010-2019", "2020-2026"), function(k) {
   r <- gcx[gcx$target == tg & gcx$period == k, ]; paste0(fp(r$lb_z), ", ", fp(r$lb_z2)) }), collapse = " / ")
-cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "ê¸°ê°", "ìœ ì§€"), ")")
+cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "±â°¢", "À¯Áö"), ")")
 vr1 <- vrt[vrt$lag == 1, ]; vr2 <- vrt[vrt$lag == 2, ]
-TDX <- tbl(tr(c("ì ê²€", "3ë…„ë¬¼", "10ë…„ë¬¼"), "th"),
-  c(tr(c("ì‹ (1) ì”ì°¨ Ljungâ€“Box Q(10) p", fp(dgm$eq1_lb_p[dgm$target == "k3"]), fp(dgm$eq1_lb_p[dgm$target == "k10"]))),
-    tr(c("ì‹ (1) ì”ì°¨ ARCH LM(5) í†µê³„ëŸ‰ (p)", paste0(f(dgm$eq1_arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k3"]), ")"),
+TDX <- tbl(tr(c("Á¡°Ë", "3³â¹°", "10³â¹°"), "th"),
+  c(tr(c("½Ä (1) ÀÜÂ÷ Ljung\u{2013}Box Q(10) p", fp(dgm$eq1_lb_p[dgm$target == "k3"]), fp(dgm$eq1_lb_p[dgm$target == "k10"]))),
+    tr(c("½Ä (1) ÀÜÂ÷ ARCH LM(5) Åë°è·® (p)", paste0(f(dgm$eq1_arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k3"]), ")"),
          paste0(f(dgm$eq1_arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k10"]), ")"))),
-    tr(c("GARCH-X í‘œì¤€í™” ì”ì°¨ Ljungâ€“Box(10) p: u, uÂ² (2010ë…„ëŒ€ / 2020ë…„ëŒ€)", gpz("k3"), gpz("k10")), cls = "sec"),
-    tr(c("GARCH-X ì§€ì†ì„± a + b (2010ë…„ëŒ€ / 2020ë…„ëŒ€)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
-    tr(c("ê³µì ë¶„ Phillipsâ€“Ouliaris Pz (5% ì„ê³„ê°’, íŒì •)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
-    tr(c("ê³µì ë¶„ Johansen trace r = 0 (5% ì„ê³„ê°’, íŒì •)", cocell(2, "jo_r0", "jo_r0_cv5", "jo_reject_r0"), cocell(1, "jo_r0", "jo_r0_cv5", "jo_reject_r0"))),
-    paste0("<tr class='sec'><td colspan='3'>VAR ì•ˆì •ì„±(4ë³€ìˆ˜, ë‘ ë§Œê¸° ê³µí†µ): ë™ë°˜í–‰ë ¬ ê³ ìœ ê°’ì˜ ìµœëŒ€ ì ˆëŒ“ê°’ Â· ì‹œì°¨ 1: 2010ë…„ëŒ€ ", f(vr1$early, 3), ", 2020ë…„ëŒ€ ", f(vr1$late, 3),
-           " Â· ì‹œì°¨ 2: 2010ë…„ëŒ€ ", f(vr2$early, 3), ", 2020ë…„ëŒ€ ", f(vr2$late, 3), "</td></tr>")),
-  "í‘œ A3. ëª¨í˜• ì§„ë‹¨",
-  paste0("ì‹ (1)ì€ ì „ì²´ í‘œë³¸, GARCH-XëŠ” ì‹ (5)ì˜ ê¸°ê°„ë³„ ì¶”ì •(2010â€“2019ë…„, 2020â€“2026ë…„)ì´ë‹¤. uëŠ” í‘œì¤€í™” ì”ì°¨ë‹¤. Ljungâ€“Boxì™€ ARCH LMì˜ ê·€ë¬´ê°€ì„¤ì€ ìê¸°ìƒê´€ ì—†ìŒ, ARCH íš¨ê³¼ ì—†ìŒì´ë‹¤. ",
-         "ê³µì ë¶„ì˜ ê·€ë¬´ê°€ì„¤ì€ ê³µì ë¶„ ì—†ìŒì´ê³ , ì§ì€ êµ­ê³  3ë…„â€“ë¯¸ 2ë…„, êµ­ê³  10ë…„â€“ë¯¸ 10ë…„ ê¸ˆë¦¬ ìˆ˜ì¤€ì´ë‹¤. VARëŠ” ê³ ìœ ê°’ ì ˆëŒ“ê°’ì´ ëª¨ë‘ 1ë³´ë‹¤ ì‘ìœ¼ë©´ ì•ˆì •ì´ë‹¤.",
+    tr(c("GARCH-X Ç¥ÁØÈ­ ÀÜÂ÷ Ljung\u{2013}Box(10) p: u, u©÷ (2010³â´ë / 2020³â´ë)", gpz("k3"), gpz("k10")), cls = "sec"),
+    tr(c("GARCH-X Áö¼Ó¼º a + b (2010³â´ë / 2020³â´ë)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
+    tr(c("°øÀûºĞ Phillips\u{2013}Ouliaris Pz (5% ÀÓ°è°ª, ÆÇÁ¤)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
+    tr(c("°øÀûºĞ Johansen trace r = 0 (5% ÀÓ°è°ª, ÆÇÁ¤)", cocell(2, "jo_r0", "jo_r0_cv5", "jo_reject_r0"), cocell(1, "jo_r0", "jo_r0_cv5", "jo_reject_r0"))),
+    paste0("<tr class='sec'><td colspan='3'>VAR ¾ÈÁ¤¼º(4º¯¼ö, µÎ ¸¸±â °øÅë): µ¿¹İÇà·Ä °íÀ¯°ªÀÇ ÃÖ´ë Àı´ñ°ª ¡¤ ½ÃÂ÷ 1: 2010³â´ë ", f(vr1$early, 3), ", 2020³â´ë ", f(vr1$late, 3),
+           " ¡¤ ½ÃÂ÷ 2: 2010³â´ë ", f(vr2$early, 3), ", 2020³â´ë ", f(vr2$late, 3), "</td></tr>")),
+  "Ç¥ A3. ¸ğÇü Áø´Ü",
+  paste0("½Ä (1)Àº ÀüÃ¼ Ç¥º», GARCH-X´Â ½Ä (5)ÀÇ ±â°£º° ÃßÁ¤(2010\u{2013}2019³â, 2020\u{2013}2026³â)ÀÌ´Ù. u´Â Ç¥ÁØÈ­ ÀÜÂ÷´Ù. Ljung\u{2013}Box¿Í ARCH LMÀÇ ±Í¹«°¡¼³Àº ÀÚ±â»ó°ü ¾øÀ½, ARCH È¿°ú ¾øÀ½ÀÌ´Ù. ",
+         "°øÀûºĞÀÇ ±Í¹«°¡¼³Àº °øÀûºĞ ¾øÀ½ÀÌ°í, Â¦Àº ±¹°í 3³â\u{2013}¹Ì 2³â, ±¹°í 10³â\u{2013}¹Ì 10³â ±İ¸® ¼öÁØÀÌ´Ù. VAR´Â °íÀ¯°ª Àı´ñ°ªÀÌ ¸ğµÎ 1º¸´Ù ÀÛÀ¸¸é ¾ÈÁ¤ÀÌ´Ù.",
          src("diagnostics.csv", "table11e_part6_variance_channel.csv", "table11f_part6_var_roots.csv", "table9j_part4_cointegration.csv")))
 
 css <- "
@@ -2420,13 +2422,13 @@ tr.main td { background: #f3f3f0; } tr.ref td { color: #52514e; border-top: 0.5p
 "
 # paper order and numbering (tables built under older numbers get their caption number replaced)
 relabel <- function(b, k, from = NULL, to = NULL) {
-  b <- sub("<figcaption>(í‘œ|ê·¸ë¦¼) [^.]+\\.", paste0("<figcaption>", k, "."), b)
+  b <- sub("<figcaption>(Ç¥|±×¸²) [^.]+\\.", paste0("<figcaption>", k, "."), b)
   if (!is.null(from)) for (i in seq_along(from)) b <- gsub(from[i], to[i], b, fixed = TRUE)
   b }
-html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>ë…¼ë¬¸ í‘œÂ·ê·¸ë¦¼</title><style>", css, "</style></head><body>",
-  "<h1>ë…¼ë¬¸ í‘œÂ·ê·¸ë¦¼ (ë³¸ë¬¸ ìˆœì„œ)</h1>",
-  "<p class='sub'>ìˆ˜ì¹˜ëŠ” ê²°ê³¼ íŒŒì¼(res)ì—ì„œ ìë™ ìƒì„± Â· ", format(Sys.Date()), "</p>",
-  F1, T1, T2, F2, TD, FD, TM, FM, TG, TA1, relabel(TA6, "í‘œ A2"), TDX, relabel(T3, "í‘œ B1", "ì‹ (4)", "ì‹ (B1)"),
+html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>³í¹® Ç¥¡¤±×¸²</title><style>", css, "</style></head><body>",
+  "<h1>³í¹® Ç¥¡¤±×¸² (º»¹® ¼ø¼­)</h1>",
+  "<p class='sub'>¼öÄ¡´Â °á°ú ÆÄÀÏ(res)¿¡¼­ ÀÚµ¿ »ı¼º ¡¤ ", format(Sys.Date()), "</p>",
+  F1, T1, T2, F2, TD, FD, TM, FM, TG, TA1, relabel(TA6, "Ç¥ A2"), TDX, relabel(T3, "Ç¥ B1", "½Ä (4)", "½Ä (B1)"),
   "</body></html>")
 writeLines(html, OUT_HTML, useBytes = TRUE)
 message("wrote ", OUT_HTML)

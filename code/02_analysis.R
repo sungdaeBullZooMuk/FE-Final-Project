@@ -6,13 +6,13 @@
 # order in which analyses were fixed before estimation.
 #
 # Run from the "Final Project" folder:
-#   Rscript code/02_analysis.R            # everything
-#   STAGE=1 Rscript code/02_analysis.R    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
+#   Rscript -e 'source("code/02_analysis.R", encoding = "EUC-KR")'            # everything
+#   STAGE=1 Rscript -e 'source("code/02_analysis.R", encoding = "EUC-KR")'    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
 #
 # Outputs: output/Team_result.RData (rename to <team>_result.RData),
 #          output/tables/*.csv, output/figures/*.png
 #
-# Decisions fixed before estimation (see docs/ì¡°ê±´ë³„ì „ì´_ë°ì´í„°ì „ì²˜ë¦¬.md and the data review):
+# Decisions fixed before estimation (see docs/Á¶°Çº°ÀüÀÌ_µ¥ÀÌÅÍÀüÃ³¸®.md and the data review):
 #   - All tests are two-sided. The outline's predicted signs are reported next to
 #     each estimate, but a significant opposite sign is read as evidence, not a null.
 #   - Main hypothesis model adds trend and s x trend (trend = standardized date).
@@ -20,27 +20,27 @@
 #     otherwise pick up the trend. The no-trend model is reported alongside.
 #   - Forecasting models (4-5) do not use the trend: a 1,000-day window does not
 #     support extrapolating it.
-#   - Variables follow docs/ì¡°ê±´ë³„ì „ì´_ë³€ìˆ˜í™•ì •_ì„ í–‰ì—°êµ¬.md: 3 representatives (H1-H3),
+#   - Variables follow docs/Á¶°Çº°ÀüÀÌ_º¯¼öÈ®Á¤_¼±Çà¿¬±¸.md: 3 representatives (H1-H3),
 #     8 LASSO candidates, and the shock type mon (Hoek, Kamin & Yoldas 2022). mon = 1 when
 #     the NASDAQ return over the same US days as s has the opposite sign to s.
-#   - Design v6 (docs/ì¡°ê±´ë³„ì „ì´_ì—°êµ¬ì„¤ê³„_í†µí•©ì•ˆ.md) takes precedence:
+#   - Design v6 (docs/Á¶°Çº°ÀüÀÌ_¿¬±¸¼³°è_ÅëÇÕ¾È.md) takes precedence:
 #     part 1 = pre-registered model WITHOUT mon, specs A (trend) and B (no trend), plus
 #     C/D with mon as robustness (4-3a); part 3 = N2 FLAT, N3 GARCH-X by shock type,
 #     N5 M4 vs M1, N7 M4 vs M2 (no mon in M1/M2), Holm over the 8 tests.
 #     The older 4-3 tables (with mon) and R1-R11 (spec C base) are kept for reference.
-#   - Design v7 (docs/ì¡°ê±´ë³„ì „ì´_4ë¶€_ë³€ë™ì„±ì„¤ê³„.md, committed before running): part 4 =
+#   - Design v7 (docs/Á¶°Çº°ÀüÀÌ_4ºÎ_º¯µ¿¼º¼³°è.md, committed before running): part 4 =
 #     volatility spillover with course models (4-9): GARCH-X with log VIX as a persistent
 #     covariate (V1), s^2 coefficient by VIX regime (V2), rolling GARCH volatility forecasts
 #     compared by QLIKE/DMW (V3, V4); Holm over the 8 tests. VaR, direct multi-horizon
 #     regressions, a 4-variable VAR and cointegration tests are descriptive.
 #     The rolling GARCH forecasts (ugarchroll) take several minutes; a 'parallel' cluster is used.
-#   - Design v8 (docs/ë¯¸êµ­ëª«_ë¶„í•´ì„¤ê³„.md, committed before running): part 5 = why the US share
+#   - Design v8 (docs/¹Ì±¹¸ò_ºĞÇØ¼³°è.md, committed before running): part 5 = why the US share
 #     of KTB yield variance rose. Variance ratio from the baseline regression, 2010-2019 vs
 #     2020-2026, exact logit decomposition into US shock size, pass-through and Korea-specific
 #     variance (4-10); moving block bootstrap (20 days, 1,999 draws), L2-L5 x 2 maturities, Holm
 #     over 8. VAR FEVD by period, GARCH conditional variance ratio and a sup-Wald break in s^2
 #     are descriptive. P5_B sets the number of bootstrap draws (default 1999).
-#   - Design v9 (docs/ë¯¸êµ­ëª«_ì§€ì†ì„±_ë¶„ì‚°ê²½ë¡œì„¤ê³„.md, committed before running): part 6 = does the
+#   - Design v9 (docs/¹Ì±¹¸ò_Áö¼Ó¼º_ºĞ»ê°æ·Î¼³°è.md, committed before running): part 6 = does the
 #     stronger pass-through persist, and do US shocks also enter through the variance (4-11).
 #     VAR cumulative responses to a 1 bp US move by period, M1-M2 x 2 maturities, Holm over 4,
 #     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
@@ -264,8 +264,8 @@ tab2 <- do.call(rbind, lapply(names(base), function(tg) { b <- base[[tg]]
              same_day_beta = b$same_day$est[b$same_day$term == "s"], same_day_t = b$same_day$t[b$same_day$term == "s"]) }))
 res$baseline <- base; res$table2 <- tab2; save_tab(tab2, "table2_baseline")
 # exogeneity check (Granger, the US equation of a VAR): do past Korean changes predict the US shock?
-# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is Î”y(t-1), which ends at the Korean close
-# t-1, before any part of s(t); Î”y(t) itself is left out because it overlaps s(t) (same-day check).
+# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is ¥Äy(t-1), which ends at the Korean close
+# t-1, before any part of s(t); ¥Äy(t) itself is left out because it overlaps s(t) (same-day check).
 lagk <- function(x, k) c(rep(NA, k), head(x, -k))
 granger <- do.call(rbind, lapply(names(TARGETS), function(tg) do.call(rbind, lapply(c(1, 5, 10), function(p) {
   D <- prep(tg, conds = character(0)); stopifnot(nrow(D) == nrow(A))     # consecutive pairs, so row lags are pair lags
@@ -351,7 +351,7 @@ Dr <- prep("k10", conds = REPS)
 res$rep_cor <- cor(Dr[, REPS])
 res$rep_vif <- sapply(REPS, function(v) 1 / (1 - summary(lm(reformulate(setdiff(REPS, v), v), Dr))$r.squared))
 
-# ---- 4-3a. Part 1 of design v6 (docs/ì¡°ê±´ë³„ì „ì´_ì—°êµ¬ì„¤ê³„_í†µí•©ì•ˆ.md, 1-1..1-3) -----------
+# ---- 4-3a. Part 1 of design v6 (docs/Á¶°Çº°ÀüÀÌ_¿¬±¸¼³°è_ÅëÇÕ¾È.md, 1-1..1-3) -----------
 # Pre-registered model WITHOUT the shock-type control. Spec A = trend (#12), B = no trend
 # (11-14 outline); C/D add mon (post hoc, robustness). Holm over the 6 tests within a spec;
 # "significant" only if Holm < 0.05 in both A and B. Joint HAC Wald chi2(3) per maturity.
@@ -774,7 +774,7 @@ if (STAGE >= 3) {
   res$n3 <- n3; save_tab(n3, "table8b_n3_garchx")
 }
 
-# ---- 4-9. Part 4 (design v7, docs/ì¡°ê±´ë³„ì „ì´_4ë¶€_ë³€ë™ì„±ì„¤ê³„.md): volatility spillover ----
+# ---- 4-9. Part 4 (design v7, docs/Á¶°Çº°ÀüÀÌ_4ºÎ_º¯µ¿¼º¼³°è.md): volatility spillover ----
 # Pre-registered before running (commit 1a76750). Confirmatory: V1-V4 x 2 maturities, Holm 8.
 # Descriptive (no correction): supplementary GARCH-X splits, VaR, direct multi-horizon regressions,
 # 4-variable VAR, cointegration.
@@ -974,7 +974,7 @@ if (STAGE >= 3) {
   save_tab(granger_var, "table9i_part4_var_granger"); save_tab(co, "table9j_part4_cointegration")
 }
 
-# ---- 4-10. Part 5 (design v8, docs/ë¯¸êµ­ëª«_ë¶„í•´ì„¤ê³„.md): decomposing the rising US share ----
+# ---- 4-10. Part 5 (design v8, docs/¹Ì±¹¸ò_ºĞÇØ¼³°è.md): decomposing the rising US share ----
 # Variance ratio VR = b^2 var(s) / (b^2 var(s) + var(e)) from the baseline regression, early
 # (2010-2019) vs late (2020-2026) sample. logit VR difference = 2 dlog|b| + dlog var(s) - dlog var(e),
 # exactly. Moving block bootstrap within each period; L2-L5 x 2 maturities, Holm over 8.
@@ -1124,7 +1124,7 @@ if (STAGE >= 3) {
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
 }
 
-# ---- 4-11. Part 6 (design v9, docs/ë¯¸êµ­ëª«_ì§€ì†ì„±_ë¶„ì‚°ê²½ë¡œì„¤ê³„.md): persistence and variance channel ----
+# ---- 4-11. Part 6 (design v9, docs/¹Ì±¹¸ò_Áö¼Ó¼º_ºĞ»ê°æ·Î¼³°è.md): persistence and variance channel ----
 # M: 4-variable VAR (part 5 specification) by period, paired US yield first in the Cholesky order,
 # cumulative response of the KTB yield to a 1 bp US move over 1..10 days; M1 dCIRF(10) > 0,
 # M2 dD != 0 with D = CIRF(10) - CIRF(1); moving block bootstrap as in part 5, Holm over 4.
@@ -1341,7 +1341,7 @@ if (STAGE >= 2) {
   save_fig(p7, "figure7_robustness", 11, 5.5)
 }
 
-# ---- paper tables 1-6 (report outline, docs/ì¡°ê±´ë³„ì „ì´_ë³´ê³ ì„œ_êµ¬ì„±ì•ˆ.md) ---------
+# ---- paper tables 1-6 (report outline, docs/Á¶°Çº°ÀüÀÌ_º¸°í¼­_±¸¼º¾È.md) ---------
 # Main-text tables of the paper. Built only from res, so every number equals one in the
 # tables above. Files: output/tables/paper_table*.csv; list: res$paper.
 message("paper tables")

@@ -2,32 +2,32 @@
 # 06_paper_draft.R
 # Assembles the paper draft: the section texts in paper/*.md (in file-name order)
 # with tables and figures from 05_paper_tables.R put where the text has a line
-# "[[í‘œ n]]" or "[[ê·¸ë¦¼ n]]". TeX math in $...$ / $$...$$ is rendered by KaTeX
-# (loaded from cdn.jsdelivr.net, so building the PDF needs a network connection). Output: reports/ë³¸ë¬¸_ì´ˆì•ˆ.pdf.
-# Run from "Final Project":  Rscript code/06_paper_draft.R
+# "[[Ç¥ n]]" or "[[±×¸² n]]". TeX math in $...$ / $$...$$ is rendered by KaTeX
+# (loaded from cdn.jsdelivr.net, so building the PDF needs a network connection). Output: reports/º»¹®_ÃÊ¾È.pdf.
+# Run from "Final Project":  Rscript -e 'source("code/06_paper_draft.R", encoding = "EUC-KR")'
 # Not part of the submission file.
 # =============================================================================
 library(commonmark)
 E <- new.env()
-sys.source("code/05_paper_tables.R", envir = E)       # builds T1-T8, TD, TM, TG, F1-F3, FD, FM, appendix tables (and refreshes the table preview)
+source("code/05_paper_tables.R", local = E, encoding = "EUC-KR")       # builds T1-T8, TD, TM, TG, F1-F3, FD, FM, appendix tables (and refreshes the table preview)
 OUT_HTML <- "output/report/paper_draft.html"
-OUT_PDF  <- "reports/ë³¸ë¬¸_ì´ˆì•ˆ.pdf"
+OUT_PDF  <- "reports/º»¹®_ÃÊ¾È.pdf"
 
 # design v9 layout: main text = baseline, US share and decomposition (v8), persistence and variance channel (v9);
 # appendix A3 = model diagnostics; appendix B = the first question (v6-v7), one table (11-29 trim). Tables built under older numbers get their caption number replaced.
 relabel <- function(b, k, from = NULL, to = NULL) {
-  b <- sub("<figcaption>(í‘œ|ê·¸ë¦¼) [^.]+\\.", paste0("<figcaption>", k, "."), b)
+  b <- sub("<figcaption>(Ç¥|±×¸²) [^.]+\\.", paste0("<figcaption>", k, "."), b)
   if (!is.null(from)) for (i in seq_along(from)) b <- gsub(from[i], to[i], b, fixed = TRUE)
   b }
-blocks <- c("í‘œ 1" = E$T1, "í‘œ 2" = E$T2, "í‘œ 3" = E$TD, "í‘œ 4" = E$TM, "í‘œ 5" = E$TG,
-            "ê·¸ë¦¼ 1" = E$F1, "ê·¸ë¦¼ 2" = E$F2, "ê·¸ë¦¼ 3" = E$FD, "ê·¸ë¦¼ 4" = E$FM,
-            "í‘œ A1" = E$TA1, "í‘œ A2" = relabel(E$TA6, "í‘œ A2"), "í‘œ A3" = E$TDX,
-            "í‘œ B1" = relabel(E$T3, "í‘œ B1", "ì‹ (4)", "ì‹ (B1)"))
+blocks <- c("Ç¥ 1" = E$T1, "Ç¥ 2" = E$T2, "Ç¥ 3" = E$TD, "Ç¥ 4" = E$TM, "Ç¥ 5" = E$TG,
+            "±×¸² 1" = E$F1, "±×¸² 2" = E$F2, "±×¸² 3" = E$FD, "±×¸² 4" = E$FM,
+            "Ç¥ A1" = E$TA1, "Ç¥ A2" = relabel(E$TA6, "Ç¥ A2"), "Ç¥ A3" = E$TDX,
+            "Ç¥ B1" = relabel(E$T3, "Ç¥ B1", "½Ä (4)", "½Ä (B1)"))
 blocks <- gsub("<br><span class='src'>.*?</span>", "", blocks, perl = TRUE)   # source-file lines are for the table preview only
 # subscripts in table labels and notes (the text uses KaTeX; tables keep plain HTML)
-for (p in list(c("ÏƒÂ²_s", "Ïƒ<sup>2</sup><sub>s</sub>"), c("ÏƒÂ²_e", "Ïƒ<sup>2</sup><sub>e</sub>"), c("C_s", "C<sub>s</sub>"),
-               c("C_Î²", "C<sub>Î²</sub>"), c("C_e", "C<sub>e</sub>"), c("Ïƒ_s", "Ïƒ<sub>s</sub>"), c("Ïƒ_e", "Ïƒ<sub>e</sub>"),
-               c("h_s", "h<sub>s</sub>"), c("h_e", "h<sub>e</sub>"), c("Î²_ì—°ë„", "Î²<sub>ì—°ë„</sub>")))
+for (p in list(c("¥ò©÷_s", "¥ò<sup>2</sup><sub>s</sub>"), c("¥ò©÷_e", "¥ò<sup>2</sup><sub>e</sub>"), c("C_s", "C<sub>s</sub>"),
+               c("C_¥â", "C<sub>¥â</sub>"), c("C_e", "C<sub>e</sub>"), c("¥ò_s", "¥ò<sub>s</sub>"), c("¥ò_e", "¥ò<sub>e</sub>"),
+               c("h_s", "h<sub>s</sub>"), c("h_e", "h<sub>e</sub>"), c("¥â_¿¬µµ", "¥â<sub>¿¬µµ</sub>")))
   blocks <- gsub(p[1], p[2], blocks, fixed = TRUE)
 files <- sort(list.files("paper", pattern = "\\.md$", full.names = TRUE))
 stopifnot(length(files) > 0)
@@ -57,9 +57,9 @@ for (i in rev(seq_along(MATH))) {
 }
 if (grepl("@@MATH", body, fixed = TRUE)) stop("display math must stand alone in its paragraph")
 # journal layout: reference list without bullets (hanging indent), appendix from a new page
-stopifnot(grepl("<h2>ì°¸ê³ ë¬¸í—Œ</h2>\n<ul>", body, fixed = TRUE), grepl("<h2>ë¶€ë¡</h2>", body, fixed = TRUE))
-body <- sub("<h2>ì°¸ê³ ë¬¸í—Œ</h2>\n<ul>", "<h2>ì°¸ê³ ë¬¸í—Œ</h2>\n<ul class='refs'>", body, fixed = TRUE)
-body <- sub("<h2>ë¶€ë¡</h2>", "<h2 class='appendix'>ë¶€ë¡</h2>", body, fixed = TRUE)
+stopifnot(grepl("<h2>Âü°í¹®Çå</h2>\n<ul>", body, fixed = TRUE), grepl("<h2>ºÎ·Ï</h2>", body, fixed = TRUE))
+body <- sub("<h2>Âü°í¹®Çå</h2>\n<ul>", "<h2>Âü°í¹®Çå</h2>\n<ul class='refs'>", body, fixed = TRUE)
+body <- sub("<h2>ºÎ·Ï</h2>", "<h2 class='appendix'>ºÎ·Ï</h2>", body, fixed = TRUE)
 body <- gsub("<table>", "<table class='map'>", body, fixed = TRUE)   # markdown tables (appendix C file map), before the result tables are put in
 used <- character(0)
 for (k in names(blocks)) {
@@ -71,7 +71,7 @@ for (f in unique(regmatches(body, gregexpr("<img src='../figures/paper_figure[^'
   svg <- paste(readLines(file.path("output/figures", sub(".*/([^/']+)'>$", "\\1", f)), encoding = "UTF-8"), collapse = "\n")
   body <- sub(f, svg, body, fixed = TRUE)
 }
-body <- sub("<p><strong>ê°€ì„¤.</strong>", "<p class='gap'><strong>ê°€ì„¤.</strong>", body, fixed = TRUE)
+body <- sub("<p><strong>°¡¼³.</strong>", "<p class='gap'><strong>°¡¼³.</strong>", body, fixed = TRUE)
 left <- regmatches(body, gregexpr("\\[\\[[^]]+\\]\\]", body))[[1]]
 if (length(left)) stop("unknown placeholders: ", paste(left, collapse = ", "))
 
@@ -82,14 +82,14 @@ for (cl in c("etitle", "byline")) front <- sub("<p>", paste0("<p class='", cl, "
 front <- gsub("<p>", "<p class='abs'>", front, fixed = TRUE)
 body <- paste0("<header class='front'>", front, "</header>", rest)
 # captions: bold label, plain title; figure captions go below the figure (tables keep theirs above)
-body <- gsub("<figcaption>((í‘œ|ê·¸ë¦¼) [A-Z]?[0-9]+\\.)", "<figcaption><b class='lab'>\\1</b>", body, perl = TRUE)
+body <- gsub("<figcaption>((Ç¥|±×¸²) [A-Z]?[0-9]+\\.)", "<figcaption><b class='lab'>\\1</b>", body, perl = TRUE)
 body <- gsub("(?s)(<figure class='fig'>)(<figcaption>.*?</figcaption>)(.*?)(<p class='note'>|</figure>)", "\\1\\3\\2\\4", body, perl = TRUE)
-# notes under tables and figures start with "ì£¼:"
-body <- gsub("<p class='note'>(?!ì£¼)", "<p class='note'><span class='nlab'>ì£¼:</span> ", body, perl = TRUE)
+# notes under tables and figures start with "ÁÖ:"
+body <- gsub("<p class='note'>(?!ÁÖ)", "<p class='note'><span class='nlab'>ÁÖ:</span> ", body, perl = TRUE)
 
 css <- paste0(E$css, "
 /* body: serif, justified, first-line indent, no gap between paragraphs (journal style). Math is KaTeX, so the
-   11-24 reason for a sans face (serif mangled Ï‡Â², RÂ²) no longer applies; tables and notes are serif too (12-01). */
+   11-24 reason for a sans face (serif mangled ¥ö©÷, R©÷) no longer applies; tables and notes are serif too (12-01). */
 body { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-size: 10.5pt; line-height: 1.6; }
 h1 { font-family: inherit; font-size: 16pt; line-height: 1.4; margin: 0 0 6pt; text-align: center; }
 h2 { font-family: inherit; font-size: 12.5pt; font-weight: 700; margin: 16pt 0 6pt; break-after: avoid; }
@@ -114,7 +114,7 @@ span.nlab { font-weight: 600; }
 div.math { margin: 16pt 0 16pt; break-inside: avoid; }
 div.math + p { text-indent: 0; }   /* text right after an equation continues the paragraph */
 @page { @bottom-center { content: counter(page); font-family: 'Noto Serif KR', serif; font-size: 9pt; color: #555; }
-        @top-right { content: 'êµ­ê³ ì±„ ê¸ˆë¦¬ì˜ ë¯¸êµ­ ì˜ì¡´ì€ ì™œ ì»¤ì¡Œë‚˜'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
+        @top-right { content: '±¹°íÃ¤ ±İ¸®ÀÇ ¹Ì±¹ ÀÇÁ¸Àº ¿Ö Ä¿Á³³ª'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
 @page :first { @top-right { content: none; } }
 ul.refs { list-style: none; padding-left: 0; margin: 2pt 0 6pt; } ul.refs li { padding-left: 2em; text-indent: -2em; margin: 0 0 3pt; }
 h2.appendix { break-before: page; }
@@ -128,7 +128,7 @@ pre code { font-family: inherit; font-size: inherit; }
 KATEX <- "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/"
 render_js <- "document.querySelectorAll('.math').forEach(function (el) {
   katex.render(el.textContent, el, { displayMode: el.dataset.display === '1', throwOnError: true }); });"
-html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>êµ­ê³ ì±„ ê¸ˆë¦¬ì˜ ë¯¸êµ­ ì˜ì¡´ì€ ì™œ ì»¤ì¡Œë‚˜ (15ì¡°)</title>",
+html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>±¹°íÃ¤ ±İ¸®ÀÇ ¹Ì±¹ ÀÇÁ¸Àº ¿Ö Ä¿Á³³ª (15Á¶)</title>",
                "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=block'>",
                "<link rel='stylesheet' href='", KATEX, "katex.min.css'><script src='", KATEX, "katex.min.js'></script>",
                "<style>", css, "</style></head><body>", body, "<script>", render_js, "</script></body></html>")

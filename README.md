@@ -42,13 +42,15 @@ Final Project/
 
 ## 실행 순서 ("Final Project" 폴더에서)
 
+R 코드 파일은 모두 EUC-KR로 저장돼 있으므로 `Rscript 파일` 대신 `source(파일, encoding = "EUC-KR")`로 실행한다.
+
 ```bash
-Rscript code/01_collect_data.R          # 데이터 수집 (ECOS API 키 필요, 보통은 건너뜀)
-Rscript code/02_analysis.R              # 분석 전체 → output/ (핵심 v8 + 보조 ①②③)
-Rscript code/04_explainer.R             # reports/연구_쉬운설명.pdf
-Rscript code/05_paper_tables.R          # reports/본문_표_초안.pdf (논문 본문 그림·표)
-Rscript code/06_paper_draft.R           # reports/본문_초안.pdf (paper/*.md에 표·그림을 넣어 조립, 수식은 KaTeX CDN이라 인터넷 필요)
-TEAM=Team15 Rscript code/00_build_submission.R  # submission/: Team15_rcode.R, report, data, result
+Rscript -e 'source("code/01_collect_data.R", encoding = "EUC-KR")' # 데이터 수집 (ECOS API 키 필요, 보통은 건너뜀)
+Rscript -e 'source("code/02_analysis.R", encoding = "EUC-KR")' # 분석 전체 → output/ (핵심 v8 + 보조 ①②③)
+Rscript -e 'source("code/04_explainer.R", encoding = "EUC-KR")' # reports/연구_쉬운설명.pdf
+Rscript -e 'source("code/05_paper_tables.R", encoding = "EUC-KR")' # reports/본문_표_초안.pdf (논문 본문 그림·표)
+Rscript -e 'source("code/06_paper_draft.R", encoding = "EUC-KR")' # reports/본문_초안.pdf (paper/*.md에 표·그림을 넣어 조립, 수식은 KaTeX CDN이라 인터넷 필요)
+TEAM=Team15 Rscript -e 'source("code/00_build_submission.R", encoding = "EUC-KR")' # submission/: Team15_rcode.R, report, data, result
 ```
 
 `code/03_results_report.R`는 v6 시점 결과 정리(reports/archive/분석결과_정리_v6.pdf)를 만들던 코드로, 더 갱신하지 않는다.

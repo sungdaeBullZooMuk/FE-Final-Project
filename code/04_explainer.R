@@ -5,20 +5,20 @@
 # Uses the same result objects as the paper draft (design v8: the rising US share and its
 # decomposition as the core; design v9: persistence and variance channel as supporting analyses;
 # v6 conditions and shock type, v7 volatility forecasts as the first question in the appendix).
-# Run from "Final Project":  Rscript code/04_explainer.R
-# Output: output/report/explainer.html and reports/ì—°êµ¬_ì‰¬ìš´ì„¤ëª….pdf (headless Chrome).
+# Run from "Final Project":  Rscript -e 'source("code/04_explainer.R", encoding = "EUC-KR")'
+# Output: output/report/explainer.html and reports/¿¬±¸_½¬¿î¼³¸í.pdf (headless Chrome).
 # Not part of the submission file.
 # =============================================================================
 load("output/Team_result.RData")
 TEMPLATE <- "code/explainer_template.html"
 OUT_HTML <- "output/report/explainer.html"
-OUT_PDF  <- "reports/ì—°êµ¬_ì‰¬ìš´ì„¤ëª….pdf"
+OUT_PDF  <- "reports/¿¬±¸_½¬¿î¼³¸í.pdf"
 dir.create(dirname(OUT_HTML), recursive = TRUE, showWarnings = FALSE)
 
 f  <- function(x, d = 2) formatC(x, format = "f", digits = d)
 fp <- function(p) ifelse(p < 0.0001, "<0.0001", ifelse(p < 0.001, formatC(p, format = "f", digits = 4), formatC(p, format = "f", digits = 3)))
 pct <- function(x, d = 0) paste0(formatC(100 * x, format = "f", digits = d), "%")
-wd <- function(d) paste0(format(d), "(", c("ì¼", "ì›”", "í™”", "ìˆ˜", "ëª©", "ê¸ˆ", "í† ")[as.POSIXlt(d)$wday + 1], ")")
+wd <- function(d) paste0(format(d), "(", c("ÀÏ", "¿ù", "È­", "¼ö", "¸ñ", "±İ", "Åä")[as.POSIXlt(d)$wday + 1], ")")
 
 A <- res$pairs; t2 <- res$paper$table2; t2b <- res$table2b; p1 <- res$paper$table3; jw <- res$paper$table3_joint
 t4 <- res$paper$table4; n3 <- res$paper$table4_n3; t5 <- res$table5; e5 <- res$paper$table5
@@ -38,42 +38,42 @@ e5v <- function(item) e5$k10[e5$item == item]
 r13v <- function(cand, col) r13[r13$target == "k10" & r13$cand == cand & r13$spec == "A", col]
 
 # part 1 table rows (design v6 verdict rule: Holm p < 0.05 in both A and B)
-HYP_KO <- c(H1 = "P1 ì •ì±… ê¸°ëŒ€ (sÃ—G)", H2 = "P2 ì™¸êµ­ì¸ ìˆ˜ê¸‰ (sâºÃ—F)", H3 = "P3 ìœ„í—˜íšŒí”¼ (sÃ—V)")
-VERD_KO <- c("significant (opposite sign)" = "<b>ìœ ì˜ (ì˜ˆì¸¡ê³¼ ë°˜ëŒ€ ë¶€í˜¸)</b>", "significant (predicted sign)" = "<b>ìœ ì˜ (ì˜ˆì¸¡ ë¶€í˜¸)</b>",
-             "spec-dependent" = "ì„¤ì • ì˜ì¡´", "not rejected" = "ê¸°ê° ëª» í•¨")
+HYP_KO <- c(H1 = "P1 Á¤Ã¥ ±â´ë (s¡¿G)", H2 = "P2 ¿Ü±¹ÀÎ ¼ö±Ş (s\u{207A}¡¿F)", H3 = "P3 À§ÇèÈ¸ÇÇ (s¡¿V)")
+VERD_KO <- c("significant (opposite sign)" = "<b>À¯ÀÇ (¿¹Ãø°ú ¹İ´ë ºÎÈ£)</b>", "significant (predicted sign)" = "<b>À¯ÀÇ (¿¹Ãø ºÎÈ£)</b>",
+             "spec-dependent" = "¼³Á¤ ÀÇÁ¸", "not rejected" = "±â°¢ ¸ø ÇÔ")
 bold <- function(x, p) ifelse(p < 0.05, paste0("<b>", x, "</b>"), x)
 p1_rows <- paste(apply(p1, 1, function(r) {
   pa <- as.numeric(r["holm_A"]); pb <- as.numeric(r["holm_B"])
-  paste0("<tr><td>", ifelse(r["target"] == "k3", "3ë…„ë¬¼", "10ë…„ë¬¼"), "</td><td>", HYP_KO[r["hyp"]], "</td>",
+  paste0("<tr><td>", ifelse(r["target"] == "k3", "3³â¹°", "10³â¹°"), "</td><td>", HYP_KO[r["hyp"]], "</td>",
          "<td class='n'>", f(as.numeric(r["est_A"]), 3), "</td><td class='n'>", bold(fp(pa), pa), "</td>",
          "<td class='n'>", f(as.numeric(r["est_B"]), 3), "</td><td class='n'>", bold(fp(pb), pb), "</td>",
          "<td>", VERD_KO[r["verdict"]], "</td></tr>") }), collapse = "\n")
 
 # part 3 N-test rows
-N_KO <- c(N2 = "ìˆ˜ìµë¥ ê³¡ì„  ë¶„ë¥˜: sÃ—FLAT ê³„ìˆ˜", N3 = "ë³€ë™ì„±: c_m âˆ’ c_g (GARCH-X)", N5 = "í‘œë³¸ ë°–: M4 vs M1 RÂ²_OOS", N7 = "í‘œë³¸ ë°–: M4 vs M2 RÂ²_OOS")
+N_KO <- c(N2 = "¼öÀÍ·ü°î¼± ºĞ·ù: s¡¿FLAT °è¼ö", N3 = "º¯µ¿¼º: c_m \u{2212} c_g (GARCH-X)", N5 = "Ç¥º» ¹Û: M4 vs M1 R©÷_OOS", N7 = "Ç¥º» ¹Û: M4 vs M2 R©÷_OOS")
 n_rows <- paste(sapply(c("N2", "N3", "N5", "N7"), function(n) {
   a <- t4[startsWith(t4$test, n) & t4$target == "k3", ]; b <- t4[startsWith(t4$test, n) & t4$target == "k10", ]
   val <- if (n %in% c("N5", "N7")) pct(b$effect_value, 2) else f(b$effect_value, 3)
   paste0("<tr><td>", n, "</td><td>", N_KO[n], "</td><td class='n'>", fp(a$p_holm), "</td><td class='n'>", val,
-         "</td><td class='n'>", bold(fp(b$p_holm), b$p_holm), "</td><td>", ifelse(b$p_holm < 0.05, "<b>í†µê³¼</b>", "ë³´ì • í›„ ìœ ì˜í•˜ì§€ ì•ŠìŒ"), "</td></tr>") }),
+         "</td><td class='n'>", bold(fp(b$p_holm), b$p_holm), "</td><td>", ifelse(b$p_holm < 0.05, "<b>Åë°ú</b>", "º¸Á¤ ÈÄ À¯ÀÇÇÏÁö ¾ÊÀ½"), "</td></tr>") }),
   collapse = "\n")
 
 # part 4 (design v7): confirmatory V1-V4, VaR, multi-horizon, VAR, cointegration
 p4 <- res$part4; p4t <- p4$tests
-V_KO <- c(V1 = "V1 ë¶„ì‚°ì‹ì— log VIX (d &gt; 0)", V2 = "V2 VIX ë†’ì€ ë‚ Â·ë‚®ì€ ë‚  c ì°¨ì´",
-          V3 = "V3 ë¯¸êµ­ ì¶©ê²©ìœ¼ë¡œ ë³€ë™ì„± ì˜ˆì¸¡ ê°œì„ ", V4 = "V4 VIXë¥¼ ë”í•´ ë³€ë™ì„± ì˜ˆì¸¡ ê°œì„ ")
-V_UNIT <- c(V1 = "d", V2 = "c_hi âˆ’ c_lo", V3 = "QLIKE ê°œì„ ", V4 = "QLIKE ê°œì„ ")
+V_KO <- c(V1 = "V1 ºĞ»ê½Ä¿¡ log VIX (d &gt; 0)", V2 = "V2 VIX ³ôÀº ³¯¡¤³·Àº ³¯ c Â÷ÀÌ",
+          V3 = "V3 ¹Ì±¹ Ãæ°İÀ¸·Î º¯µ¿¼º ¿¹Ãø °³¼±", V4 = "V4 VIX¸¦ ´õÇØ º¯µ¿¼º ¿¹Ãø °³¼±")
+V_UNIT <- c(V1 = "d", V2 = "c_hi \u{2212} c_lo", V3 = "QLIKE °³¼±", V4 = "QLIKE °³¼±")
 v_rows <- paste(sapply(names(V_KO), function(k) {
   a <- p4t[startsWith(p4t$test, k) & p4t$target == "k3", ]; b <- p4t[startsWith(p4t$test, k) & p4t$target == "k10", ]
   ef <- function(r) if (k %in% c("V3", "V4")) pct(r$effect_value, 2) else f(r$effect_value, 2)
   paste0("<tr><td>", V_KO[k], "</td><td>", V_UNIT[k], "</td><td class='n'>", ef(a), "</td><td class='n'>", fp(a$p),
-         "</td><td class='n'>", ef(b), "</td><td class='n'>", fp(b$p), "</td><td>í™•ì¸ ëª» í•¨ (Holm ", fp(max(p4t$p_holm)), ")</td></tr>") }),
+         "</td><td class='n'>", ef(b), "</td><td class='n'>", fp(b$p), "</td><td>È®ÀÎ ¸ø ÇÔ (Holm ", fp(max(p4t$p_holm)), ")</td></tr>") }),
   collapse = "\n")
 vr <- p4$var
 var_rows <- paste(sapply(c("RiskMetrics", "G0", "G1", "G2"), function(m) {
   g <- function(tg, lv, col) vr[vr$target == tg & vr$level == lv & vr$model == m, col]
   cell <- function(tg, lv) paste0("<td class='n'>", pct(g(tg, lv, "rate"), 1), " <span class='note'>(p ", fp(g(tg, lv, "kupiec_p")), ")</span></td>")
-  lab <- c(RiskMetrics = "RiskMetrics (Î» = 0.94)", G0 = "G0 GARCH(1,1)-t", G1 = "G1 + ë¯¸êµ­ ì¶©ê²©Â²", G2 = "G2 + ë¯¸êµ­ ì¶©ê²©Â² + log VIX")[m]
+  lab <- c(RiskMetrics = "RiskMetrics (¥ë = 0.94)", G0 = "G0 GARCH(1,1)-t", G1 = "G1 + ¹Ì±¹ Ãæ°İ©÷", G2 = "G2 + ¹Ì±¹ Ãæ°İ©÷ + log VIX")[m]
   paste0("<tr><td>", lab, "</td>", cell("k3", 0.01), cell("k3", 0.05), cell("k10", 0.01), cell("k10", 0.05), "</tr>") }),
   collapse = "\n")
 p4c  <- function(tg) p4$garchx[p4$garchx$target == tg & p4$garchx$model == "GARCH-X: c" & p4$garchx$term == "vxreg1", "est"]
@@ -92,11 +92,11 @@ gvr <- function(tg, k) { cv <- p5$cond_vr[p5$cond_vr$target == tg, ]; late <- cv
   mean(cv$vr[if (k == 1) !late else late]) }
 per_rows <- paste(sapply(c("k3", "k10"), function(tg) paste(sapply(1:2, function(k) {
   v <- vf5[vf5$response == sub("k", "kr", tg), ]
-  paste0("<tr><td>", if (k == 1) ifelse(tg == "k3", "3ë…„ë¬¼", "10ë…„ë¬¼") else "", "</td><td>", c("2010â€“2019", "2020â€“2026")[k],
+  paste0("<tr><td>", if (k == 1) ifelse(tg == "k3", "3³â¹°", "10³â¹°") else "", "</td><td>", c("2010\u{2013}2019", "2020\u{2013}2026")[k],
          "</td><td class='n'>", f(psv(tg, k, "beta"), 3), "</td><td class='n'>", f(sqrt(psv(tg, k, "var_s")), 1),
          "</td><td class='n'>", f(sqrt(psv(tg, k, "var_e")), 1), "</td><td class='n'><b>", pct(psv(tg, k, "vr"), 1),
          "</b></td><td class='n'>", pct(c(v$share_early, v$share_late)[k], 1), "</td><td class='n'>", pct(gvr(tg, k), 1), "</td></tr>") }), collapse = "\n")), collapse = "\n")
-L_KO <- c(L1 = "L1 ë¯¸êµ­ ëª« ì¦ê°€", L2 = "L2 ì¶©ê²© í™•ëŒ€ C_s", L3 = "L3 ì „ì´ ê°•í™” C_Î²", L4 = "L4 êµ­ë‚´ ë³€ë™ C_e", L5 = "L5 ì¶©ê²© í™•ëŒ€ âˆ’ ì „ì´ ê°•í™”")
+L_KO <- c(L1 = "L1 ¹Ì±¹ ¸ò Áõ°¡", L2 = "L2 Ãæ°İ È®´ë C_s", L3 = "L3 ÀüÀÌ °­È­ C_¥â", L4 = "L4 ±¹³» º¯µ¿ C_e", L5 = "L5 Ãæ°İ È®´ë \u{2212} ÀüÀÌ °­È­")
 l_rows <- paste(sapply(names(L_KO), function(k) {
   cell <- function(tg) { r <- t5x[startsWith(t5x$test, k) & t5x$target == tg, ]
     val <- if (k == "L1") paste0("+", f(100 * r$estimate, 1), "%p") else f(r$estimate, 2)
@@ -119,19 +119,19 @@ mrow <- function(lab, val, test = NULL, lp = FALSE) {
     paste0("<td class='n'>", f(e, 2), "</td><td class='n'>", f(l, 2), "</td><td class='n'>", d, "</td>") }
   paste0("<tr><td>", lab, "</td>", cell("k3"), cell("k10"), "</tr>") }
 m_rows <- paste(c(
-  mrow("ë‹¤ìŒ ë‚  ë°˜ì‘ CIRF(1)", function(tg, k) cv6(tg, k, 1)),
-  mrow("<b>M1</b> 10ì¼ ëˆ„ì  CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
-  mrow("<b>M2</b> ì²«ë‚  ë’¤ ì¶”ê°€ D", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
-  mrow("í™•ì¸: ì§ì ‘ ë‹¤ë‹¨ê³„ íšŒê·€ 10ì¼ ëˆ„ì ", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, c("b_early", "b_late")[k]], lp = TRUE)), collapse = "\n")
+  mrow("´ÙÀ½ ³¯ ¹İÀÀ CIRF(1)", function(tg, k) cv6(tg, k, 1)),
+  mrow("<b>M1</b> 10ÀÏ ´©Àû CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
+  mrow("<b>M2</b> Ã¹³¯ µÚ Ãß°¡ D", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
+  mrow("È®ÀÎ: Á÷Á¢ ´Ù´Ü°è È¸±Í 10ÀÏ ´©Àû", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, c("b_early", "b_late")[k]], lp = TRUE)), collapse = "\n")
 g_rows <- paste(sapply(seq_len(nrow(gc6)), function(i) { r <- gc6[i, ]
-  paste0("<tr><td>", if (r$period == PER[1]) ifelse(r$target == "k3", "3ë…„ë¬¼", "10ë…„ë¬¼") else "", "</td><td>", sub("-", "â€“", r$period),
+  paste0("<tr><td>", if (r$period == PER[1]) ifelse(r$target == "k3", "3³â¹°", "10³â¹°") else "", "</td><td>", sub("-", "\u{2013}", r$period),
          "</td><td class='n'>", f(r$c, 2), "</td><td class='n'>", bold(fpb(r$lr_p), r$lr_p), "</td><td class='n'>", pct(r$VS, 1),
          "</td><td class='n'>", f(r$E_h, 1), "</td><td class='n'>", f(r$var_e_ols, 1), "</td></tr>") }), collapse = "\n")
 gy <- function(tg, col) { y <- p5$cond_vr_year[p5$cond_vr_year$target == tg, ]; mean(y[[col]][y$year >= 2020]) - mean(y[[col]][y$year < 2020]) }
 mtv <- function(tg, code) mt6$estimate[startsWith(mt6$test, code) & mt6$target == tg]
 vs6 <- function(tg, k) gc6$VS[gc6$target == tg & gc6$period == PER[k]]
 
-jwr <- function(tg) { p <- unlist(jw[jw$target == tg, c("p_A", "p_B")]); r <- unique(fp(range(p))); paste(r, collapse = "â€“") }
+jwr <- function(tg) { p <- unlist(jw[jw$target == tg, c("p_A", "p_B")]); r <- unique(fp(range(p))); paste(r, collapse = "\u{2013}") }
 
 v <- list(
   today = format(Sys.Date()), n_pairs = format(nrow(A), big.mark = ","),
@@ -145,8 +145,8 @@ v <- list(
   samet_3 = f(b2("k3", "same_day_t"), 1), samet_10 = f(b2("k10", "same_day_t"), 1), sd_10 = f(b2("k10", "sd_dy_bp"), 1),
   gr10_5 = fp(grr(5, "p")), gr10_10 = fp(grr(10, "p")), gr10_dr2 = f(100 * max(gr$dR2[gr$target == "k10"]), 1),
   gr10_b0 = f(grr(10, "beta0_with_lags"), 3),
-  brk3 = format(res$supwald$break_date[res$supwald$target == "k3"], "%Yë…„ %mì›”"),
-  brk10 = format(res$supwald$break_date[res$supwald$target == "k10"], "%Yë…„ %mì›”"),
+  brk3 = format(res$supwald$break_date[res$supwald$target == "k3"], "%Y³â %m¿ù"),
+  brk10 = format(res$supwald$break_date[res$supwald$target == "k10"], "%Y³â %m¿ù"),
   p1_rows = p1_rows, jw3 = jwr("k3"), jw10 = jwr("k10"),
   q1_vix = f(qb(1)), q5_vix = f(qb(5)), q_vix_p = fp(q$p_q5_q1[q$target == "k10" & q$hyp == "H3"][1]),
   h2ud_A = fp(res$part1$joint_wald$h2_up_eq_down_p[res$part1$joint_wald$target == "k10" & res$part1$joint_wald$spec == "A"]),
@@ -188,8 +188,8 @@ v <- list(
   bp_e10 = f(10 * psv("k10", 1, "beta"), 1), bp_l10 = f(10 * psv("k10", 2, "beta"), 1),
   dl10 = f(dcv("k10", "d_logit")), cb10 = f(dcv("k10", "C_beta")), cs10 = f(dcv("k10", "C_s")), ce10 = f(dcv("k10", "C_e")),
   per_rows = per_rows, l_rows = l_rows,
-  brk_s3 = format(p5$supwald_s2$break_date[p5$supwald_s2$target == "k3"], "%Yë…„ %mì›”"),
-  brk_s10 = format(p5$supwald_s2$break_date[p5$supwald_s2$target == "k10"], "%Yë…„ %mì›”"),
+  brk_s3 = format(p5$supwald_s2$break_date[p5$supwald_s2$target == "k3"], "%Y³â %m¿ù"),
+  brk_s10 = format(p5$supwald_s2$break_date[p5$supwald_s2$target == "k10"], "%Y³â %m¿ù"),
   h5_3 = fpb(t5x$p_holm[startsWith(t5x$test, "L5") & t5x$target == "k3"]),
   nb_p5_3 = fpb(rb5$p_L5[rb5$target == "k3" & rb5$check == "late period without 2020"]),
   var_rm3 = pct(vr$rate[vr$target == "k3" & vr$level == 0.01 & vr$model == "RiskMetrics"], 1),
