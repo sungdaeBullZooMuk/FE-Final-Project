@@ -398,7 +398,7 @@ svg3 <- paste0(
     tx(ax_b$x0 - 8, pyb(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxb(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_b$y1, x, ax_b$y1 + 5, MUTE, 1), tx(x, ax_b$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
   tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "창의 끝 날짜", 15, 400, MUTE),
-  tx(ax_b$x0, 24, "(b) 국고채 예측오차 분산 중 미국 충격 몫", 17, 700, INK, "start"),
+  tx(ax_b$x0, 24, "(b) 국고채 예측오차 분산 중 미국 충격 비율", 17, 700, INK, "start"),
   pline(pxb(rf$end_date), pyb(rf$us_share_kr3), KR, 1.8), pline(pxb(rf$end_date), pyb(rf$us_share_kr10), US, 1.8),
   ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3년물", 15, 700, KR, "start"),
   ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10년물", 15, 700, US, "start"),
@@ -407,7 +407,7 @@ svg3 <- paste0(
 F3 <- paste0("<figure class='fig'><figcaption>그림 3. 전이는 며칠 유지되는가, 시기에 따라 얼마인가</figcaption>",
              "<img src='../figures/paper_figure3_horizon_fevd.svg'><p class='note'>",
              "(a) y(t+h) \u{2212} y(t)를 s(t)에 회귀한 직접 다단계 계수(HAC 시차 max(9, h)). 통화정책형·성장형은 s × mon을 넣은 같은 식. ",
-             "(b) 4변수 VAR[미 2년, 미 10년, 국고 3년, 국고 10년](시차 ", P4$var_model$lag_bic, ", BIC)을 1,000일 창으로 20일마다 추정해 구한 10일 예측오차 분산분해에서 미국 두 충격의 몫. Cholesky 순서는 시간 순서(미국 → 한국)다.",
+             "(b) 4변수 VAR[미 2년, 미 10년, 국고 3년, 국고 10년](시차 ", P4$var_model$lag_bic, ", BIC)을 1,000일 창으로 20일마다 추정해 구한 10일 예측오차 분산분해에서 미국 두 충격의 비율. Cholesky 순서는 시간 순서(미국 → 한국)다.",
              src("res$part4$multi_horizon, res$part4$var_model$rolling_fevd"), "</p></figure>")
 
 # appendix A7: supplementary GARCH-X checks, diagnostics, VAR Granger, cointegration
@@ -433,7 +433,7 @@ TA7 <- tbl(c(th_span(c("", "3년물", "10년물"), c(1, 3, 3)), tr(c("보조 점검 (보�
          "공적분 짝은 국고 3년\u{2013}미 2년, 국고 10년\u{2013}미 10년 수준(한국 t일 종가, 그 전 마지막 미국 종가). ",
          "VAR Granger의 국고채 → 미국 방향은 한 행의 국고채 시차 Δy(t)가 s(t)의 앞부분과 시간이 겹치는 기계적 관계를 포함한다(3.2절, 표 A3은 이를 빼고 검정)."))
 
-# ---- 설계 v8: 표 3 미국 몫과 분해, 그림 3 롤링 분산분해와 연도별 분해 ------------------------------
+# ---- 설계 v8: 표 3 미국 의존도와 분해, 그림 3 롤링 분산분해와 연도별 분해 ------------------------------
 P5 <- res$part5
 stopifnot(!is.null(P5))
 ps <- P5$period_stats; t5x <- P5$tests; vf <- P5$var_fevd
@@ -451,16 +451,16 @@ l_row <- function(code, lab) { cells <- lab
     cells <- c(cells, if (pc) paste0("+", f(100 * r$estimate, 1), "%p") else f(r$estimate, 2), ci_txt(r$lo, r$hi, pc),
                fpb(r$p), if (is.na(r$p_holm)) "\u{2013}" else bold_if(fpb(r$p_holm), r$p_holm < 0.05)) }
   tr(c(cells, "")) }
-TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e (bp)", "분산 비율", "로짓", "VAR 몫", "GARCH 몫"), "th")),
+TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e (bp)", "분산 비율", "로짓", "VAR 의존도", "GARCH 의존도"), "th")),
   c(per_row("k3", 1), per_row("k3", 2), per_row("k10", 1), per_row("k10", 2),
     tr(c("<b>(b) 분해와 검정</b>", "3년물 값", "95% 구간", "p", "Holm p", "10년물 값", "95% 구간", "p", "Holm p", ""), cls = "sec"),
-    l_row("L1", "L1 몫 증가 (확인)"), l_row("L2", "L2 충격 확대 C_s"), l_row("L3", "L3 전이 강화 C_β"),
+    l_row("L1", "L1 의존도 증가 (확인)"), l_row("L2", "L2 충격 확대 C_s"), l_row("L3", "L3 전이 강화 C_β"),
     l_row("L4", "L4 한국 고유 변동 C_e"), l_row("L5", "L5 C_s \u{2212} C_β")),
-  "표 3. 커진 미국 몫: 세 가지 측정과 분해",
+  "표 3. 커진 미국 의존도: 세 가지 측정과 분해",
   paste0("(a) 식 (1)을 기간마다 추정. σ_s = 미국 충격 표준편차, σ_e = 잔차 표준편차, 분산 비율 = β²σ²_s / (β²σ²_s + σ²_e). ",
-         "VAR 몫 = 4변수 VAR(시차 1, Cholesky 미국 → 한국) 10일 예측오차 분산분해에서 미국 두 충격의 몫. ",
-         "GARCH 몫 = 미국 충격과, 식 (1)에서 β와 상수항을 연도마다 둔 회귀 잔차의 GARCH(1,1)-t 조건부 분산을 연도별 β와 결합한 날마다의 분산 비율의 기간 평균(추정 전에 정한 서술적 측정, 검정 없음). ",
-         "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = \u{2212}Δlog σ²_e (2020년대 \u{2212} 2010년대). C_e < 0은 한국 고유 변동이 커져 미국 몫을 줄였다는 뜻이다. L1은 %p, L2\u{2013}L5는 로짓 단위다. 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
+         "VAR 의존도 = 4변수 VAR(시차 1, Cholesky 미국 → 한국) 10일 예측오차 분산분해에서 미국 두 충격의 비율. ",
+         "GARCH 의존도 = 미국 충격과, 식 (1)에서 β와 상수항을 연도마다 둔 회귀 잔차의 GARCH(1,1)-t 조건부 분산을 연도별 β와 결합한 날마다의 분산 비율의 기간 평균(추정 전에 정한 서술적 측정, 검정 없음). ",
+         "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = \u{2212}Δlog σ²_e (2020년대 \u{2212} 2010년대). C_e < 0은 한국 고유 변동이 커져 미국 의존도를 줄였다는 뜻이다. L1은 %p, L2\u{2013}L5는 로짓 단위다. 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
          "L2·L5는 단측, L3·L4는 양측. Holm은 L2\u{2013}L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 가설을 정할 때 이미 알려진 방향(1절)의 확인이라 보정에서 뺀다.",
          src("res$part5$period_stats, $tests, $var_fevd")))
 
@@ -483,8 +483,8 @@ svgD <- paste0(
   paste0(sapply(seq(0, ax_c$ymax, 0.1), function(v) paste0(ln(ax_c$x0, pyc(v), ax_c$x1, pyc(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_c$x0 - 8, pyc(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxc(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_c$y1, x, ax_c$y1 + 5, MUTE, 1), tx(x, ax_c$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
-  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "미국 몫"),
-  tx(ax_c$x0, 24, "(a) VAR 분산분해의 미국 몫 (롤링)", 17, 700, INK, "start"),
+  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "미국 의존도"),
+  tx(ax_c$x0, 24, "(a) VAR 분산분해의 미국 의존도 (롤링)", 17, 700, INK, "start"),
   pline(pxc(rf$end_date), pyc(rf$us_share_kr3), KR, 1.8), pline(pxc(rf$end_date), pyc(rf$us_share_kr10), US, 1.8),
   ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3년물", 15, 700, KR, "start"),
   ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10년물", 15, 700, US, "start"),
@@ -501,9 +501,9 @@ svgD <- paste0(
 TD <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TD, fixed = TRUE)
 FIGD_SVG <- "output/figures/paper_figure3_us_share.svg"
 writeLines(svgD, FIGD_SVG, useBytes = TRUE)
-FD <- paste0("<figure class='fig'><figcaption>그림 3. 커진 미국 몫과 그 구성</figcaption>",
+FD <- paste0("<figure class='fig'><figcaption>그림 3. 커진 미국 의존도와 그 구성</figcaption>",
              "<img src='../figures/paper_figure3_us_share.svg'><p class='note'>",
-             "(a) 4변수 VAR(시차 ", P4$var_model$lag_bic, ")를 1,000일 창으로 20일마다 추정한 10일 예측오차 분산분해에서 미국 두 충격의 몫. ",
+             "(a) 4변수 VAR(시차 ", P4$var_model$lag_bic, ")를 1,000일 창으로 20일마다 추정한 10일 예측오차 분산분해에서 미국 두 충격의 비율. ",
              "(b) 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산의 연평균과 연도별 전이 계수로 구한 세 요인: 충격 크기 = log(연평균 σ²_s(t) / 2011\u{2013}2026년 평균), 전이 계수 = 2 log(|β_연도| / 2011\u{2013}2026년 기하평균), 한국 고유 변동 = \u{2212}log(연평균 σ²_e(t) / 2011\u{2013}2026년 평균). ",
              "세 값의 합은 그해 분산 비율 로짓이 2011\u{2013}2026년 평균 수준에서 떨어진 정도다(한국 고유 변동이 커지면 음수). 2010년은 10년물 전이 계수가 0에 가까워(0.02) 그림과 기준 평균에서 모두 뺐다. ±1.5에서 잘랐다.",
              src("res$part5$cond_vr_year, res$part4$var_model$rolling_fevd"), "</p></figure>")
