@@ -56,7 +56,7 @@ for (i in rev(seq_along(MATH))) {
   else body <- sub(tok, paste0("<span class='math' data-display='0'>", esc(MATH[i]), "</span>"), body, fixed = TRUE)
 }
 if (grepl("@@MATH", body, fixed = TRUE)) stop("display math must stand alone in its paragraph")
-# journal layout: reference list without bullets (hanging indent), appendix from a new page
+# journal layout: reference list without bullets (hanging indent), appendix right after the references
 stopifnot(grepl("<h2>참고문헌</h2>\n<ul>", body, fixed = TRUE), grepl("<h2>부록</h2>", body, fixed = TRUE))
 body <- sub("<h2>참고문헌</h2>\n<ul>", "<h2>참고문헌</h2>\n<ul class='refs'>", body, fixed = TRUE)
 body <- sub("<h2>부록</h2>", "<h2 class='appendix'>부록</h2>", body, fixed = TRUE)
@@ -99,7 +99,7 @@ ul { margin: 1em 0; padding-left: 1em; list-style: none; } li { margin: 0 0 3pt;
 li p, figure p, p.note { text-indent: 0; }
 p.note.dsrc { margin-top: 1pt; }
 header.front { border-bottom: 0.8px solid #0b0b0b; padding-bottom: 10pt; margin-bottom: 16pt; }
-header.front + h2 { break-before: page; margin-top: 0; }   /* page 1 = title and abstracts; the paper starts on page 2 */
+header.front + h2 { margin-top: 0; }   /* the introduction follows the abstracts on page 1 */
 header.front p.etitle { text-align: center; text-indent: 0; font-size: 11.5pt; margin: 0 0 8pt; }
 header.front p.byline { text-align: center; text-indent: 0; font-size: 10pt; margin: 0 0 14pt; }
 header.front p.abs { text-indent: 0; font-size: 9.5pt; line-height: 1.5; margin: 0 5% 5pt; }
@@ -117,7 +117,7 @@ div.math + p { text-indent: 0; }   /* text right after an equation continues the
         @top-right { content: '국고채 금리의 미국 의존은 왜 커졌나'; font-family: 'Noto Serif KR', serif; font-size: 8pt; color: #777; } }
 @page :first { @top-right { content: none; } }
 ul.refs { list-style: none; padding-left: 0; margin: 2pt 0 6pt; } ul.refs li { padding-left: 2em; text-indent: -2em; margin: 0 0 3pt; }
-h2.appendix { break-before: page; }
+h2.appendix { margin-top: 20pt; }
 table.map { width: 100%; margin: 4pt 0 6pt; font-size: 8.6pt; break-inside: avoid; }
 table.map th, table.map td { text-align: left; padding: 2pt 8pt; vertical-align: top; }
 table.map td:first-child, table.map th:first-child { white-space: nowrap; }

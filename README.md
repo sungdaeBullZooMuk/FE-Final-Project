@@ -42,7 +42,7 @@ Final Project/
 
 ## 실행 순서 ("Final Project" 폴더에서)
 
-R 코드 파일은 모두 EUC-KR로 저장돼 있으므로 `Rscript 파일` 대신 `source(파일, encoding = "EUC-KR")`로 실행한다.
+R 코드 파일은 모두 EUC-KR로 저장돼 있으므로 `Rscript 파일` 대신 `source(파일, encoding = "EUC-KR")`로 실행한다. 제출용 `submission/Team15_rcode.R`만은 빌드 스크립트가 한글 문자열을 유니코드 이스케이프로 바꾼 순수 ASCII 파일이라, 인코딩 지정 없이 `source("Team15_rcode.R")`나 `Rscript Team15_rcode.R`로 실행된다.
 
 ```bash
 Rscript -e 'source("code/01_collect_data.R", encoding = "EUC-KR")' # 데이터 수집 (ECOS API 키 필요, 보통은 건너뜀)

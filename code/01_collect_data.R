@@ -5,7 +5,7 @@
 #
 # Builds data/Data_team.csv: one row per calendar day on which Korea or the US
 # traded, with raw daily LEVELS of every series. Derived variables (shock s,
-# target Δy, gaps, z-scores, volatility) are built in the analysis code.
+# target dy, gaps, z-scores, volatility) are built in the analysis code.
 #
 # In the submitted single R file this whole script goes inside
 #   if (FALSE) { ... }
@@ -172,9 +172,9 @@ mpc_dates <- function(years) {
 
 # ---- manual files ----------------------------------------------------------------
 # KRX downloads saved unchanged as data_raw/original/krx_*/<prefix>_<start year>.csv (CP949,
-# first column 일자 "YYYY/MM/DD"). Stacks every chunk and keeps one column:
-#   futures (fut3, fut10): 외국인 합계 = foreign daily net buying, contracts, regular session
-#   vkospi             : 종가 = daily close
+# first column is the date "YYYY/MM/DD"). Stacks every chunk and keeps one column:
+#   futures (fut3, fut10): "foreign total" column = foreign daily net buying, contracts, regular session
+#   vkospi             : "close" column = daily close
 read_krx <- function(prefix, name, col) {
   fs <- list.files(file.path(RAW_DIR, "original"), sprintf("^%s_[0-9]{4}\\.csv$", prefix),
                    full.names = TRUE, recursive = TRUE)   # krx_futures/, krx_vkospi/
@@ -210,7 +210,7 @@ ecos <- list(
   ecos_get("817Y002", "010190000", "kr1y"),       # KTB 1y
   ecos_get("817Y002", "010502000", "cd91"),       # CD 91d
   ecos_get("722Y001", "0101000",   "base_rate"),  # BOK base rate
-  # KRW/USD 15:30 close. Not 731Y001 (매매기준율): that rate is set from the previous
+  # KRW/USD 15:30 close. Not 731Y001 (the "basic rate"): that rate is set from the previous
   # day's trades, so it lags the market by one day.
   ecos_get("731Y003", "0000003",   "krw_usd"),    # KRW/USD close 15:30
   ecos_get("802Y001", "0001000",   "kospi")       # KOSPI

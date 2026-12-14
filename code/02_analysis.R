@@ -7,12 +7,11 @@
 #
 # Run from the "Final Project" folder:
 #   Rscript -e 'source("code/02_analysis.R", encoding = "EUC-KR")'            # everything
-#   STAGE=1 Rscript -e 'source("code/02_analysis.R", encoding = "EUC-KR")'    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
 #
 # Outputs: output/Team_result.RData (rename to <team>_result.RData),
 #          output/tables/*.csv, output/figures/*.png
 #
-# Decisions fixed before estimation (see docs/조건별전이_데이터전처리.md and the data review):
+# Decisions fixed before estimation (see the data preprocessing note in docs/ and the data review):
 #   - All tests are two-sided. The outline's predicted signs are reported next to
 #     each estimate, but a significant opposite sign is read as evidence, not a null.
 #   - Main hypothesis model adds trend and s x trend (trend = standardized date).
@@ -20,32 +19,40 @@
 #     otherwise pick up the trend. The no-trend model is reported alongside.
 #   - Forecasting models (4-5) do not use the trend: a 1,000-day window does not
 #     support extrapolating it.
-#   - Variables follow docs/조건별전이_변수확정_선행연구.md: 3 representatives (H1-H3),
+#   - Variables follow the variable selection note in docs/: 3 representatives (H1-H3),
 #     8 LASSO candidates, and the shock type mon (Hoek, Kamin & Yoldas 2022). mon = 1 when
 #     the NASDAQ return over the same US days as s has the opposite sign to s.
-#   - Design v6 (docs/조건별전이_연구설계_통합안.md) takes precedence:
+#   - Design v6 (design note v6 in docs/) takes precedence:
 #     part 1 = pre-registered model WITHOUT mon, specs A (trend) and B (no trend), plus
 #     C/D with mon as robustness (4-3a); part 3 = N2 FLAT, N3 GARCH-X by shock type,
 #     N5 M4 vs M1, N7 M4 vs M2 (no mon in M1/M2), Holm over the 8 tests.
 #     The older 4-3 tables (with mon) and R1-R11 (spec C base) are kept for reference.
-#   - Design v7 (docs/조건별전이_4부_변동성설계.md, committed before running): part 4 =
+#   - Design v7 (design note v7 in docs/, committed before running): part 4 =
 #     volatility spillover with course models (4-9): GARCH-X with log VIX as a persistent
 #     covariate (V1), s^2 coefficient by VIX regime (V2), rolling GARCH volatility forecasts
 #     compared by QLIKE/DMW (V3, V4); Holm over the 8 tests. VaR, direct multi-horizon
 #     regressions, a 4-variable VAR and cointegration tests are descriptive.
 #     The rolling GARCH forecasts (ugarchroll) take several minutes; a 'parallel' cluster is used.
-#   - Design v8 (docs/미국몫_분해설계.md, committed before running): part 5 = why the US share
+#   - Design v8 (design note v8 in docs/, committed before running): part 5 = why the US share
 #     of KTB yield variance rose. Variance ratio from the baseline regression, 2010-2019 vs
 #     2020-2026, exact logit decomposition into US shock size, pass-through and Korea-specific
 #     variance (4-10); moving block bootstrap (20 days, 1,999 draws), L2-L5 x 2 maturities, Holm
 #     over 8. VAR FEVD by period, GARCH conditional variance ratio and a sup-Wald break in s^2
 #     are descriptive. P5_B sets the number of bootstrap draws (default 1999).
-#   - Design v9 (docs/미국몫_지속성_분산경로설계.md, committed before running): part 6 = does the
+#   - Design v9 (design note v9 in docs/, committed before running): part 6 = does the
 #     stronger pass-through persist, and do US shocks also enter through the variance (4-11).
 #     VAR cumulative responses to a 1 bp US move by period, M1-M2 x 2 maturities, Holm over 4,
 #     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
 #     GARCH-X by period and the variance-channel share VS (descriptive).
 # =============================================================================
+
+# ---- checks before running: R >= 4.1, packages, data file in the working directory ----
+if (getRversion() < "4.1.0") stop("R 4.1 or later is needed (the code uses the |> pipe); it was run on R 4.5.1")
+PKGS <- c("sandwich", "lmtest", "zoo", "urca", "tseries", "glmnet", "strucchange", "rugarch", "ggplot2", "vars")
+miss <- PKGS[!vapply(PKGS, requireNamespace, logical(1), quietly = TRUE)]
+if (length(miss)) stop("Install the missing packages first: install.packages(c(\"", paste(miss, collapse = "\", \""), "\"))")
+if (!file.exists("data/Data_team.csv"))
+  stop("data/Data_team.csv not found in ", getwd(), ". Set the working directory to the folder that holds this file and the csv.")
 
 suppressPackageStartupMessages({
   library(sandwich); library(lmtest); library(zoo)
@@ -55,7 +62,7 @@ suppressPackageStartupMessages({
 
 # ---- 0. settings -----------------------------------------------------------------
 set.seed(2026)
-STAGE   <- as.integer(Sys.getenv("STAGE", "3"))   # 1, 2 or 3 (see 4-0)
+STAGE   <- 3                                       # all analyses (stages 1-2 alone are no longer supported)
 L_NW    <- 9                                       # Newey-West lag: floor(4(T/100)^(2/9))
 W       <- 1000                                    # rolling window (pairs)
 STEP_H  <- 20                                      # heatmap / M3 refit step
@@ -263,9 +270,19 @@ tab2 <- do.call(rbind, lapply(names(base), function(tg) { b <- base[[tg]]
              wald_up_eq_down = b$asym_test["W"], p_up_eq_down = b$asym_test["p"],
              same_day_beta = b$same_day$est[b$same_day$term == "s"], same_day_t = b$same_day$t[b$same_day$term == "s"]) }))
 res$baseline <- base; res$table2 <- tab2; save_tab(tab2, "table2_baseline")
+# same-day coefficient by period (post-hoc check, paper 3.2): if the next-day beta grew only because
+# more of the US move arrived after the Korean close, the same-day coefficient would have fallen
+sd_period <- do.call(rbind, lapply(names(TARGETS), function(tg) {
+  D <- prep(tg, conds = character(0)); D$late <- 1 * (D$date >= as.Date("2020-01-01"))
+  one <- function(x) { m <- lm(dy0 ~ s, x); cf <- coefs(m, V_nw(m)); cf[cf$term == "s", c("est", "t")] }
+  e <- one(D[D$late == 0, ]); l <- one(D[D$late == 1, ])
+  m <- lm(dy0 ~ s * late, D); cf <- coefs(m, V_nw(m)); di <- cf[cf$term == "s:late", ]
+  data.frame(target = tg, same_day_2010_2019 = e$est, t_2010_2019 = e$t, same_day_2020_2026 = l$est, t_2020_2026 = l$t,
+             diff = di$est, t_diff = di$t, p_diff = di$p, row.names = NULL) }))
+res$same_day_period <- sd_period; save_tab(sd_period, "table2c_same_day_by_period")
 # exogeneity check (Granger, the US equation of a VAR): do past Korean changes predict the US shock?
-# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is Δy(t-1), which ends at the Korean close
-# t-1, before any part of s(t); Δy(t) itself is left out because it overlaps s(t) (same-day check).
+# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is dy(t-1), which ends at the Korean close
+# t-1, before any part of s(t); dy(t) itself is left out because it overlaps s(t) (same-day check).
 lagk <- function(x, k) c(rep(NA, k), head(x, -k))
 granger <- do.call(rbind, lapply(names(TARGETS), function(tg) do.call(rbind, lapply(c(1, 5, 10), function(p) {
   D <- prep(tg, conds = character(0)); stopifnot(nrow(D) == nrow(A))     # consecutive pairs, so row lags are pair lags
@@ -351,7 +368,7 @@ Dr <- prep("k10", conds = REPS)
 res$rep_cor <- cor(Dr[, REPS])
 res$rep_vif <- sapply(REPS, function(v) 1 / (1 - summary(lm(reformulate(setdiff(REPS, v), v), Dr))$r.squared))
 
-# ---- 4-3a. Part 1 of design v6 (docs/조건별전이_연구설계_통합안.md, 1-1..1-3) -----------
+# ---- 4-3a. Part 1 of design v6 (design note v6 in docs/, 1-1..1-3) -----------
 # Pre-registered model WITHOUT the shock-type control. Spec A = trend (#12), B = no trend
 # (11-14 outline); C/D add mon (post hoc, robustness). Holm over the 6 tests within a spec;
 # "significant" only if Holm < 0.05 in both A and B. Joint HAC Wald chi2(3) per maturity.
@@ -774,7 +791,7 @@ if (STAGE >= 3) {
   res$n3 <- n3; save_tab(n3, "table8b_n3_garchx")
 }
 
-# ---- 4-9. Part 4 (design v7, docs/조건별전이_4부_변동성설계.md): volatility spillover ----
+# ---- 4-9. Part 4 (design v7, design note v7 in docs/): volatility spillover ----
 # Pre-registered before running (commit 1a76750). Confirmatory: V1-V4 x 2 maturities, Holm 8.
 # Descriptive (no correction): supplementary GARCH-X splits, VaR, direct multi-horizon regressions,
 # 4-variable VAR, cointegration.
@@ -854,7 +871,7 @@ if (STAGE >= 3) {
     DMW <- sqrt(nf) * mean(dt) / sqrt(s0 + 2 * s2); c(DMW = DMW, p_one = pnorm(-DMW))   # H1: model 2 has smaller loss
   }
   qlike <- function(px, h) px / h - log(px / h) - 1
-  cl <- if (requireNamespace("parallel", quietly = TRUE)) parallel::makeCluster(min(4, parallel::detectCores() - 1)) else NULL
+  cl <- if (requireNamespace("parallel", quietly = TRUE)) parallel::makeCluster(max(1, min(4, parallel::detectCores() - 1), na.rm = TRUE)) else NULL
   vf <- list(); vcmp <- list()
   for (tg in names(TARGETS)) {
     D <- prep(tg, conds = character(0)); lv <- raw(D, "vix")
@@ -967,6 +984,7 @@ if (STAGE >= 3) {
   P4$coint <- co
 
   res$part4 <- P4
+  save(res, file = file.path(OUT, "Team_result.RData"))   # interim save (overwritten at the end)
   save_tab(P4$tests, "table9_part4_confirmatory"); save_tab(P4$garchx, "table9b_part4_garchx")
   save_tab(P4$supp, "table9c_part4_supplementary"); save_tab(P4$diag, "table9d_part4_diagnostics")
   save_tab(P4$vol_compare, "table9e_part4_vol_forecast"); save_tab(P4$var, "table9f_part4_var")
@@ -974,7 +992,7 @@ if (STAGE >= 3) {
   save_tab(granger_var, "table9i_part4_var_granger"); save_tab(co, "table9j_part4_cointegration")
 }
 
-# ---- 4-10. Part 5 (design v8, docs/미국몫_분해설계.md): decomposing the rising US share ----
+# ---- 4-10. Part 5 (design v8, design note v8 in docs/): decomposing the rising US share ----
 # Variance ratio VR = b^2 var(s) / (b^2 var(s) + var(e)) from the baseline regression, early
 # (2010-2019) vs late (2020-2026) sample. logit VR difference = 2 dlog|b| + dlog var(s) - dlog var(e),
 # exactly. Moving block bootstrap within each period; L2-L5 x 2 maturities, Holm over 8.
@@ -1029,27 +1047,43 @@ if (STAGE >= 3) {
     # robustness (reported only): block length 10 and 60; late period without 2020
     for (Lb in c(10, 60)) { set.seed(2026); bb <- boot_dec(E$X, E$y, Lt$X, Lt$y, Lb, B5)
       rob[[paste(tg, Lb)]] <- data.frame(target = tg, check = paste0("block ", Lb), t(d0),
-        p_L2 = p_one(d0[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d0[["C_beta"]], bb[, "C_beta"]),
+        p_L1 = p_one(d0[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d0[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d0[["C_beta"]], bb[, "C_beta"]),
         p_L4 = p_two(d0[["C_e"]], bb[, "C_e"]), p_L5 = p_one(th5, bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL) }
     L2 <- mk(D[D$date >= SPLIT & format(D$date, "%Y") != "2020", ])
     d2 <- dec(se, vr_stats(L2$X, L2$y)); set.seed(2026); bb <- boot_dec(E$X, E$y, L2$X, L2$y, 20, B5)
     rob[[paste(tg, "no2020")]] <- data.frame(target = tg, check = "late period without 2020", t(d2),
-      p_L2 = p_one(d2[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d2[["C_beta"]], bb[, "C_beta"]),
+      p_L1 = p_one(d2[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d2[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d2[["C_beta"]], bb[, "C_beta"]),
       p_L4 = p_two(d2[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d2[["C_s"]] - d2[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
     # early period without 2010 (post-hoc check recorded 11-30 before running, reported only)
     E2 <- mk(D[D$date < SPLIT & format(D$date, "%Y") != "2010", ])
     se2 <- vr_stats(E2$X, E2$y); early2[[tg]] <- se2
     d4 <- dec(se2, sl); set.seed(2026); bb <- boot_dec(E2$X, E2$y, Lt$X, Lt$y, 20, B5)
     rob[[paste(tg, "no2010")]] <- data.frame(target = tg, check = "early period without 2010", t(d4),
-      p_L2 = p_one(d4[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d4[["C_beta"]], bb[, "C_beta"]),
+      p_L1 = p_one(d4[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d4[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d4[["C_beta"]], bb[, "C_beta"]),
       p_L4 = p_two(d4[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d4[["C_s"]] - d4[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    # post-hoc sample checks added after review (12-14), reported only: late period without the
+    # 2022-2024 tightening; the same with 2010 also dropped; early period starting after the
+    # 10-year beta break found by sup-Wald (R4, 2012-08), or at the start of 2012
+    yr <- format(D$date, "%Y"); no2224 <- !yr %in% c("2022", "2023", "2024")
+    brk10 <- as.Date(res$supwald$break_date[res$supwald$target == "k10"])
+    ph <- list("late period without 2022-2024" = list(e = D$date < SPLIT, l = D$date >= SPLIT & no2224),
+               "early without 2010, late without 2022-2024" = list(e = D$date < SPLIT & yr != "2010", l = D$date >= SPLIT & no2224),
+               "early period from 2012-01-01" = list(e = D$date < SPLIT & D$date >= as.Date("2012-01-01"), l = D$date >= SPLIT),
+               "early period after the 10y beta break" = list(e = D$date < SPLIT & D$date > brk10, l = D$date >= SPLIT))
+    for (lab in names(ph)) {
+      Ex <- mk(D[ph[[lab]]$e, ]); Lx <- mk(D[ph[[lab]]$l, ])
+      dx <- dec(vr_stats(Ex$X, Ex$y), vr_stats(Lx$X, Lx$y)); set.seed(2026); bb <- boot_dec(Ex$X, Ex$y, Lx$X, Lx$y, 20, B5)
+      rob[[paste(tg, lab)]] <- data.frame(target = tg, check = lab, t(dx),
+        p_L1 = p_one(dx[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(dx[["C_s"]], bb[, "C_s"]), p_L3 = p_two(dx[["C_beta"]], bb[, "C_beta"]),
+        p_L4 = p_two(dx[["C_e"]], bb[, "C_e"]), p_L5 = p_one(dx[["C_s"]] - dx[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    }
     # same-maturity shock for the 3y target (pre-registered 11-30, reported only)
     if (tg == "k3") {
       D3 <- prep(tg, conds = character(0), shock = "us3y")
       E3 <- mk(D3[D3$date < SPLIT, ]); L3 <- mk(D3[D3$date >= SPLIT, ])
       d3 <- dec(vr_stats(E3$X, E3$y), vr_stats(L3$X, L3$y)); set.seed(2026); bb <- boot_dec(E3$X, E3$y, L3$X, L3$y, 20, B5)
       rob[[paste(tg, "us3y")]] <- data.frame(target = tg, check = "shock us3y", t(d3),
-        p_L2 = p_one(d3[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d3[["C_beta"]], bb[, "C_beta"]),
+        p_L1 = p_one(d3[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d3[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d3[["C_beta"]], bb[, "C_beta"]),
         p_L4 = p_two(d3[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d3[["C_s"]] - d3[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
     }
   }
@@ -1106,6 +1140,14 @@ if (STAGE >= 3) {
                               c_e = -log(mhe / mean(mhe)), row.names = NULL)
   }
   P5$cond_vr <- do.call(rbind, cvr); P5$cond_vr_year <- do.call(rbind, cyear)
+  # paper section 6: the yearly terms averaged over 2020-2026 minus 2010-2019 (post-hoc, descriptive),
+  # with all years, without 2010, and without 2010 and 2022-2024
+  yr_dec <- function(tg, drop) { x <- P5$cond_vr_year[P5$cond_vr_year$target == tg & !P5$cond_vr_year$year %in% drop, ]
+    m <- function(v) mean(v[x$year >= 2020]) - mean(v[x$year < 2020])
+    data.frame(target = tg, years_dropped = if (length(drop)) paste(drop, collapse = " ") else "none",
+               C_s = m(log(x$mean_h_s)), C_beta = m(2 * log(abs(x$beta))), C_e = -m(log(x$mean_h_e)), row.names = NULL) }
+  P5$year_decomp <- do.call(rbind, lapply(names(TARGETS), function(tg)
+    rbind(yr_dec(tg, NULL), yr_dec(tg, 2010), yr_dec(tg, c(2010, 2022:2024)))))
 
   # ---- break in the size of US shocks (LN1), descriptive: sup-Wald on the mean of s^2, HAC ----
   # (s = 0 on some days, so the test is on s^2 itself rather than log s^2)
@@ -1122,9 +1164,11 @@ if (STAGE >= 3) {
   save_tab(P5$tests, "table10_part5_confirmatory"); save_tab(P5$period_stats, "table10b_part5_period_stats")
   save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$counterfactual, "table10g_part5_counterfactual"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
+  save_tab(P5$year_decomp, "table10h_part5_year_decomposition")
+  save(res, file = file.path(OUT, "Team_result.RData"))   # interim save (overwritten at the end)
 }
 
-# ---- 4-11. Part 6 (design v9, docs/미국몫_지속성_분산경로설계.md): persistence and variance channel ----
+# ---- 4-11. Part 6 (design v9, design note v9 in docs/): persistence and variance channel ----
 # M: 4-variable VAR (part 5 specification) by period, paired US yield first in the Cholesky order,
 # cumulative response of the KTB yield to a 1 bp US move over 1..10 days; M1 dCIRF(10) > 0,
 # M2 dD != 0 with D = CIRF(10) - CIRF(1); moving block bootstrap as in part 5, Holm over 4.
@@ -1257,6 +1301,7 @@ if (STAGE >= 3) {
   P6$variance_channel <- do.call(rbind, gtab)
 
   res$part6 <- P6
+  save(res, file = file.path(OUT, "Team_result.RData"))   # interim save (overwritten at the end)
   save_tab(P6$tests, "table11_part6_confirmatory"); save_tab(P6$cirf, "table11b_part6_cirf")
   save_tab(P6$robustness, "table11c_part6_robustness"); save_tab(P6$direct, "table11d_part6_direct")
   save_tab(P6$variance_channel, "table11e_part6_variance_channel"); save_tab(P6$var_roots, "table11f_part6_var_roots")
@@ -1341,7 +1386,7 @@ if (STAGE >= 2) {
   save_fig(p7, "figure7_robustness", 11, 5.5)
 }
 
-# ---- paper tables 1-6 (report outline, docs/조건별전이_보고서_구성안.md) ---------
+# ---- paper tables 1-6 (report outline, the report outline in docs/) ---------
 # Main-text tables of the paper. Built only from res, so every number equals one in the
 # tables above. Files: output/tables/paper_table*.csv; list: res$paper.
 message("paper tables")
@@ -1422,7 +1467,8 @@ if (!is.null(res$robustness)) {
   pt$table6 <- do.call(rbind, t6)
 }
 res$paper <- pt
-for (nm in names(pt)) save_tab(pt[[nm]], paste0("paper_", nm))
+# paper_table3 is the paper's appendix table B1; paper_table4-6 are older tables not in the final paper
+for (nm in names(pt)) save_tab(pt[[nm]], paste0("paper_", sub("^table3", "tableB1", nm)))
 
 # ---- save -------------------------------------------------------------------------
 res$pairs <- A

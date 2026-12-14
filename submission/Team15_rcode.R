@@ -1,38 +1,69 @@
 # =============================================================================
 # Team15_rcode.R  (FE Final Project, single submission file)
-# Paper: 국고채 금리의 미국 의존은 왜 커졌나: 충격 확대와 전이 강화의 분해
+# Paper: Why Has Korea's Dependence on U.S. Yields Grown? Larger Shocks versus Stronger Pass-Through
 #
-# HOW TO RUN: this file is saved in EUC-KR. Put it and the csv in one folder, start R there and run
-#   source("Team15_rcode.R", encoding = "EUC-KR")
-#   or from a shell:  Rscript -e 'source("Team15_rcode.R", encoding = "EUC-KR")'
-#   (about 10-30 minutes). Everything is written under output/; all csv files below are in output/tables/.
+# HOW TO RUN
+#   1. Put this file and the csv in one folder, with the csv named exactly Data_team15.csv
+#      (if the download renamed it, e.g. 'Data_team15 (1).csv', rename it back).
+#   2. Start R (4.1 or later; run here on R 4.5.1) with that folder as the working directory
+#      (RStudio: Session > Set Working Directory > To Source File Location), install the packages
+#      below if needed, and run
+#        source("Team15_rcode.R")
+#      or from a shell:  Rscript Team15_rcode.R
+#      The file is plain ASCII, so no encoding argument is needed. It takes about 10-30 minutes.
+#   3. Everything is written under output/: the result file, csv tables in output/tables/,
+#      and the paper's figures and tables in output/figures/ and output/report/.
+#   To compare with the paper, open output/report/paper_tables.html: it shows every table and
+#   figure of the paper in paper order and numbering, with the same captions and notes.
+#   Part 3 alone (figures and tables) runs in a few seconds from the submitted result file:
+#   put Team15_result.RData in output/ and run the code from the line "Part 3: paper figures and tables".
+#
+# PARTS
 # Part 1 (inside if (FALSE)): data collection. Needs an ECOS API key and the manual
 #   KRX/FSS files, so it is not run by default. It produced the submitted csv.
 # Part 2: all analyses, starting from the csv -> output/Team15_result.RData (list 'res')
-#   and output/tables/*.csv.
+#   and output/tables/*.csv. Parts 1-4 of the analysis are supporting checks and appendix B;
+#   parts 5 and 6 are the main text. Files not listed below are supporting outputs.
 # Part 3: the paper's figures and tables -> output/figures/paper_figure*.svg and
-#   output/report/paper_tables.html (all tables in paper order, with captions and notes).
+#   output/report/paper_tables.html.
 # R packages: sandwich, lmtest, zoo, urca, tseries, glmnet, strucchange, rugarch, ggplot2, vars
 #   (parallel, from base R, speeds up the rolling GARCH forecasts). Random seed: set.seed(2026).
-# Comments that cite docs/*.md refer to the authors' design notes, written and committed
+# Comments that cite design notes (v6-v9) refer to the authors' notes, written and committed
 #   before each analysis was run; they are not part of the submission.
 #
-# WHERE EACH PAPER ITEM COMES FROM
+# DATA: Data_team15.csv, one row per calendar day on which Korea or the US traded (levels, raw).
+#   date; kr_open, us_open = 1 if that market traded
+#   kr3y, kr10y, kr1y: Korean government bond (KTB) yields, % (ECOS); cd91: 91-day CD rate, %;
+#     base_rate: Bank of Korea base rate, %; krw_usd: KRW per USD, 15:30 close; kospi: KOSPI
+#   us2y, us3y, us5y, us10y, us3m: US Treasury yields, % (FRED); effr: effective fed funds rate;
+#     vix: VIX; usd_idx: broad dollar index; baa_spread: Baa - 10y spread; nasdaq: NASDAQ composite
+#   tp_kw, tp_acm: US 10y term premium (Kim-Wright, FRED; ACM, NY Fed)
+#   fut3_net, fut10_net: foreign net buying of 3y / 10y KTB futures, contracts (KRX);
+#     fgn_share: foreign holding share of listed KTBs (FSS, monthly); vkospi: VKOSPI (KRX)
+#   fomc_day: US date of an FOMC statement; mpc_day: Korean date of a BOK rate decision;
+#     next_mpc: date of the next BOK rate decision
+#   The main text uses date, kr_open, us_open, kr3y, kr10y, us2y, us3y, us10y, nasdaq and the
+#   meeting dates; the other columns are used only in appendix B and supporting checks.
+#
+# WHERE EACH PAPER ITEM COMES FROM (csv files in output/tables/)
 #   Fig. 1  paper_figure1_timing.svg       res$alignment_case
 #   Fig. 2  paper_figure2_rolling.svg      res$rolling_beta
-#   Fig. 3  paper_figure3_us_share.svg     res$part5 (var_fevd, cond_vr_year)
+#   Fig. 3  paper_figure3_us_share.svg     (a) res$part4$var_model$rolling_fevd, (b) res$part5$cond_vr_year
 #   Fig. 4  paper_figure4_persistence.svg  res$part6 (cirf, direct)
 #   Tab. 1  paper_table1.csv               Tab. 2  paper_table2.csv
-#   Tab. 3  table10_part5_confirmatory.csv, table10b_part5_period_stats.csv, table10d_part5_var_fevd.csv,
-#           table10e_part5_conditional_vr_year.csv (Fig. 3)
+#   Sec. 3.2 same-day coefficient by period  table2c_same_day_by_period.csv
+#   Tab. 3  table10_part5_confirmatory.csv, table10b_part5_period_stats.csv, table10d_part5_var_fevd.csv;
+#           the 'GARCH' column is the period mean of res$part5$cond_vr, computed in Part 3
 #   Sec. 5.2 counterfactual shares        table10g_part5_counterfactual.csv
 #   Tab. 4  table11_part6_confirmatory.csv, table11b_part6_cirf.csv, table11d_part6_direct.csv
-#   Tab. 5  table11e_part6_variance_channel.csv
-#   Sec. 6  table10c_part5_robustness.csv, table11c_part6_robustness.csv
+#   Tab. 5  table11e_part6_variance_channel.csv (VR_star = mean and variance channels together)
+#   Sec. 6  table10c_part5_robustness.csv (sample and block checks), table10h_part5_year_decomposition.csv,
+#           table11c_part6_robustness.csv
 #   Tab. A1 appendixA_unit_root.csv  Tab. A2 granger_exogeneity.csv
 #   Tab. A3 diagnostics.csv, table11e_part6_variance_channel.csv, table11f_part6_var_roots.csv,
 #           table9j_part4_cointegration.csv
-#   Tab. B1 paper_table3.csv
+#   Tab. B1 paper_tableB1.csv; other appendix B results: table2b_shock_type.csv,
+#           table8_part3_holm.csv, table9_part4_confirmatory.csv, table9e_part4_vol_forecast.csv
 # =============================================================================
 
 if (FALSE) {
@@ -43,14 +74,14 @@ if (FALSE) {
 #
 # Builds data/Data_team.csv: one row per calendar day on which Korea or the US
 # traded, with raw daily LEVELS of every series. Derived variables (shock s,
-# target Δy, gaps, z-scores, volatility) are built in the analysis code.
+# target dy, gaps, z-scores, volatility) are built in the analysis code.
 #
 # In the submitted single R file this whole script goes inside
 #   if (FALSE) { ... }
 # so the TA can start from the csv without API keys.
 #
 # Not run by default (see the header of this file). In the repository it ran as:
-#   Rscript -e 'source("code/01_collect_data.R", encoding = "EUC-KR")'
+#   Rscript -e 'source("code/01_collect_data.R")'
 #
 # Requirements
 #   - ECOS API key in the environment variable ECOS_API_KEY
@@ -199,7 +230,7 @@ mpc_dates <- function(years) {
   for (y in years) {
     url <- sprintf("https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?mtgSe=A&menuNo=200755&pYear=%d", y)
     txt <- content(RETRY("GET", url, UA, times = 3, timeout(60)), "text", encoding = "UTF-8")
-    md  <- regmatches(txt, gregexpr("[0-9]{2}월 [0-9]{2}일\\(", txt))[[1]]
+    md  <- regmatches(txt, gregexpr("[0-9]{2}\u{C6D4} [0-9]{2}\u{C77C}\\(", txt))[[1]]
     if (length(md) == 0) warning("No MPC dates found for ", y)
     mm <- as.integer(substr(md, 1, 2)); dd <- as.integer(substr(md, 5, 6))
     out <- c(out, as.Date(sprintf("%d-%02d-%02d", y, mm, dd)))
@@ -210,9 +241,9 @@ mpc_dates <- function(years) {
 
 # ---- manual files ----------------------------------------------------------------
 # KRX downloads saved unchanged as data_raw/original/krx_*/<prefix>_<start year>.csv (CP949,
-# first column 일자 "YYYY/MM/DD"). Stacks every chunk and keeps one column:
-#   futures (fut3, fut10): 외국인 합계 = foreign daily net buying, contracts, regular session
-#   vkospi             : 종가 = daily close
+# first column is the date "YYYY/MM/DD"). Stacks every chunk and keeps one column:
+#   futures (fut3, fut10): "foreign total" column = foreign daily net buying, contracts, regular session
+#   vkospi             : "close" column = daily close
 read_krx <- function(prefix, name, col) {
   fs <- list.files(file.path(RAW_DIR, "original"), sprintf("^%s_[0-9]{4}\\.csv$", prefix),
                    full.names = TRUE, recursive = TRUE)   # krx_futures/, krx_vkospi/
@@ -248,7 +279,7 @@ ecos <- list(
   ecos_get("817Y002", "010190000", "kr1y"),       # KTB 1y
   ecos_get("817Y002", "010502000", "cd91"),       # CD 91d
   ecos_get("722Y001", "0101000",   "base_rate"),  # BOK base rate
-  # KRW/USD 15:30 close. Not 731Y001 (매매기준율): that rate is set from the previous
+  # KRW/USD 15:30 close. Not 731Y001 (the "basic rate"): that rate is set from the previous
   # day's trades, so it lags the market by one day.
   ecos_get("731Y003", "0000003",   "krw_usd"),    # KRW/USD close 15:30
   ecos_get("802Y001", "0001000",   "kospi")       # KOSPI
@@ -281,8 +312,8 @@ mpc_all <- mpc                                   # keeps scheduled meetings afte
 mpc  <- mpc[mpc >= START & mpc <= END]
 
 message("Manual files ...")
-krx_files <- list(fut3 = c("fut3_net", "외국인 합계"), fut10 = c("fut10_net", "외국인 합계"),
-                  vkospi = c("vkospi", "종가"))
+krx_files <- list(fut3 = c("fut3_net", "\u{C678}\u{AD6D}\u{C778} \u{D569}\u{ACC4}"), fut10 = c("fut10_net", "\u{C678}\u{AD6D}\u{C778} \u{D569}\u{ACC4}"),
+                  vkospi = c("vkospi", "\u{C885}\u{AC00}"))
 krx <- Filter(Negate(is.null), lapply(names(krx_files), function(p) {
   d <- read_krx(p, krx_files[[p]][1], krx_files[[p]][2])
   if (is.null(d)) warning("No data_raw/original/", p, "_*.csv files: ",
@@ -367,13 +398,12 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 # order in which analyses were fixed before estimation.
 #
 # Run from the folder holding this file and the csv:
-#   Rscript -e 'source("Team15_rcode.R", encoding = "EUC-KR")'            # everything
-#   STAGE=1 Rscript -e 'source("Team15_rcode.R", encoding = "EUC-KR")'    # 1st-round analyses only (4-1..4-5 M0-M2, 4-7)
+#   Rscript -e 'source("Team15_rcode.R")'            # everything
 #
 # Outputs: output/Team15_result.RData,
 #          output/tables/*.csv, output/figures/*.png
 #
-# Decisions fixed before estimation (see docs/조건별전이_데이터전처리.md and the data review):
+# Decisions fixed before estimation (see the data preprocessing note in docs/ and the data review):
 #   - All tests are two-sided. The outline's predicted signs are reported next to
 #     each estimate, but a significant opposite sign is read as evidence, not a null.
 #   - Main hypothesis model adds trend and s x trend (trend = standardized date).
@@ -381,32 +411,40 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 #     otherwise pick up the trend. The no-trend model is reported alongside.
 #   - Forecasting models (4-5) do not use the trend: a 1,000-day window does not
 #     support extrapolating it.
-#   - Variables follow docs/조건별전이_변수확정_선행연구.md: 3 representatives (H1-H3),
+#   - Variables follow the variable selection note in docs/: 3 representatives (H1-H3),
 #     8 LASSO candidates, and the shock type mon (Hoek, Kamin & Yoldas 2022). mon = 1 when
 #     the NASDAQ return over the same US days as s has the opposite sign to s.
-#   - Design v6 (docs/조건별전이_연구설계_통합안.md) takes precedence:
+#   - Design v6 (design note v6 in docs/) takes precedence:
 #     part 1 = pre-registered model WITHOUT mon, specs A (trend) and B (no trend), plus
 #     C/D with mon as robustness (4-3a); part 3 = N2 FLAT, N3 GARCH-X by shock type,
 #     N5 M4 vs M1, N7 M4 vs M2 (no mon in M1/M2), Holm over the 8 tests.
 #     The older 4-3 tables (with mon) and R1-R11 (spec C base) are kept for reference.
-#   - Design v7 (docs/조건별전이_4부_변동성설계.md, committed before running): part 4 =
+#   - Design v7 (design note v7 in docs/, committed before running): part 4 =
 #     volatility spillover with course models (4-9): GARCH-X with log VIX as a persistent
 #     covariate (V1), s^2 coefficient by VIX regime (V2), rolling GARCH volatility forecasts
 #     compared by QLIKE/DMW (V3, V4); Holm over the 8 tests. VaR, direct multi-horizon
 #     regressions, a 4-variable VAR and cointegration tests are descriptive.
 #     The rolling GARCH forecasts (ugarchroll) take several minutes; a 'parallel' cluster is used.
-#   - Design v8 (docs/미국몫_분해설계.md, committed before running): part 5 = why the US share
+#   - Design v8 (design note v8 in docs/, committed before running): part 5 = why the US share
 #     of KTB yield variance rose. Variance ratio from the baseline regression, 2010-2019 vs
 #     2020-2026, exact logit decomposition into US shock size, pass-through and Korea-specific
 #     variance (4-10); moving block bootstrap (20 days, 1,999 draws), L2-L5 x 2 maturities, Holm
 #     over 8. VAR FEVD by period, GARCH conditional variance ratio and a sup-Wald break in s^2
 #     are descriptive. P5_B sets the number of bootstrap draws (default 1999).
-#   - Design v9 (docs/미국몫_지속성_분산경로설계.md, committed before running): part 6 = does the
+#   - Design v9 (design note v9 in docs/, committed before running): part 6 = does the
 #     stronger pass-through persist, and do US shocks also enter through the variance (4-11).
 #     VAR cumulative responses to a 1 bp US move by period, M1-M2 x 2 maturities, Holm over 4,
 #     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
 #     GARCH-X by period and the variance-channel share VS (descriptive).
 # =============================================================================
+
+# ---- checks before running: R >= 4.1, packages, data file in the working directory ----
+if (getRversion() < "4.1.0") stop("R 4.1 or later is needed (the code uses the |> pipe); it was run on R 4.5.1")
+PKGS <- c("sandwich", "lmtest", "zoo", "urca", "tseries", "glmnet", "strucchange", "rugarch", "ggplot2", "vars")
+miss <- PKGS[!vapply(PKGS, requireNamespace, logical(1), quietly = TRUE)]
+if (length(miss)) stop("Install the missing packages first: install.packages(c(\"", paste(miss, collapse = "\", \""), "\"))")
+if (!file.exists("Data_team15.csv"))
+  stop("Data_team15.csv not found in ", getwd(), ". Set the working directory to the folder that holds this file and the csv.")
 
 suppressPackageStartupMessages({
   library(sandwich); library(lmtest); library(zoo)
@@ -416,7 +454,7 @@ suppressPackageStartupMessages({
 
 # ---- 0. settings -----------------------------------------------------------------
 set.seed(2026)
-STAGE   <- as.integer(Sys.getenv("STAGE", "3"))   # 1, 2 or 3 (see 4-0)
+STAGE   <- 3                                       # all analyses (stages 1-2 alone are no longer supported)
 L_NW    <- 9                                       # Newey-West lag: floor(4(T/100)^(2/9))
 W       <- 1000                                    # rolling window (pairs)
 STEP_H  <- 20                                      # heatmap / M3 refit step
@@ -624,9 +662,19 @@ tab2 <- do.call(rbind, lapply(names(base), function(tg) { b <- base[[tg]]
              wald_up_eq_down = b$asym_test["W"], p_up_eq_down = b$asym_test["p"],
              same_day_beta = b$same_day$est[b$same_day$term == "s"], same_day_t = b$same_day$t[b$same_day$term == "s"]) }))
 res$baseline <- base; res$table2 <- tab2; save_tab(tab2, "table2_baseline")
+# same-day coefficient by period (post-hoc check, paper 3.2): if the next-day beta grew only because
+# more of the US move arrived after the Korean close, the same-day coefficient would have fallen
+sd_period <- do.call(rbind, lapply(names(TARGETS), function(tg) {
+  D <- prep(tg, conds = character(0)); D$late <- 1 * (D$date >= as.Date("2020-01-01"))
+  one <- function(x) { m <- lm(dy0 ~ s, x); cf <- coefs(m, V_nw(m)); cf[cf$term == "s", c("est", "t")] }
+  e <- one(D[D$late == 0, ]); l <- one(D[D$late == 1, ])
+  m <- lm(dy0 ~ s * late, D); cf <- coefs(m, V_nw(m)); di <- cf[cf$term == "s:late", ]
+  data.frame(target = tg, same_day_2010_2019 = e$est, t_2010_2019 = e$t, same_day_2020_2026 = l$est, t_2020_2026 = l$t,
+             diff = di$est, t_diff = di$t, p_diff = di$p, row.names = NULL) }))
+res$same_day_period <- sd_period; save_tab(sd_period, "table2c_same_day_by_period")
 # exogeneity check (Granger, the US equation of a VAR): do past Korean changes predict the US shock?
-# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is Δy(t-1), which ends at the Korean close
-# t-1, before any part of s(t); Δy(t) itself is left out because it overlaps s(t) (same-day check).
+# s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is dy(t-1), which ends at the Korean close
+# t-1, before any part of s(t); dy(t) itself is left out because it overlaps s(t) (same-day check).
 lagk <- function(x, k) c(rep(NA, k), head(x, -k))
 granger <- do.call(rbind, lapply(names(TARGETS), function(tg) do.call(rbind, lapply(c(1, 5, 10), function(p) {
   D <- prep(tg, conds = character(0)); stopifnot(nrow(D) == nrow(A))     # consecutive pairs, so row lags are pair lags
@@ -712,7 +760,7 @@ Dr <- prep("k10", conds = REPS)
 res$rep_cor <- cor(Dr[, REPS])
 res$rep_vif <- sapply(REPS, function(v) 1 / (1 - summary(lm(reformulate(setdiff(REPS, v), v), Dr))$r.squared))
 
-# ---- 4-3a. Part 1 of design v6 (docs/조건별전이_연구설계_통합안.md, 1-1..1-3) -----------
+# ---- 4-3a. Part 1 of design v6 (design note v6 in docs/, 1-1..1-3) -----------
 # Pre-registered model WITHOUT the shock-type control. Spec A = trend (#12), B = no trend
 # (11-14 outline); C/D add mon (post hoc, robustness). Holm over the 6 tests within a spec;
 # "significant" only if Holm < 0.05 in both A and B. Joint HAC Wald chi2(3) per maturity.
@@ -1135,7 +1183,7 @@ if (STAGE >= 3) {
   res$n3 <- n3; save_tab(n3, "table8b_n3_garchx")
 }
 
-# ---- 4-9. Part 4 (design v7, docs/조건별전이_4부_변동성설계.md): volatility spillover ----
+# ---- 4-9. Part 4 (design v7, design note v7 in docs/): volatility spillover ----
 # Pre-registered before running (commit 1a76750). Confirmatory: V1-V4 x 2 maturities, Holm 8.
 # Descriptive (no correction): supplementary GARCH-X splits, VaR, direct multi-horizon regressions,
 # 4-variable VAR, cointegration.
@@ -1215,7 +1263,7 @@ if (STAGE >= 3) {
     DMW <- sqrt(nf) * mean(dt) / sqrt(s0 + 2 * s2); c(DMW = DMW, p_one = pnorm(-DMW))   # H1: model 2 has smaller loss
   }
   qlike <- function(px, h) px / h - log(px / h) - 1
-  cl <- if (requireNamespace("parallel", quietly = TRUE)) parallel::makeCluster(min(4, parallel::detectCores() - 1)) else NULL
+  cl <- if (requireNamespace("parallel", quietly = TRUE)) parallel::makeCluster(max(1, min(4, parallel::detectCores() - 1), na.rm = TRUE)) else NULL
   vf <- list(); vcmp <- list()
   for (tg in names(TARGETS)) {
     D <- prep(tg, conds = character(0)); lv <- raw(D, "vix")
@@ -1328,6 +1376,7 @@ if (STAGE >= 3) {
   P4$coint <- co
 
   res$part4 <- P4
+  save(res, file = file.path(OUT, "Team15_result.RData"))   # interim save (overwritten at the end)
   save_tab(P4$tests, "table9_part4_confirmatory"); save_tab(P4$garchx, "table9b_part4_garchx")
   save_tab(P4$supp, "table9c_part4_supplementary"); save_tab(P4$diag, "table9d_part4_diagnostics")
   save_tab(P4$vol_compare, "table9e_part4_vol_forecast"); save_tab(P4$var, "table9f_part4_var")
@@ -1335,7 +1384,7 @@ if (STAGE >= 3) {
   save_tab(granger_var, "table9i_part4_var_granger"); save_tab(co, "table9j_part4_cointegration")
 }
 
-# ---- 4-10. Part 5 (design v8, docs/미국몫_분해설계.md): decomposing the rising US share ----
+# ---- 4-10. Part 5 (design v8, design note v8 in docs/): decomposing the rising US share ----
 # Variance ratio VR = b^2 var(s) / (b^2 var(s) + var(e)) from the baseline regression, early
 # (2010-2019) vs late (2020-2026) sample. logit VR difference = 2 dlog|b| + dlog var(s) - dlog var(e),
 # exactly. Moving block bootstrap within each period; L2-L5 x 2 maturities, Holm over 8.
@@ -1390,27 +1439,43 @@ if (STAGE >= 3) {
     # robustness (reported only): block length 10 and 60; late period without 2020
     for (Lb in c(10, 60)) { set.seed(2026); bb <- boot_dec(E$X, E$y, Lt$X, Lt$y, Lb, B5)
       rob[[paste(tg, Lb)]] <- data.frame(target = tg, check = paste0("block ", Lb), t(d0),
-        p_L2 = p_one(d0[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d0[["C_beta"]], bb[, "C_beta"]),
+        p_L1 = p_one(d0[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d0[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d0[["C_beta"]], bb[, "C_beta"]),
         p_L4 = p_two(d0[["C_e"]], bb[, "C_e"]), p_L5 = p_one(th5, bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL) }
     L2 <- mk(D[D$date >= SPLIT & format(D$date, "%Y") != "2020", ])
     d2 <- dec(se, vr_stats(L2$X, L2$y)); set.seed(2026); bb <- boot_dec(E$X, E$y, L2$X, L2$y, 20, B5)
     rob[[paste(tg, "no2020")]] <- data.frame(target = tg, check = "late period without 2020", t(d2),
-      p_L2 = p_one(d2[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d2[["C_beta"]], bb[, "C_beta"]),
+      p_L1 = p_one(d2[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d2[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d2[["C_beta"]], bb[, "C_beta"]),
       p_L4 = p_two(d2[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d2[["C_s"]] - d2[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
     # early period without 2010 (post-hoc check recorded 11-30 before running, reported only)
     E2 <- mk(D[D$date < SPLIT & format(D$date, "%Y") != "2010", ])
     se2 <- vr_stats(E2$X, E2$y); early2[[tg]] <- se2
     d4 <- dec(se2, sl); set.seed(2026); bb <- boot_dec(E2$X, E2$y, Lt$X, Lt$y, 20, B5)
     rob[[paste(tg, "no2010")]] <- data.frame(target = tg, check = "early period without 2010", t(d4),
-      p_L2 = p_one(d4[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d4[["C_beta"]], bb[, "C_beta"]),
+      p_L1 = p_one(d4[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d4[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d4[["C_beta"]], bb[, "C_beta"]),
       p_L4 = p_two(d4[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d4[["C_s"]] - d4[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    # post-hoc sample checks added after review (12-14), reported only: late period without the
+    # 2022-2024 tightening; the same with 2010 also dropped; early period starting after the
+    # 10-year beta break found by sup-Wald (R4, 2012-08), or at the start of 2012
+    yr <- format(D$date, "%Y"); no2224 <- !yr %in% c("2022", "2023", "2024")
+    brk10 <- as.Date(res$supwald$break_date[res$supwald$target == "k10"])
+    ph <- list("late period without 2022-2024" = list(e = D$date < SPLIT, l = D$date >= SPLIT & no2224),
+               "early without 2010, late without 2022-2024" = list(e = D$date < SPLIT & yr != "2010", l = D$date >= SPLIT & no2224),
+               "early period from 2012-01-01" = list(e = D$date < SPLIT & D$date >= as.Date("2012-01-01"), l = D$date >= SPLIT),
+               "early period after the 10y beta break" = list(e = D$date < SPLIT & D$date > brk10, l = D$date >= SPLIT))
+    for (lab in names(ph)) {
+      Ex <- mk(D[ph[[lab]]$e, ]); Lx <- mk(D[ph[[lab]]$l, ])
+      dx <- dec(vr_stats(Ex$X, Ex$y), vr_stats(Lx$X, Lx$y)); set.seed(2026); bb <- boot_dec(Ex$X, Ex$y, Lx$X, Lx$y, 20, B5)
+      rob[[paste(tg, lab)]] <- data.frame(target = tg, check = lab, t(dx),
+        p_L1 = p_one(dx[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(dx[["C_s"]], bb[, "C_s"]), p_L3 = p_two(dx[["C_beta"]], bb[, "C_beta"]),
+        p_L4 = p_two(dx[["C_e"]], bb[, "C_e"]), p_L5 = p_one(dx[["C_s"]] - dx[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
+    }
     # same-maturity shock for the 3y target (pre-registered 11-30, reported only)
     if (tg == "k3") {
       D3 <- prep(tg, conds = character(0), shock = "us3y")
       E3 <- mk(D3[D3$date < SPLIT, ]); L3 <- mk(D3[D3$date >= SPLIT, ])
       d3 <- dec(vr_stats(E3$X, E3$y), vr_stats(L3$X, L3$y)); set.seed(2026); bb <- boot_dec(E3$X, E3$y, L3$X, L3$y, 20, B5)
       rob[[paste(tg, "us3y")]] <- data.frame(target = tg, check = "shock us3y", t(d3),
-        p_L2 = p_one(d3[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d3[["C_beta"]], bb[, "C_beta"]),
+        p_L1 = p_one(d3[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(d3[["C_s"]], bb[, "C_s"]), p_L3 = p_two(d3[["C_beta"]], bb[, "C_beta"]),
         p_L4 = p_two(d3[["C_e"]], bb[, "C_e"]), p_L5 = p_one(d3[["C_s"]] - d3[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
     }
   }
@@ -1467,6 +1532,14 @@ if (STAGE >= 3) {
                               c_e = -log(mhe / mean(mhe)), row.names = NULL)
   }
   P5$cond_vr <- do.call(rbind, cvr); P5$cond_vr_year <- do.call(rbind, cyear)
+  # paper section 6: the yearly terms averaged over 2020-2026 minus 2010-2019 (post-hoc, descriptive),
+  # with all years, without 2010, and without 2010 and 2022-2024
+  yr_dec <- function(tg, drop) { x <- P5$cond_vr_year[P5$cond_vr_year$target == tg & !P5$cond_vr_year$year %in% drop, ]
+    m <- function(v) mean(v[x$year >= 2020]) - mean(v[x$year < 2020])
+    data.frame(target = tg, years_dropped = if (length(drop)) paste(drop, collapse = " ") else "none",
+               C_s = m(log(x$mean_h_s)), C_beta = m(2 * log(abs(x$beta))), C_e = -m(log(x$mean_h_e)), row.names = NULL) }
+  P5$year_decomp <- do.call(rbind, lapply(names(TARGETS), function(tg)
+    rbind(yr_dec(tg, NULL), yr_dec(tg, 2010), yr_dec(tg, c(2010, 2022:2024)))))
 
   # ---- break in the size of US shocks (LN1), descriptive: sup-Wald on the mean of s^2, HAC ----
   # (s = 0 on some days, so the test is on s^2 itself rather than log s^2)
@@ -1483,9 +1556,11 @@ if (STAGE >= 3) {
   save_tab(P5$tests, "table10_part5_confirmatory"); save_tab(P5$period_stats, "table10b_part5_period_stats")
   save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$counterfactual, "table10g_part5_counterfactual"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
+  save_tab(P5$year_decomp, "table10h_part5_year_decomposition")
+  save(res, file = file.path(OUT, "Team15_result.RData"))   # interim save (overwritten at the end)
 }
 
-# ---- 4-11. Part 6 (design v9, docs/미국몫_지속성_분산경로설계.md): persistence and variance channel ----
+# ---- 4-11. Part 6 (design v9, design note v9 in docs/): persistence and variance channel ----
 # M: 4-variable VAR (part 5 specification) by period, paired US yield first in the Cholesky order,
 # cumulative response of the KTB yield to a 1 bp US move over 1..10 days; M1 dCIRF(10) > 0,
 # M2 dD != 0 with D = CIRF(10) - CIRF(1); moving block bootstrap as in part 5, Holm over 4.
@@ -1618,6 +1693,7 @@ if (STAGE >= 3) {
   P6$variance_channel <- do.call(rbind, gtab)
 
   res$part6 <- P6
+  save(res, file = file.path(OUT, "Team15_result.RData"))   # interim save (overwritten at the end)
   save_tab(P6$tests, "table11_part6_confirmatory"); save_tab(P6$cirf, "table11b_part6_cirf")
   save_tab(P6$robustness, "table11c_part6_robustness"); save_tab(P6$direct, "table11d_part6_direct")
   save_tab(P6$variance_channel, "table11e_part6_variance_channel"); save_tab(P6$var_roots, "table11f_part6_var_roots")
@@ -1702,7 +1778,7 @@ if (STAGE >= 2) {
   save_fig(p7, "figure7_robustness", 11, 5.5)
 }
 
-# ---- paper tables 1-6 (report outline, docs/조건별전이_보고서_구성안.md) ---------
+# ---- paper tables 1-6 (report outline, the report outline in docs/) ---------
 # Main-text tables of the paper. Built only from res, so every number equals one in the
 # tables above. Files: output/tables/paper_table*.csv; list: res$paper.
 message("paper tables")
@@ -1783,7 +1859,8 @@ if (!is.null(res$robustness)) {
   pt$table6 <- do.call(rbind, t6)
 }
 res$paper <- pt
-for (nm in names(pt)) save_tab(pt[[nm]], paste0("paper_", nm))
+# paper_table3 is the paper's appendix table B1; paper_table4-6 are older tables not in the final paper
+for (nm in names(pt)) save_tab(pt[[nm]], paste0("paper_", sub("^table3", "tableB1", nm)))
 
 # ---- save -------------------------------------------------------------------------
 res$pairs <- A
@@ -1808,11 +1885,11 @@ dir.create(dirname(OUT_HTML), recursive = TRUE, showWarnings = FALSE)
 f  <- function(x, d = 3) ifelse(is.na(x), "\u{2013}", formatC(x, format = "f", digits = d))
 fp <- function(p) ifelse(is.na(p), "\u{2013}", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
 bold_if <- function(txt, cond) ifelse(!is.na(cond) & cond, paste0("<b>", txt, "</b>"), txt)
-tg_ko <- c(k3 = "3년물 (← 미 2년)", k10 = "10년물 (← 미 10년)")
-tg_short_ko <- c(k3 = "3년물", k10 = "10년물")
-hyp_ko <- c(H1 = "P1 정책 기대: s × G", H2 = "P2 외국인 수급: s\u{207A} × F", H3 = "P3 위험회피: s × V")
-verdict_ko <- c("not rejected" = "기각 못 함", "spec-dependent" = "설정 의존",
-                "significant (opposite sign)" = "유의 (예측과 반대 부호)", "significant (predicted sign)" = "유의 (예측 부호)")
+tg_ko <- c(k3 = "3\u{B144}\u{BB3C} (\u{2190} \u{BBF8} 2\u{B144})", k10 = "10\u{B144}\u{BB3C} (\u{2190} \u{BBF8} 10\u{B144})")
+tg_short_ko <- c(k3 = "3\u{B144}\u{BB3C}", k10 = "10\u{B144}\u{BB3C}")
+hyp_ko <- c(H1 = "P1 \u{C815}\u{CC45} \u{AE30}\u{B300}: s \u{00D7} G", H2 = "P2 \u{C678}\u{AD6D}\u{C778} \u{C218}\u{AE09}: s\u{207A} \u{00D7} F", H3 = "P3 \u{C704}\u{D5D8}\u{D68C}\u{D53C}: s \u{00D7} V")
+verdict_ko <- c("not rejected" = "\u{AE30}\u{AC01} \u{BABB} \u{D568}", "spec-dependent" = "\u{C124}\u{C815} \u{C758}\u{C874}",
+                "significant (opposite sign)" = "\u{C720}\u{C758} (\u{C608}\u{CE21}\u{ACFC} \u{BC18}\u{B300} \u{BD80}\u{D638})", "significant (predicted sign)" = "\u{C720}\u{C758} (\u{C608}\u{CE21} \u{BD80}\u{D638})")
 
 tbl <- function(head_rows, body_rows, caption, note = NULL, align = NULL) {
   paste0("<figure class='tbl'><figcaption>", caption, "</figcaption><table>",
@@ -1824,44 +1901,44 @@ tr <- function(cells, tag = "td", cls = NULL) {
   paste0("<tr", cl, ">", paste0("<", tag, ">", cells, "</", tag, ">", collapse = ""), "</tr>")
 }
 th_span <- function(labels, spans) paste0("<tr>", paste0("<th class='grp' colspan='", spans, "'>", labels, "</th>", collapse = ""), "</tr>")
-src <- function(...) paste0("<br><span class='src'>출처: ", paste(..., sep = ", "), "</span>")
-# "자료:" line under a table or figure that shows raw data (journal convention; estimation results get none)
-data_src <- function(x) paste0("</p><p class='note dsrc'><span class='nlab'>자료:</span> ", x)
-SRC_RATES <- "한국은행 경제통계시스템(ECOS), 미국 연준 경제자료(FRED)"
+src <- function(...) paste0("<br><span class='src'>\u{CD9C}\u{CC98}: ", paste(..., sep = ", "), "</span>")
+# "source:" line under a table or figure that shows raw data (journal convention; estimation results get none)
+data_src <- function(x) paste0("</p><p class='note dsrc'><span class='nlab'>\u{C790}\u{B8CC}:</span> ", x)
+SRC_RATES <- "\u{D55C}\u{AD6D}\u{C740}\u{D589} \u{ACBD}\u{C81C}\u{D1B5}\u{ACC4}\u{C2DC}\u{C2A4}\u{D15C}(ECOS), \u{BBF8}\u{AD6D} \u{C5F0}\u{C900} \u{ACBD}\u{C81C}\u{C790}\u{B8CC}(FRED)"
 
-# ---- 표 1 --------------------------------------------------------------------------
+# ---- table 1 --------------------------------------------------------------------------
 t1 <- pt$table1
 t1 <- t1[t1$variable %in% c("dy_kr3y", "dy_kr10y", "s_us2y", "s_us10y"), ]   # main-text variables only (11-29 trim)
-lab1 <- c(dy_kr3y = "국고채 3년 일별 변화 Δy (bp)", dy_kr10y = "국고채 10년 일별 변화 Δy (bp)",
-          s_us2y = "미 2년 충격 s (bp)", s_us10y = "미 10년 충격 s (bp)",
-          abs_kr1y_gap = "|국고채 1년 \u{2212} 기준금리| (%p)", fut3_cum = "외국인 3년 선물 누적 순매수 (250일 z)", vix = "log VIX",
-          "mon share (k3)" = "통화정책형 날 비율 mon = 1 (3년물 짝)", "mon share (k10)" = "통화정책형 날 비율 mon = 1 (10년물 짝)",
-          "FLAT share (k3)" = "단기 주도 날 비율 FLAT = 1 (3년물 짝)", "FLAT share (k10)" = "단기 주도 날 비율 FLAT = 1 (10년물 짝)")
+lab1 <- c(dy_kr3y = "\u{AD6D}\u{ACE0}\u{CC44} 3\u{B144} \u{C77C}\u{BCC4} \u{BCC0}\u{D654} \u{0394}y (bp)", dy_kr10y = "\u{AD6D}\u{ACE0}\u{CC44} 10\u{B144} \u{C77C}\u{BCC4} \u{BCC0}\u{D654} \u{0394}y (bp)",
+          s_us2y = "\u{BBF8} 2\u{B144} \u{CDA9}\u{ACA9} s (bp)", s_us10y = "\u{BBF8} 10\u{B144} \u{CDA9}\u{ACA9} s (bp)",
+          abs_kr1y_gap = "|\u{AD6D}\u{ACE0}\u{CC44} 1\u{B144} \u{2212} \u{AE30}\u{C900}\u{AE08}\u{B9AC}| (%p)", fut3_cum = "\u{C678}\u{AD6D}\u{C778} 3\u{B144} \u{C120}\u{BB3C} \u{B204}\u{C801} \u{C21C}\u{B9E4}\u{C218} (250\u{C77C} z)", vix = "log VIX",
+          "mon share (k3)" = "\u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615} \u{B0A0} \u{BE44}\u{C728} mon = 1 (3\u{B144}\u{BB3C} \u{C9DD})", "mon share (k10)" = "\u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615} \u{B0A0} \u{BE44}\u{C728} mon = 1 (10\u{B144}\u{BB3C} \u{C9DD})",
+          "FLAT share (k3)" = "\u{B2E8}\u{AE30} \u{C8FC}\u{B3C4} \u{B0A0} \u{BE44}\u{C728} FLAT = 1 (3\u{B144}\u{BB3C} \u{C9DD})", "FLAT share (k10)" = "\u{B2E8}\u{AE30} \u{C8FC}\u{B3C4} \u{B0A0} \u{BE44}\u{C728} FLAT = 1 (10\u{B144}\u{BB3C} \u{C9DD})")
 is_sh <- grepl("share", t1$variable)
 t1$kurt <- res$desc$kurt[match(t1$variable, res$desc$variable)]      # kurtosis (normal = 3), from table1_descriptive
 body1 <- sapply(seq_len(nrow(t1)), function(i) with(t1[i, ], tr(c(lab1[variable],
   if (is_sh[i]) c("", paste0(f(100 * mean, 1), "%"), "", "", "", "", "") else
     c(format(n, big.mark = ","), f(mean, 3), f(sd, 3), f(min, 2), f(median, 2), f(max, 2), f(kurt, 1))))))
-T1 <- tbl(tr(c("변수", "N", "평균", "표준편차", "최소", "중앙값", "최대", "첨도"), "th"), body1,
-  "표 1. 기술통계 (2010-01-04 ~ 2026-10-30, 한국 거래일 쌍)",
-  paste0("Δy는 한국 t일 종가 → t+1일 종가 변화, s는 그사이 끝난 미국 거래일 변화의 합이다. 첨도는 정규분포에서 3이다. ",
-         src("paper_table1.csv", "table1_descriptive.csv(첨도)"), data_src(SRC_RATES)))
+T1 <- tbl(tr(c("\u{BCC0}\u{C218}", "N", "\u{D3C9}\u{ADE0}", "\u{D45C}\u{C900}\u{D3B8}\u{CC28}", "\u{CD5C}\u{C18C}", "\u{C911}\u{C559}\u{AC12}", "\u{CD5C}\u{B300}", "\u{CCA8}\u{B3C4}"), "th"), body1,
+  "\u{D45C} 1. \u{AE30}\u{C220}\u{D1B5}\u{ACC4} (2010-01-04 ~ 2026-10-30, \u{D55C}\u{AD6D} \u{AC70}\u{B798}\u{C77C} \u{C30D})",
+  paste0("\u{0394}y\u{B294} \u{D55C}\u{AD6D} t\u{C77C} \u{C885}\u{AC00} \u{2192} t+1\u{C77C} \u{C885}\u{AC00} \u{BCC0}\u{D654}, s\u{B294} \u{ADF8}\u{C0AC}\u{C774} \u{B05D}\u{B09C} \u{BBF8}\u{AD6D} \u{AC70}\u{B798}\u{C77C} \u{BCC0}\u{D654}\u{C758} \u{D569}\u{C774}\u{B2E4}. \u{CCA8}\u{B3C4}\u{B294} \u{C815}\u{ADDC}\u{BD84}\u{D3EC}\u{C5D0}\u{C11C} 3\u{C774}\u{B2E4}. ",
+         src("paper_table1.csv", "table1_descriptive.csv(\u{CCA8}\u{B3C4})"), data_src(SRC_RATES)))
 
-# ---- 표 2 --------------------------------------------------------------------------
+# ---- table 2 --------------------------------------------------------------------------
 t2 <- pt$table2
 body2 <- sapply(seq_len(nrow(t2)), function(i) with(t2[i, ], tr(c(tg_short_ko[target],
   paste0(f(beta0), " (", f(t_beta0, 1), ")"), paste0(f(rho), " (", f(t_rho, 1), ")"), f(r2, 3), format(n, big.mark = ","),
   f(beta_up), f(beta_down), fp(p_up_eq_down), f(bp_per_10bp, 1), f(sd_dy_bp, 1),
   paste0(f(same_day_beta), " (", f(same_day_t, 1), ")")))))
-T2 <- tbl(c(th_span(c("", "기준 모형 (1)", "상승·하락 분리", "크기 (bp)", "같은 날"), c(1, 4, 3, 2, 1)),
-            tr(c("목표", "β (t)", "ρ (t)", "R²", "N", "β\u{207A}", "β\u{207B}", "같음 p", "미 10bp 충격의 전이", "Δy 표준편차", "Δy(t) 계수 (t)"), "th")),
-  body2, "표 2. 기준 전이: 미국 금리 충격의 다음 날 국고채 전이",
-  paste0("식 (1): Δy(t+1) = α + β s(t) + ρ Δy(t) + δ′D(t) + e(t+1). 3년물은 미 2년, 10년물은 미 10년 충격. D는 네 더미(한국 휴장, 미국 휴장, FOMC, 금통위). 괄호 안은 Newey\u{2013}West(시차 9) t값. β\u{207A}·β\u{207B}는 상승·하락 충격의 계수. 크기 칸은 미국 10bp 충격이 다음 날 국고채를 움직이는 크기(10β)와 국고채 일별 변화의 표준편차다(bp). ",
-         "'같음 p'는 β\u{207A} = β\u{207B}의 HAC Wald 검정. ",
-         "'같은 날'은 한국 t일 변화 Δy(t)를 s(t)에 회귀한 계수다. 미국 금리는 뉴욕 오후 3시 30분 무렵 값이라 s(t)의 일부는 한국 t일 장중에 일어난다(3.2절).",
+T2 <- tbl(c(th_span(c("", "\u{AE30}\u{C900} \u{BAA8}\u{D615} (1)", "\u{C0C1}\u{C2B9}\u{00B7}\u{D558}\u{B77D} \u{BD84}\u{B9AC}", "\u{D06C}\u{AE30} (bp)", "\u{AC19}\u{C740} \u{B0A0}"), c(1, 4, 3, 2, 1)),
+            tr(c("\u{BAA9}\u{D45C}", "\u{03B2} (t)", "\u{03C1} (t)", "R\u{00B2}", "N", "\u{03B2}\u{207A}", "\u{03B2}\u{207B}", "\u{AC19}\u{C74C} p", "\u{BBF8} 10bp \u{CDA9}\u{ACA9}\u{C758} \u{C804}\u{C774}", "\u{0394}y \u{D45C}\u{C900}\u{D3B8}\u{CC28}", "\u{0394}y(t) \u{ACC4}\u{C218} (t)"), "th")),
+  body2, "\u{D45C} 2. \u{AE30}\u{C900} \u{C804}\u{C774}: \u{BBF8}\u{AD6D} \u{AE08}\u{B9AC} \u{CDA9}\u{ACA9}\u{C758} \u{B2E4}\u{C74C} \u{B0A0} \u{AD6D}\u{ACE0}\u{CC44} \u{C804}\u{C774}",
+  paste0("\u{C2DD} (1): \u{0394}y(t+1) = \u{03B1} + \u{03B2} s(t) + \u{03C1} \u{0394}y(t) + \u{03B4}\u{2032}D(t) + e(t+1). 3\u{B144}\u{BB3C}\u{C740} \u{BBF8} 2\u{B144}, 10\u{B144}\u{BB3C}\u{C740} \u{BBF8} 10\u{B144} \u{CDA9}\u{ACA9}. D\u{B294} \u{B124} \u{B354}\u{BBF8}(\u{D55C}\u{AD6D} \u{D734}\u{C7A5}, \u{BBF8}\u{AD6D} \u{D734}\u{C7A5}, FOMC, \u{AE08}\u{D1B5}\u{C704}). \u{AD04}\u{D638} \u{C548}\u{C740} Newey\u{2013}West(\u{C2DC}\u{CC28} 9) t\u{AC12}. \u{03B2}\u{207A}\u{00B7}\u{03B2}\u{207B}\u{B294} \u{C0C1}\u{C2B9}\u{00B7}\u{D558}\u{B77D} \u{CDA9}\u{ACA9}\u{C758} \u{ACC4}\u{C218}. \u{D06C}\u{AE30} \u{CE78}\u{C740} \u{BBF8}\u{AD6D} 10bp \u{CDA9}\u{ACA9}\u{C774} \u{B2E4}\u{C74C} \u{B0A0} \u{AD6D}\u{ACE0}\u{CC44}\u{B97C} \u{C6C0}\u{C9C1}\u{C774}\u{B294} \u{D06C}\u{AE30}(10\u{03B2})\u{C640} \u{AD6D}\u{ACE0}\u{CC44} \u{C77C}\u{BCC4} \u{BCC0}\u{D654}\u{C758} \u{D45C}\u{C900}\u{D3B8}\u{CC28}\u{B2E4}(bp). ",
+         "'\u{AC19}\u{C74C} p'\u{B294} \u{03B2}\u{207A} = \u{03B2}\u{207B}\u{C758} HAC Wald \u{AC80}\u{C815}. ",
+         "'\u{AC19}\u{C740} \u{B0A0}'\u{C740} \u{D55C}\u{AD6D} t\u{C77C} \u{BCC0}\u{D654} \u{0394}y(t)\u{B97C} s(t)\u{C5D0} \u{D68C}\u{ADC0}\u{D55C} \u{ACC4}\u{C218}\u{B2E4}. \u{BBF8}\u{AD6D} \u{AE08}\u{B9AC}\u{B294} \u{B274}\u{C695} \u{C624}\u{D6C4} 3\u{C2DC} 30\u{BD84} \u{BB34}\u{B835} \u{AC12}\u{C774}\u{B77C} s(t)\u{C758} \u{C77C}\u{BD80}\u{B294} \u{D55C}\u{AD6D} t\u{C77C} \u{C7A5}\u{C911}\u{C5D0} \u{C77C}\u{C5B4}\u{B09C}\u{B2E4}(3.2\u{C808}).",
          src("paper_table2.csv")))
 
-# ---- 표 3 --------------------------------------------------------------------------
+# ---- table 3 (paper table B1) --------------------------------------------------------------------------
 t3 <- pt$table3; j3 <- pt$table3_joint
 body3 <- unlist(lapply(names(tg_ko), function(tg) {
   d <- t3[t3$target == tg, ]
@@ -1869,22 +1946,22 @@ body3 <- unlist(lapply(names(tg_ko), function(tg) {
     sapply(seq_len(nrow(d)), function(i) with(d[i, ], tr(c(hyp_ko[hyp],
       bold_if(f(est_A), holm_A < 0.05), fp(p_A), bold_if(fp(holm_A), holm_A < 0.05),
       bold_if(f(est_B), holm_B < 0.05), fp(p_B), bold_if(fp(holm_B), holm_B < 0.05), verdict_ko[verdict])))),
-    with(j3[j3$target == tg, ], tr(c("결합 Wald χ²(3): 세 계수 = 0",
+    with(j3[j3$target == tg, ], tr(c("\u{ACB0}\u{D569} Wald \u{03C7}\u{00B2}(3): \u{C138} \u{ACC4}\u{C218} = 0",
       f(W_A, 2), fp(p_A), fp(holm_A), f(W_B, 2), fp(p_B), fp(holm_B), ""), cls = "joint")))
 }))
-T3 <- tbl(c(th_span(c("", "설정 1: 추세 있음", "설정 2: 추세 없음", ""), c(1, 3, 3, 1)),
-            tr(c("가설 (예측 부호 +)", "계수", "p", "Holm p", "계수", "p", "Holm p", "판정"), "th")),
-  body3, "표 4. 사전 가설: 시장 조건에 따른 전이 차이",
-  paste0("식 (4)의 상호작용 계수. 조건은 표준화했으므로 계수는 조건 1 표준편차당 전이 계수의 변화다. P2는 s를 상승(s\u{207A})·하락(s\u{207B})으로 나눈 식에서 s\u{207A} 항이다. ",
-         "예측 부호는 +로 정했지만 전이를 키우는 경로와 줄이는 경로가 모두 있어 검정은 양측이다. Newey\u{2013}West(시차 9). Holm은 설정마다 6개 검정(가설 3 × 만기 2)에 적용한다. 굵게 = Holm p < 0.05. ",
-         "판정 규칙: 설정 1·2 모두 통과하면 '유의', 하나만 통과하면 '설정 의존'. ",
-         "결합 Wald 행의 계수 칸은 χ² 통계량이고, Holm은 만기 2개에 적용한다.", src("paper_table3.csv", "paper_table3_joint.csv")))
+T3 <- tbl(c(th_span(c("", "\u{C124}\u{C815} 1: \u{CD94}\u{C138} \u{C788}\u{C74C}", "\u{C124}\u{C815} 2: \u{CD94}\u{C138} \u{C5C6}\u{C74C}", ""), c(1, 3, 3, 1)),
+            tr(c("\u{AC00}\u{C124} (\u{C608}\u{CE21} \u{BD80}\u{D638} +)", "\u{ACC4}\u{C218}", "p", "Holm p", "\u{ACC4}\u{C218}", "p", "Holm p", "\u{D310}\u{C815}"), "th")),
+  body3, "\u{D45C} 4. \u{C0AC}\u{C804} \u{AC00}\u{C124}: \u{C2DC}\u{C7A5} \u{C870}\u{AC74}\u{C5D0} \u{B530}\u{B978} \u{C804}\u{C774} \u{CC28}\u{C774}",
+  paste0("\u{C2DD} (4)\u{C758} \u{C0C1}\u{D638}\u{C791}\u{C6A9} \u{ACC4}\u{C218}. \u{C870}\u{AC74}\u{C740} \u{D45C}\u{C900}\u{D654}\u{D588}\u{C73C}\u{BBC0}\u{B85C} \u{ACC4}\u{C218}\u{B294} \u{C870}\u{AC74} 1 \u{D45C}\u{C900}\u{D3B8}\u{CC28}\u{B2F9} \u{C804}\u{C774} \u{ACC4}\u{C218}\u{C758} \u{BCC0}\u{D654}\u{B2E4}. P2\u{B294} s\u{B97C} \u{C0C1}\u{C2B9}(s\u{207A})\u{00B7}\u{D558}\u{B77D}(s\u{207B})\u{C73C}\u{B85C} \u{B098}\u{B208} \u{C2DD}\u{C5D0}\u{C11C} s\u{207A} \u{D56D}\u{C774}\u{B2E4}. ",
+         "\u{C608}\u{CE21} \u{BD80}\u{D638}\u{B294} +\u{B85C} \u{C815}\u{D588}\u{C9C0}\u{B9CC} \u{C804}\u{C774}\u{B97C} \u{D0A4}\u{C6B0}\u{B294} \u{ACBD}\u{B85C}\u{C640} \u{C904}\u{C774}\u{B294} \u{ACBD}\u{B85C}\u{AC00} \u{BAA8}\u{B450} \u{C788}\u{C5B4} \u{AC80}\u{C815}\u{C740} \u{C591}\u{CE21}\u{C774}\u{B2E4}. Newey\u{2013}West(\u{C2DC}\u{CC28} 9). Holm\u{C740} \u{C124}\u{C815}\u{B9C8}\u{B2E4} 6\u{AC1C} \u{AC80}\u{C815}(\u{AC00}\u{C124} 3 \u{00D7} \u{B9CC}\u{AE30} 2)\u{C5D0} \u{C801}\u{C6A9}\u{D55C}\u{B2E4}. \u{AD75}\u{AC8C} = Holm p < 0.05. ",
+         "\u{D310}\u{C815} \u{ADDC}\u{CE59}: \u{C124}\u{C815} 1\u{00B7}2 \u{BAA8}\u{B450} \u{D1B5}\u{ACFC}\u{D558}\u{BA74} '\u{C720}\u{C758}', \u{D558}\u{B098}\u{B9CC} \u{D1B5}\u{ACFC}\u{D558}\u{BA74} '\u{C124}\u{C815} \u{C758}\u{C874}'. ",
+         "\u{ACB0}\u{D569} Wald \u{D589}\u{C758} \u{ACC4}\u{C218} \u{CE78}\u{C740} \u{03C7}\u{00B2} \u{D1B5}\u{ACC4}\u{B7C9}\u{C774}\u{ACE0}, Holm\u{C740} \u{B9CC}\u{AE30} 2\u{AC1C}\u{C5D0} \u{C801}\u{C6A9}\u{D55C}\u{B2E4}.", src("paper_tableB1.csv", "paper_tableB1_joint.csv")))
 
-# ---- 표 4 --------------------------------------------------------------------------
+# ---- old table 4 --------------------------------------------------------------------------
 t4 <- pt$table4; n3 <- pt$table4_n3
-test_ko <- c(N2 = "N2 s × FLAT > 0 (단측 t)", N3 = "N3 c_m > c_g (부호 붙인 LR)",
-             N5 = "N5 M4 vs M1 (Clark\u{2013}West)", N7 = "N7 M4 vs M2 (GW 무조건부, 단측)")
-eff_ko <- c(N2 = "s × FLAT 계수", N3 = "c_m \u{2212} c_g", N5 = "R²_OOS", N7 = "R²_OOS")
+test_ko <- c(N2 = "N2 s \u{00D7} FLAT > 0 (\u{B2E8}\u{CE21} t)", N3 = "N3 c_m > c_g (\u{BD80}\u{D638} \u{BD99}\u{C778} LR)",
+             N5 = "N5 M4 vs M1 (Clark\u{2013}West)", N7 = "N7 M4 vs M2 (GW \u{BB34}\u{C870}\u{AC74}\u{BD80}, \u{B2E8}\u{CE21})")
+eff_ko <- c(N2 = "s \u{00D7} FLAT \u{ACC4}\u{C218}", N3 = "c_m \u{2212} c_g", N5 = "R\u{00B2}_OOS", N7 = "R\u{00B2}_OOS")
 efmt <- function(code, x) if (code %in% c("N5", "N7")) paste0(f(100 * x, 2), "%") else f(x, 3)
 codes <- unique(substr(t4$test, 1, 2))
 body4 <- sapply(codes, function(cd) {
@@ -1892,61 +1969,61 @@ body4 <- sapply(codes, function(cd) {
   for (tg in names(tg_ko)) { r <- t4[substr(t4$test, 1, 2) == cd & t4$target == tg, ]
     cells <- c(cells, efmt(cd, r$effect_value), f(r$stat, 2), fp(r$p), bold_if(fp(r$p_holm), r$p_holm < 0.05)) }
   tr(cells) })
-n3txt <- if (!is.null(n3)) paste0("N3의 성격별 c: 10년물 c_m ", f(n3$c_m[n3$target == "k10"], 2), " (", f(n3$se_c_m[n3$target == "k10"], 2), "), c_g ",
-  f(n3$c_g[n3$target == "k10"], 2), " (", f(n3$se_c_g[n3$target == "k10"], 2), "); 3년물 c_m ", f(n3$c_m[n3$target == "k3"], 2),
+n3txt <- if (!is.null(n3)) paste0("N3\u{C758} \u{C131}\u{ACA9}\u{BCC4} c: 10\u{B144}\u{BB3C} c_m ", f(n3$c_m[n3$target == "k10"], 2), " (", f(n3$se_c_m[n3$target == "k10"], 2), "), c_g ",
+  f(n3$c_g[n3$target == "k10"], 2), " (", f(n3$se_c_g[n3$target == "k10"], 2), "); 3\u{B144}\u{BB3C} c_m ", f(n3$c_m[n3$target == "k3"], 2),
   ", c_g ", f(n3$c_g[n3$target == "k3"], 2), ". ") else ""
-T4 <- tbl(c(th_span(c("", "", "3년물", "10년물"), c(1, 1, 4, 4)),
-            tr(c("검정 (미리 정한 예측)", "효과 지표", "효과", "통계량", "p", "Holm p", "효과", "통계량", "p", "Holm p"), "th")),
-  body4, "표 5. 충격 성격: 미리 고정한 검정 8개",
-  paste0("mon = 1은 미국 금리 변화와 같은 날 NASDAQ 수익률의 부호가 반대인 날(통화정책형, Hoek, Kamin & Yoldas 2022의 일별 근사), ",
-         "FLAT = 1은 |Δ미 2년| > |Δ미 10년|인 날이다. N3는 GARCH(1,1)-X 분산식에 s²·mon과 s²·(1 \u{2212} mon)을 넣은 모형(Student-t). ",
-         "N5·N7의 R²_OOS = 1 \u{2212} MSFE(M4)/MSFE(비교 모형), 1,000일 롤링. M1 = 기준, M2 = M1 + 조건 3개, M4 = M1 + mon. ",
-         "Holm은 8개 검정(4 × 만기 2)에 함께 적용한다. 굵게 = Holm p < 0.05. ", n3txt,
-         "1부(설정 A) 6개와 합친 14개 Holm에서도 10년물 N2(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N2" & t4$target == "k10"]),
-         ")와 N5(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N5" & t4$target == "k10"]), ")는 통과한다.",
+T4 <- tbl(c(th_span(c("", "", "3\u{B144}\u{BB3C}", "10\u{B144}\u{BB3C}"), c(1, 1, 4, 4)),
+            tr(c("\u{AC80}\u{C815} (\u{BBF8}\u{B9AC} \u{C815}\u{D55C} \u{C608}\u{CE21})", "\u{D6A8}\u{ACFC} \u{C9C0}\u{D45C}", "\u{D6A8}\u{ACFC}", "\u{D1B5}\u{ACC4}\u{B7C9}", "p", "Holm p", "\u{D6A8}\u{ACFC}", "\u{D1B5}\u{ACC4}\u{B7C9}", "p", "Holm p"), "th")),
+  body4, "\u{D45C} 5. \u{CDA9}\u{ACA9} \u{C131}\u{ACA9}: \u{BBF8}\u{B9AC} \u{ACE0}\u{C815}\u{D55C} \u{AC80}\u{C815} 8\u{AC1C}",
+  paste0("mon = 1\u{C740} \u{BBF8}\u{AD6D} \u{AE08}\u{B9AC} \u{BCC0}\u{D654}\u{C640} \u{AC19}\u{C740} \u{B0A0} NASDAQ \u{C218}\u{C775}\u{B960}\u{C758} \u{BD80}\u{D638}\u{AC00} \u{BC18}\u{B300}\u{C778} \u{B0A0}(\u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615}, Hoek, Kamin & Yoldas 2022\u{C758} \u{C77C}\u{BCC4} \u{ADFC}\u{C0AC}), ",
+         "FLAT = 1\u{C740} |\u{0394}\u{BBF8} 2\u{B144}| > |\u{0394}\u{BBF8} 10\u{B144}|\u{C778} \u{B0A0}\u{C774}\u{B2E4}. N3\u{B294} GARCH(1,1)-X \u{BD84}\u{C0B0}\u{C2DD}\u{C5D0} s\u{00B2}\u{00B7}mon\u{ACFC} s\u{00B2}\u{00B7}(1 \u{2212} mon)\u{C744} \u{B123}\u{C740} \u{BAA8}\u{D615}(Student-t). ",
+         "N5\u{00B7}N7\u{C758} R\u{00B2}_OOS = 1 \u{2212} MSFE(M4)/MSFE(\u{BE44}\u{AD50} \u{BAA8}\u{D615}), 1,000\u{C77C} \u{B864}\u{B9C1}. M1 = \u{AE30}\u{C900}, M2 = M1 + \u{C870}\u{AC74} 3\u{AC1C}, M4 = M1 + mon. ",
+         "Holm\u{C740} 8\u{AC1C} \u{AC80}\u{C815}(4 \u{00D7} \u{B9CC}\u{AE30} 2)\u{C5D0} \u{D568}\u{AED8} \u{C801}\u{C6A9}\u{D55C}\u{B2E4}. \u{AD75}\u{AC8C} = Holm p < 0.05. ", n3txt,
+         "1\u{BD80}(\u{C124}\u{C815} A) 6\u{AC1C}\u{C640} \u{D569}\u{CE5C} 14\u{AC1C} Holm\u{C5D0}\u{C11C}\u{B3C4} 10\u{B144}\u{BB3C} N2(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N2" & t4$target == "k10"]),
+         ")\u{C640} N5(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N5" & t4$target == "k10"]), ")\u{B294} \u{D1B5}\u{ACFC}\u{D55C}\u{B2E4}.",
          src("paper_table4.csv", "paper_table4_n3.csv")))
 
-# ---- 표 5 --------------------------------------------------------------------------
+# ---- old table 5 --------------------------------------------------------------------------
 t5 <- pt$table5
-item_ko <- c("baseline: 10 bp US shock" = "기준 전이 (미 10bp 충격)",
-             "change per +1 s.d. of H1 (spec A)" = "P1 |kr1y_gap| +1 표준편차일 때 변화",
-             "change per +1 s.d. of H2 (spec A)" = "P2 외국인 선물 +1 표준편차일 때 변화 (미 금리 상승일)",
-             "change per +1 s.d. of H3 (spec A)" = "P3 log VIX +1 표준편차일 때 변화",
-             "growth-type day (mon = 0)" = "성장형 날 (mon = 0)", "monetary-type day (mon = 1)" = "통화정책형 날 (mon = 1)",
-             "s.d. of daily KTB change" = "참고: 국고채 일별 변화의 표준편차")
+item_ko <- c("baseline: 10 bp US shock" = "\u{AE30}\u{C900} \u{C804}\u{C774} (\u{BBF8} 10bp \u{CDA9}\u{ACA9})",
+             "change per +1 s.d. of H1 (spec A)" = "P1 |kr1y_gap| +1 \u{D45C}\u{C900}\u{D3B8}\u{CC28}\u{C77C} \u{B54C} \u{BCC0}\u{D654}",
+             "change per +1 s.d. of H2 (spec A)" = "P2 \u{C678}\u{AD6D}\u{C778} \u{C120}\u{BB3C} +1 \u{D45C}\u{C900}\u{D3B8}\u{CC28}\u{C77C} \u{B54C} \u{BCC0}\u{D654} (\u{BBF8} \u{AE08}\u{B9AC} \u{C0C1}\u{C2B9}\u{C77C})",
+             "change per +1 s.d. of H3 (spec A)" = "P3 log VIX +1 \u{D45C}\u{C900}\u{D3B8}\u{CC28}\u{C77C} \u{B54C} \u{BCC0}\u{D654}",
+             "growth-type day (mon = 0)" = "\u{C131}\u{C7A5}\u{D615} \u{B0A0} (mon = 0)", "monetary-type day (mon = 1)" = "\u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615} \u{B0A0} (mon = 1)",
+             "s.d. of daily KTB change" = "\u{CC38}\u{ACE0}: \u{AD6D}\u{ACE0}\u{CC44} \u{C77C}\u{BCC4} \u{BCC0}\u{D654}\u{C758} \u{D45C}\u{C900}\u{D3B8}\u{CC28}")
 ord5 <- c(1, 5, 6, 2, 4, 3, 7)
 body5 <- sapply(ord5, function(i) with(t5[i, ], tr(c(item_ko[item], f(k3, 2), f(k10, 2)), cls = if (i == 7) "ref" else NULL)))
-T5 <- tbl(tr(c("미국 금리 10bp 충격일 때 다음 날 국고채 변화 (bp)", "3년물", "10년물"), "th"), body5,
-  "표 6. 경제적 크기",
-  paste0("기준 전이 = 10 × β(표 2). 성장형·통화정책형 = 10 × 각 날의 전이 계수(s × mon을 넣은 식 N1. 효과를 본 뒤 정한 식이라 확증 검정에는 쓰지 않는다). ",
-         "조건 행 = 10 × 상호작용 계수(설정 A, 표 4). 조건 효과와 성격 효과의 크기 비교는 검정이 아니다(직접 비교 N7은 표 5).",
+T5 <- tbl(tr(c("\u{BBF8}\u{AD6D} \u{AE08}\u{B9AC} 10bp \u{CDA9}\u{ACA9}\u{C77C} \u{B54C} \u{B2E4}\u{C74C} \u{B0A0} \u{AD6D}\u{ACE0}\u{CC44} \u{BCC0}\u{D654} (bp)", "3\u{B144}\u{BB3C}", "10\u{B144}\u{BB3C}"), "th"), body5,
+  "\u{D45C} 6. \u{ACBD}\u{C81C}\u{C801} \u{D06C}\u{AE30}",
+  paste0("\u{AE30}\u{C900} \u{C804}\u{C774} = 10 \u{00D7} \u{03B2}(\u{D45C} 2). \u{C131}\u{C7A5}\u{D615}\u{00B7}\u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615} = 10 \u{00D7} \u{AC01} \u{B0A0}\u{C758} \u{C804}\u{C774} \u{ACC4}\u{C218}(s \u{00D7} mon\u{C744} \u{B123}\u{C740} \u{C2DD} N1. \u{D6A8}\u{ACFC}\u{B97C} \u{BCF8} \u{B4A4} \u{C815}\u{D55C} \u{C2DD}\u{C774}\u{B77C} \u{D655}\u{C99D} \u{AC80}\u{C815}\u{C5D0}\u{B294} \u{C4F0}\u{C9C0} \u{C54A}\u{B294}\u{B2E4}). ",
+         "\u{C870}\u{AC74} \u{D589} = 10 \u{00D7} \u{C0C1}\u{D638}\u{C791}\u{C6A9} \u{ACC4}\u{C218}(\u{C124}\u{C815} A, \u{D45C} 4). \u{C870}\u{AC74} \u{D6A8}\u{ACFC}\u{C640} \u{C131}\u{ACA9} \u{D6A8}\u{ACFC}\u{C758} \u{D06C}\u{AE30} \u{BE44}\u{AD50}\u{B294} \u{AC80}\u{C815}\u{C774} \u{C544}\u{B2C8}\u{B2E4}(\u{C9C1}\u{C811} \u{BE44}\u{AD50} N7\u{C740} \u{D45C} 5).",
          src("paper_table5.csv")))
 
-# ---- 표 6 --------------------------------------------------------------------------
+# ---- old table 6 --------------------------------------------------------------------------
 t6 <- pt$table6
 chk_ko <- function(x) {
-  m <- c("Part 1 spec A" = "본 설정 A (trend)", "Part 1 spec B" = "설정 B (trend 없음)",
-         "Part 1 spec C" = "설정 C (A + mon 통제)", "Part 1 spec D" = "설정 D (B + mon 통제)",
-         "R1 shock us2y" = "R1 충격을 미 2년으로", "R1 shock us3y" = "R1 충격을 미 3년으로", "R1 shock us5y" = "R1 충격을 미 5년으로",
-         "R3 drop FOMC +-3 days" = "R3 FOMC ±3일 제외", "R4 2010-2019" = "R4 2010\u{2013}2019 (trend 없음)",
-         "R4 2020-2026" = "R4 2020\u{2013}2026 (trend 없음)", "R5 winsorized 1%" = "R5 1% 윈저화",
-         "R6 5-day average conditions" = "R6 조건 5일 평균", "R7 signed gap, fx_vol" = "R7 부호 있는 gap, VIX 대신 환율 변동성",
-         "R8 st_spread for H2" = "R8 H2 조건을 st_spread로", "R9 sample from 2012-05-31" = "R9 2012-05-31 이후",
-         "R10 add s x |s|" = "R10 s × |s| 추가", "R11 within-year (s x year)" = "R11 연도 내 (s × 연도, trend 없음)")
+  m <- c("Part 1 spec A" = "\u{BCF8} \u{C124}\u{C815} A (trend)", "Part 1 spec B" = "\u{C124}\u{C815} B (trend \u{C5C6}\u{C74C})",
+         "Part 1 spec C" = "\u{C124}\u{C815} C (A + mon \u{D1B5}\u{C81C})", "Part 1 spec D" = "\u{C124}\u{C815} D (B + mon \u{D1B5}\u{C81C})",
+         "R1 shock us2y" = "R1 \u{CDA9}\u{ACA9}\u{C744} \u{BBF8} 2\u{B144}\u{C73C}\u{B85C}", "R1 shock us3y" = "R1 \u{CDA9}\u{ACA9}\u{C744} \u{BBF8} 3\u{B144}\u{C73C}\u{B85C}", "R1 shock us5y" = "R1 \u{CDA9}\u{ACA9}\u{C744} \u{BBF8} 5\u{B144}\u{C73C}\u{B85C}",
+         "R3 drop FOMC +-3 days" = "R3 FOMC \u{00B1}3\u{C77C} \u{C81C}\u{C678}", "R4 2010-2019" = "R4 2010\u{2013}2019 (trend \u{C5C6}\u{C74C})",
+         "R4 2020-2026" = "R4 2020\u{2013}2026 (trend \u{C5C6}\u{C74C})", "R5 winsorized 1%" = "R5 1% \u{C708}\u{C800}\u{D654}",
+         "R6 5-day average conditions" = "R6 \u{C870}\u{AC74} 5\u{C77C} \u{D3C9}\u{ADE0}", "R7 signed gap, fx_vol" = "R7 \u{BD80}\u{D638} \u{C788}\u{B294} gap, VIX \u{B300}\u{C2E0} \u{D658}\u{C728} \u{BCC0}\u{B3D9}\u{C131}",
+         "R8 st_spread for H2" = "R8 H2 \u{C870}\u{AC74}\u{C744} st_spread\u{B85C}", "R9 sample from 2012-05-31" = "R9 2012-05-31 \u{C774}\u{D6C4}",
+         "R10 add s x |s|" = "R10 s \u{00D7} |s| \u{CD94}\u{AC00}", "R11 within-year (s x year)" = "R11 \u{C5F0}\u{B3C4} \u{B0B4} (s \u{00D7} \u{C5F0}\u{B3C4}, trend \u{C5C6}\u{C74C})")
   out <- m[x]; z <- grepl("^R12", x)
-  out[z] <- sub("R12 fut3 z-window (\\d+) days, spec (.)", "R12 fut3 z 창 \\1일, 설정 \\2", x[z]); unname(out) }
+  out[z] <- sub("R12 fut3 z-window (\\d+) days, spec (.)", "R12 fut3 z \u{CC3D} \\1\u{C77C}, \u{C124}\u{C815} \\2", x[z]); unname(out) }
 pc <- function(p, h) ifelse(is.na(p), "\u{2013}", ifelse(is.na(h), fp(p), paste0(fp(p), " (", bold_if(fp(h), h < 0.05), ")")))
 body6 <- sapply(seq_len(nrow(t6)), function(i) with(t6[i, ], tr(c(chk_ko(check),
   f(vix_est), pc(vix_p, vix_holm), f(fut3p_est), pc(fut3p_p, fut3p_holm), f(fut3sym_est), pc(fut3sym_p, NA)),
   cls = if (i == 1) "main" else NULL)))
-T6 <- tbl(c(th_span(c("", "P3: s × log VIX", "P2: s\u{207A} × fut3", "참고: s × fut3 (대칭)"), c(1, 2, 2, 2)),
-            tr(c("설정 (10년물)", "계수", "p (Holm)", "계수", "p (Holm)", "계수", "p"), "th")),
-  body6, "표 8. 견고성: 10년물의 두 조건 효과",
-  paste0("괄호 안 Holm p는 해당 설정의 1부 6개 검정 묶음 기준이며, 1부 설정과 R12에만 있다. R1\u{2013}R9는 fut3를 대칭(s × fut3)으로 넣은 식이라 s\u{207A} 항이 없다. ",
-         "R1의 미 2년 충격은 10년물에 짧은 만기 충격을 넣은 것이다. 3년물은 Holm을 적용한 설정(1부, R12)에서 통과하는 조건 효과가 없다. 보정 없는 견고성 식에서는 2010\u{2013}2019년의 s × fut3(\u{2212}0.091, p < 0.001)이 유일하게 강하다.",
+T6 <- tbl(c(th_span(c("", "P3: s \u{00D7} log VIX", "P2: s\u{207A} \u{00D7} fut3", "\u{CC38}\u{ACE0}: s \u{00D7} fut3 (\u{B300}\u{CE6D})"), c(1, 2, 2, 2)),
+            tr(c("\u{C124}\u{C815} (10\u{B144}\u{BB3C})", "\u{ACC4}\u{C218}", "p (Holm)", "\u{ACC4}\u{C218}", "p (Holm)", "\u{ACC4}\u{C218}", "p"), "th")),
+  body6, "\u{D45C} 8. \u{AC15}\u{AC74}\u{C131}: 10\u{B144}\u{BB3C}\u{C758} \u{B450} \u{C870}\u{AC74} \u{D6A8}\u{ACFC}",
+  paste0("\u{AD04}\u{D638} \u{C548} Holm p\u{B294} \u{D574}\u{B2F9} \u{C124}\u{C815}\u{C758} 1\u{BD80} 6\u{AC1C} \u{AC80}\u{C815} \u{BB36}\u{C74C} \u{AE30}\u{C900}\u{C774}\u{BA70}, 1\u{BD80} \u{C124}\u{C815}\u{ACFC} R12\u{C5D0}\u{B9CC} \u{C788}\u{B2E4}. R1\u{2013}R9\u{B294} fut3\u{B97C} \u{B300}\u{CE6D}(s \u{00D7} fut3)\u{C73C}\u{B85C} \u{B123}\u{C740} \u{C2DD}\u{C774}\u{B77C} s\u{207A} \u{D56D}\u{C774} \u{C5C6}\u{B2E4}. ",
+         "R1\u{C758} \u{BBF8} 2\u{B144} \u{CDA9}\u{ACA9}\u{C740} 10\u{B144}\u{BB3C}\u{C5D0} \u{C9E7}\u{C740} \u{B9CC}\u{AE30} \u{CDA9}\u{ACA9}\u{C744} \u{B123}\u{C740} \u{AC83}\u{C774}\u{B2E4}. 3\u{B144}\u{BB3C}\u{C740} Holm\u{C744} \u{C801}\u{C6A9}\u{D55C} \u{C124}\u{C815}(1\u{BD80}, R12)\u{C5D0}\u{C11C} \u{D1B5}\u{ACFC}\u{D558}\u{B294} \u{C870}\u{AC74} \u{D6A8}\u{ACFC}\u{AC00} \u{C5C6}\u{B2E4}. \u{BCF4}\u{C815} \u{C5C6}\u{B294} \u{AC15}\u{AC74}\u{C131} \u{C2DD}\u{C5D0}\u{C11C}\u{B294} 2010\u{2013}2019\u{B144}\u{C758} s \u{00D7} fut3(\u{2212}0.091, p < 0.001)\u{C774} \u{C720}\u{C77C}\u{D558}\u{AC8C} \u{AC15}\u{D558}\u{B2E4}.",
          src("paper_table6.csv")))
 
-# ---- 그림 1: 시점 정렬 도식 (SVG) ---------------------------------------------------
+# ---- figure 1: timing diagram (SVG) ---------------------------------------------------
 # Panel (a) a normal day, panel (b) the real holiday case stored by 02_analysis.R
 # (res$alignment_case, checked there with stopifnot).
 ac <- res$alignment_case
@@ -1954,7 +2031,7 @@ us_days <- seq(ac$date, ac$date1 - 1, by = "day")
 us_days <- us_days[!format(us_days, "%u") %in% c("6", "7")]          # US weekdays t <= d < t+1
 stopifnot(length(us_days) == ac$n_us)
 kr_gap <- seq(ac$date + 1, ac$date1 - 1, by = "day"); kr_gap <- kr_gap[!format(kr_gap, "%u") %in% c("6", "7")]
-wd <- function(d) c("월", "화", "수", "목", "금", "토", "일")[as.integer(format(d, "%u"))]
+wd <- function(d) c("\u{C6D4}", "\u{D654}", "\u{C218}", "\u{BAA9}", "\u{AE08}", "\u{D1A0}", "\u{C77C}")[as.integer(format(d, "%u"))]
 md <- function(d) paste0(as.integer(format(d, "%m")), "/", as.integer(format(d, "%d")))
 sg <- function(x) sprintf("%+.1f", x)
 KR <- "#2a78d6"; US <- "#eb6834"; INK <- "#141413"; MUTE <- "#5b5a55"
@@ -1976,40 +2053,40 @@ svg1 <- paste0(
   "<defs><marker id='ar' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='", MUTE, "'/></marker></defs>",
   "<rect width='1000' height='505' fill='#ffffff'/>",
   # panel (a)
-  tx(20, 26, "(a) 보통의 하루", 17, 700, INK, "start"),
-  tx(40, 62, "통제: 전날 변화 Δy(t), 더미 D(t)", 16, 700, INK, "start"),
-  tx(40, 85, "한국 t일 마감 때 알려진 값", 15, 400, MUTE, "start"),
+  tx(20, 26, "(a) \u{BCF4}\u{D1B5}\u{C758} \u{D558}\u{B8E8}", 17, 700, INK, "start"),
+  tx(40, 62, "\u{D1B5}\u{C81C}: \u{C804}\u{B0A0} \u{BCC0}\u{D654} \u{0394}y(t), \u{B354}\u{BBF8} D(t)", 16, 700, INK, "start"),
+  tx(40, 85, "\u{D55C}\u{AD6D} t\u{C77C} \u{B9C8}\u{AC10} \u{B54C} \u{C54C}\u{B824}\u{C9C4} \u{AC12}", 15, 400, MUTE, "start"),
   ln(250, 94, 250, 122, MUTE, 1.2, "4 3"),
-  tx(620, 62, "충격 s(t) = 미국 금리 변화 (bp)", 16, 700),
-  tx(620, 85, "한국 t일 마감 뒤 끝난 미국 거래일의 합", 15, 400, MUTE),
+  tx(620, 62, "\u{CDA9}\u{ACA9} s(t) = \u{BBF8}\u{AD6D} \u{AE08}\u{B9AC} \u{BCC0}\u{D654} (bp)", 16, 700),
+  tx(620, 85, "\u{D55C}\u{AD6D} t\u{C77C} \u{B9C8}\u{AC10} \u{B4A4} \u{B05D}\u{B09C} \u{BBF8}\u{AD6D} \u{AC70}\u{B798}\u{C77C}\u{C758} \u{D569}", 15, 400, MUTE),
   ln(30, 184, 975, 184, INK, 1.5, arrow = TRUE),
-  box2(40, 124, 210, KR, "#eef4fc", "한국 t일 마감", "종가 y(t)"),
-  box2(400, 124, 280, US, "#fdf1eb", "미국 d일 장", "한국 시간으로 밤"),
-  box2(760, 124, 200, KR, "#eef4fc", "한국 t+1일 마감", "종가 y(t+1)"),
-  brk(145, 860, 192), tx(500, 234, "목표 Δy(t+1) = y(t+1) \u{2212} y(t) (bp)", 16, 700),
+  box2(40, 124, 210, KR, "#eef4fc", "\u{D55C}\u{AD6D} t\u{C77C} \u{B9C8}\u{AC10}", "\u{C885}\u{AC00} y(t)"),
+  box2(400, 124, 280, US, "#fdf1eb", "\u{BBF8}\u{AD6D} d\u{C77C} \u{C7A5}", "\u{D55C}\u{AD6D} \u{C2DC}\u{AC04}\u{C73C}\u{B85C} \u{BC24}"),
+  box2(760, 124, 200, KR, "#eef4fc", "\u{D55C}\u{AD6D} t+1\u{C77C} \u{B9C8}\u{AC10}", "\u{C885}\u{AC00} y(t+1)"),
+  brk(145, 860, 192), tx(500, 234, "\u{BAA9}\u{D45C} \u{0394}y(t+1) = y(t+1) \u{2212} y(t) (bp)", 16, 700),
   # divider
   ln(20, 258, 980, 258, "#d9d8d2", 1),
   # panel (b)
-  tx(20, 292, paste0("(b) 한국 휴장이 낀 실제 사례: ", format(ac$date, "%Y"), "년 ", md(ac$date), " → ", md(ac$date1)), 17, 700, INK, "start"),
-  tx(540, 326, paste0("s(t) = 미 2년 금리 ", md(max(us_days)), " 종가 \u{2212} ", md(min(us_days) - 1), " 종가 = ", sg(ac$s_us2y), "bp"), 16, 700),
-  tx(540, 350, paste0("미국 거래일 ", nb, "개 변화의 합. 한국은 ",
-                      if (length(kr_gap)) paste0(md(min(kr_gap)), "\u{2013}", md(max(kr_gap)), " 휴장") else "휴장 없음", " (휴장 더미 = 1)"), 15, 400, MUTE),
+  tx(20, 292, paste0("(b) \u{D55C}\u{AD6D} \u{D734}\u{C7A5}\u{C774} \u{B080} \u{C2E4}\u{C81C} \u{C0AC}\u{B840}: ", format(ac$date, "%Y"), "\u{B144} ", md(ac$date), " \u{2192} ", md(ac$date1)), 17, 700, INK, "start"),
+  tx(540, 326, paste0("s(t) = \u{BBF8} 2\u{B144} \u{AE08}\u{B9AC} ", md(max(us_days)), " \u{C885}\u{AC00} \u{2212} ", md(min(us_days) - 1), " \u{C885}\u{AC00} = ", sg(ac$s_us2y), "bp"), 16, 700),
+  tx(540, 350, paste0("\u{BBF8}\u{AD6D} \u{AC70}\u{B798}\u{C77C} ", nb, "\u{AC1C} \u{BCC0}\u{D654}\u{C758} \u{D569}. \u{D55C}\u{AD6D}\u{C740} ",
+                      if (length(kr_gap)) paste0(md(min(kr_gap)), "\u{2013}", md(max(kr_gap)), " \u{D734}\u{C7A5}") else "\u{D734}\u{C7A5} \u{C5C6}\u{C74C}", " (\u{D734}\u{C7A5} \u{B354}\u{BBF8} = 1)"), 15, 400, MUTE),
   brk(ux0, ux0 + 420, 372, up = TRUE),
   ln(30, 436, 975, 436, INK, 1.5, arrow = TRUE),
-  box2(40, 376, 210, KR, "#eef4fc", paste0("한국 ", md(ac$date), "(", wd(ac$date), ")"), "종가"),
+  box2(40, 376, 210, KR, "#eef4fc", paste0("\u{D55C}\u{AD6D} ", md(ac$date), "(", wd(ac$date), ")"), "\u{C885}\u{AC00}"),
   paste0(sapply(seq_len(nb), function(i) { x <- ux0 + (i - 1) * (uw + 16)
-    box2(x, 376, uw, US, "#fdf1eb", paste0(md(us_days[i]), "(", wd(us_days[i]), ")"), "미국 장") }), collapse = ""),
-  box2(790, 376, 170, KR, "#eef4fc", paste0("한국 ", md(ac$date1), "(", wd(ac$date1), ")"), "종가"),
-  brk(145, 875, 444), tx(510, 488, paste0("Δy(t+1) 국고채 3년 = ", sg(ac$dy_kr3y), "bp (", md(ac$date), " 종가 → ", md(ac$date1), " 종가)"), 16, 700),
+    box2(x, 376, uw, US, "#fdf1eb", paste0(md(us_days[i]), "(", wd(us_days[i]), ")"), "\u{BBF8}\u{AD6D} \u{C7A5}") }), collapse = ""),
+  box2(790, 376, 170, KR, "#eef4fc", paste0("\u{D55C}\u{AD6D} ", md(ac$date1), "(", wd(ac$date1), ")"), "\u{C885}\u{AC00}"),
+  brk(145, 875, 444), tx(510, 488, paste0("\u{0394}y(t+1) \u{AD6D}\u{ACE0}\u{CC44} 3\u{B144} = ", sg(ac$dy_kr3y), "bp (", md(ac$date), " \u{C885}\u{AC00} \u{2192} ", md(ac$date1), " \u{C885}\u{AC00})"), 16, 700),
   "</svg>")
 FIG1_SVG <- "output/figures/paper_figure1_timing.svg"
 writeLines(svg1, FIG1_SVG, useBytes = TRUE)
-F1 <- paste0("<figure class='fig'><figcaption>그림 1. 자료의 시점 정렬</figcaption>",
+F1 <- paste0("<figure class='fig'><figcaption>\u{ADF8}\u{B9BC} 1. \u{C790}\u{B8CC}\u{C758} \u{C2DC}\u{C810} \u{C815}\u{B82C}</figcaption>",
              "<img src='../figures/paper_figure1_timing.svg'><p class='note'>",
-             "미국 금리는 뉴욕 오후 3시 30분 무렵 값이어서, (a)의 미국 장 변화 중 아시아 시간대 앞부분은 한국 t일 장중과 겹친다(3.2절). ",
-             "미국 휴장일은 그날 변화가 0으로 들어가고, 자료가 없는 날의 값은 메워 넣지 않는다. (b)는 표본에 실제로 있는 연휴 구간의 정렬 사례다. 부록 B의 조건 변수도 한국 t일 마감 때 알려진 값만 사용한다.", src("paper_figure1_timing.svg (05_paper_tables.R가 생성)"), data_src(SRC_RATES), "</p></figure>")
+             "\u{BBF8}\u{AD6D} \u{AE08}\u{B9AC}\u{B294} \u{B274}\u{C695} \u{C624}\u{D6C4} 3\u{C2DC} 30\u{BD84} \u{BB34}\u{B835} \u{AC12}\u{C774}\u{C5B4}\u{C11C}, (a)\u{C758} \u{BBF8}\u{AD6D} \u{C7A5} \u{BCC0}\u{D654} \u{C911} \u{C544}\u{C2DC}\u{C544} \u{C2DC}\u{AC04}\u{B300} \u{C55E}\u{BD80}\u{BD84}\u{C740} \u{D55C}\u{AD6D} t\u{C77C} \u{C7A5}\u{C911}\u{ACFC} \u{ACB9}\u{CE5C}\u{B2E4}(3.2\u{C808}). ",
+             "\u{BBF8}\u{AD6D} \u{D734}\u{C7A5}\u{C77C}\u{C740} \u{ADF8}\u{B0A0} \u{BCC0}\u{D654}\u{AC00} 0\u{C73C}\u{B85C} \u{B4E4}\u{C5B4}\u{AC00}\u{ACE0}, \u{C790}\u{B8CC}\u{AC00} \u{C5C6}\u{B294} \u{B0A0}\u{C758} \u{AC12}\u{C740} \u{BA54}\u{C6CC} \u{B123}\u{C9C0} \u{C54A}\u{B294}\u{B2E4}. (b)\u{B294} \u{D45C}\u{BCF8}\u{C5D0} \u{C2E4}\u{C81C}\u{B85C} \u{C788}\u{B294} \u{C5F0}\u{D734} \u{AD6C}\u{AC04}\u{C758} \u{C815}\u{B82C} \u{C0AC}\u{B840}\u{B2E4}. \u{BD80}\u{B85D} B\u{C758} \u{C870}\u{AC74} \u{BCC0}\u{C218}\u{B3C4} \u{D55C}\u{AD6D} t\u{C77C} \u{B9C8}\u{AC10} \u{B54C} \u{C54C}\u{B824}\u{C9C4} \u{AC12}\u{B9CC} \u{C0AC}\u{C6A9}\u{D55C}\u{B2E4}.", src("paper_figure1_timing.svg (05_paper_tables.R\u{AC00} \u{C0DD}\u{C131})"), data_src(SRC_RATES), "</p></figure>")
 
-# ---- 그림 2 ------------------------------------------------------------------------
+# ---- figure 2 ------------------------------------------------------------------------
 # Redrawn as SVG from res$rolling_beta (the same series as figure5_rolling_beta.png) so the
 # paper figure has Korean labels and no title inside the image.
 rb <- res$rolling_beta
@@ -2031,92 +2108,92 @@ svg2 <- paste0(
                                          tx(X0 - 10, py(v) + 6, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(xt, function(y) { x <- px(as.Date(paste0(y, "-01-01")))
     paste0(ln(x, Y1, x, Y1 + 6, MUTE, 1), tx(x, Y1 + 28, y, 15, 400, MUTE)) }), collapse = ""),
-  tx(X0, 30, "전이 계수", 15, 400, MUTE, "start"),
-  tx((X0 + X1) / 2, Y1 + 46, "창의 끝 날짜", 15, 400, MUTE),
+  tx(X0, 30, "\u{C804}\u{C774} \u{ACC4}\u{C218}", 15, 400, MUTE, "start"),
+  tx((X0 + X1) / 2, Y1 + 46, "\u{CC3D}\u{C758} \u{B05D} \u{B0A0}\u{C9DC}", 15, 400, MUTE),
   full_of("k3"), full_of("k10"), path_of("k3"), path_of("k10"),
-  ln(500, 22, 536, 22, KR, 2.4), tx(544, 28, "3년물 (← 미 2년)", 16, 700, KR, "start"),
-  ln(740, 22, 776, 22, US, 2.4), tx(784, 28, "10년물 (← 미 10년)", 16, 700, US, "start"),
+  ln(500, 22, 536, 22, KR, 2.4), tx(544, 28, "3\u{B144}\u{BB3C} (\u{2190} \u{BBF8} 2\u{B144})", 16, 700, KR, "start"),
+  ln(740, 22, 776, 22, US, 2.4), tx(784, 28, "10\u{B144}\u{BB3C} (\u{2190} \u{BBF8} 10\u{B144})", 16, 700, US, "start"),
   "</svg>")
 FIG2_SVG <- "output/figures/paper_figure2_rolling.svg"
 writeLines(svg2, FIG2_SVG, useBytes = TRUE)
-F2 <- paste0("<figure class='fig'><figcaption>그림 2. 250일 롤링 전이 계수</figcaption>",
+F2 <- paste0("<figure class='fig'><figcaption>\u{ADF8}\u{B9BC} 2. 250\u{C77C} \u{B864}\u{B9C1} \u{C804}\u{C774} \u{ACC4}\u{C218}</figcaption>",
              "<img src='../figures/paper_figure2_rolling.svg'><p class='note'>",
-             "각 날짜의 값은 그날까지 250거래일 창에서 Δy(t+1)를 s(t)에 단순 회귀한 계수로, 식 (1)의 Δy(t)와 더미를 넣지 않아 수준이 식 (1)의 β와 조금 다를 수 있다. 점선은 식 (1)의 전체 표본 β(3년물 0.29, 10년물 0.30)다.",
-             src("res$rolling_beta (figure5_rolling_beta.png와 같은 계열)"), "</p></figure>")
+             "\u{AC01} \u{B0A0}\u{C9DC}\u{C758} \u{AC12}\u{C740} \u{ADF8}\u{B0A0}\u{AE4C}\u{C9C0} 250\u{AC70}\u{B798}\u{C77C} \u{CC3D}\u{C5D0}\u{C11C} \u{0394}y(t+1)\u{B97C} s(t)\u{C5D0} \u{B2E8}\u{C21C} \u{D68C}\u{ADC0}\u{D55C} \u{ACC4}\u{C218}\u{B85C}, \u{C2DD} (1)\u{C758} \u{0394}y(t)\u{C640} \u{B354}\u{BBF8}\u{B97C} \u{B123}\u{C9C0} \u{C54A}\u{C544} \u{C218}\u{C900}\u{C774} \u{C2DD} (1)\u{C758} \u{03B2}\u{C640} \u{C870}\u{AE08} \u{B2E4}\u{B97C} \u{C218} \u{C788}\u{B2E4}. \u{C810}\u{C120}\u{C740} \u{C2DD} (1)\u{C758} \u{C804}\u{CCB4} \u{D45C}\u{BCF8} \u{03B2}(3\u{B144}\u{BB3C} 0.29, 10\u{B144}\u{BB3C} 0.30)\u{B2E4}.",
+             src("res$rolling_beta (figure5_rolling_beta.png\u{C640} \u{AC19}\u{C740} \u{ACC4}\u{C5F4})"), "</p></figure>")
 
-# ---- 부록 표 A1-A5 ------------------------------------------------------------------
+# ---- appendix tables A1-A5 ------------------------------------------------------------------
 # A1 unit roots
 ur <- res$unit_root
 ur <- ur[ur$series %in% c("kr3y (level)", "kr10y (level)", "us2y (level)", "us10y (level)", "dy_kr3y", "dy_kr10y",
                         "s_us2y", "s_us10y", "abs_kr1y_gap", "fut3_cum", "vix"), ]   # main text + appendix B conditions (11-29 trim)
-used_ko <- function(x, s) ifelse(grepl("(level)", s, fixed = TRUE), "차분", ifelse(x == "level", "수준", ifelse(x == "250-day rolling z", "250일 z", "그대로")))
-ser_ko <- c("kr3y (level)" = "국고채 3년 금리 (수준)", "kr10y (level)" = "국고채 10년 금리 (수준)",
-            "us2y (level)" = "미국 2년 금리 (수준)", "us10y (level)" = "미국 10년 금리 (수준)",
-            dy_kr3y = "국고채 3년 일별 변화 Δy", dy_kr10y = "국고채 10년 일별 변화 Δy",
-            s_us2y = "미국 2년 충격 s", s_us10y = "미국 10년 충격 s", abs_kr1y_gap = "G: |국고채 1년 \u{2212} 기준금리|",
-            fut3_cum = "F: 외국인 3년 선물 누적 순매수", vix = "V: log VIX")
-TA1 <- tbl(tr(c("계열", "N", "ADF τ", "5% 임계값", "KPSS", "KPSS p", "I(1) 판정", "분석에 사용한 형태"), "th"),
+used_ko <- function(x, s) ifelse(grepl("(level)", s, fixed = TRUE), "\u{CC28}\u{BD84}", ifelse(x == "level", "\u{C218}\u{C900}", ifelse(x == "250-day rolling z", "250\u{C77C} z", "\u{ADF8}\u{B300}\u{B85C}")))
+ser_ko <- c("kr3y (level)" = "\u{AD6D}\u{ACE0}\u{CC44} 3\u{B144} \u{AE08}\u{B9AC} (\u{C218}\u{C900})", "kr10y (level)" = "\u{AD6D}\u{ACE0}\u{CC44} 10\u{B144} \u{AE08}\u{B9AC} (\u{C218}\u{C900})",
+            "us2y (level)" = "\u{BBF8}\u{AD6D} 2\u{B144} \u{AE08}\u{B9AC} (\u{C218}\u{C900})", "us10y (level)" = "\u{BBF8}\u{AD6D} 10\u{B144} \u{AE08}\u{B9AC} (\u{C218}\u{C900})",
+            dy_kr3y = "\u{AD6D}\u{ACE0}\u{CC44} 3\u{B144} \u{C77C}\u{BCC4} \u{BCC0}\u{D654} \u{0394}y", dy_kr10y = "\u{AD6D}\u{ACE0}\u{CC44} 10\u{B144} \u{C77C}\u{BCC4} \u{BCC0}\u{D654} \u{0394}y",
+            s_us2y = "\u{BBF8}\u{AD6D} 2\u{B144} \u{CDA9}\u{ACA9} s", s_us10y = "\u{BBF8}\u{AD6D} 10\u{B144} \u{CDA9}\u{ACA9} s", abs_kr1y_gap = "G: |\u{AD6D}\u{ACE0}\u{CC44} 1\u{B144} \u{2212} \u{AE30}\u{C900}\u{AE08}\u{B9AC}|",
+            fut3_cum = "F: \u{C678}\u{AD6D}\u{C778} 3\u{B144} \u{C120}\u{BB3C} \u{B204}\u{C801} \u{C21C}\u{B9E4}\u{C218}", vix = "V: log VIX")
+TA1 <- tbl(tr(c("\u{ACC4}\u{C5F4}", "N", "ADF \u{03C4}", "5% \u{C784}\u{ACC4}\u{AC12}", "KPSS", "KPSS p", "I(1) \u{D310}\u{C815}", "\u{BD84}\u{C11D}\u{C5D0} \u{C0AC}\u{C6A9}\u{D55C} \u{D615}\u{D0DC}"), "th"),
   sapply(seq_len(nrow(ur)), function(i) with(ur[i, ], tr(c(ser_ko[[series]], format(n, big.mark = ","), f(adf_tau, 2), f(adf_cv5, 2), f(kpss, 3),
-    fp(kpss_p), ifelse(I1, "예", "아니오"), used_ko(used_as, series))))),
-  "표 A1. 단위근 검정",
-  paste0("ADF는 상수항과 AIC 시차, KPSS는 수준 정상성 귀무가설. I(1) 판정 = ADF가 단위근을 기각하지 못하고 KPSS가 정상성을 기각한 경우(사전 규칙). ",
-         "금리 수준은 I(1)이라 분석에는 차분(Δy, s)을 사용한다. 국고채 변화의 KPSS는 5%에서 경계적으로 기각하지만 1%에서는 기각하지 못한다(3.1절). 부록 B의 세 조건(G, F, V)은 수준 그대로다. KPSS p는 표 보간값이라 0.01\u{2013}0.10에서 잘린다.", src("appendixA_unit_root.csv")))
+    fp(kpss_p), ifelse(I1, "\u{C608}", "\u{C544}\u{B2C8}\u{C624}"), used_ko(used_as, series))))),
+  "\u{D45C} A1. \u{B2E8}\u{C704}\u{ADFC} \u{AC80}\u{C815}",
+  paste0("ADF\u{B294} \u{C0C1}\u{C218}\u{D56D}\u{ACFC} AIC \u{C2DC}\u{CC28}, KPSS\u{B294} \u{C218}\u{C900} \u{C815}\u{C0C1}\u{C131} \u{ADC0}\u{BB34}\u{AC00}\u{C124}. I(1) \u{D310}\u{C815} = ADF\u{AC00} \u{B2E8}\u{C704}\u{ADFC}\u{C744} \u{AE30}\u{AC01}\u{D558}\u{C9C0} \u{BABB}\u{D558}\u{ACE0} KPSS\u{AC00} \u{C815}\u{C0C1}\u{C131}\u{C744} \u{AE30}\u{AC01}\u{D55C} \u{ACBD}\u{C6B0}(\u{C0AC}\u{C804} \u{ADDC}\u{CE59}). ",
+         "\u{AE08}\u{B9AC} \u{C218}\u{C900}\u{C740} I(1)\u{C774}\u{B77C} \u{BD84}\u{C11D}\u{C5D0}\u{B294} \u{CC28}\u{BD84}(\u{0394}y, s)\u{C744} \u{C0AC}\u{C6A9}\u{D55C}\u{B2E4}. \u{AD6D}\u{ACE0}\u{CC44} \u{BCC0}\u{D654}\u{C758} KPSS\u{B294} 5%\u{C5D0}\u{C11C} \u{ACBD}\u{ACC4}\u{C801}\u{C73C}\u{B85C} \u{AE30}\u{AC01}\u{D558}\u{C9C0}\u{B9CC} 1%\u{C5D0}\u{C11C}\u{B294} \u{AE30}\u{AC01}\u{D558}\u{C9C0} \u{BABB}\u{D55C}\u{B2E4}(3.1\u{C808}). \u{BD80}\u{B85D} B\u{C758} \u{C138} \u{C870}\u{AC74}(G, F, V)\u{C740} \u{C218}\u{C900} \u{ADF8}\u{B300}\u{B85C}\u{B2E4}. KPSS p\u{B294} \u{D45C} \u{BCF4}\u{AC04}\u{AC12}\u{C774}\u{B77C} 0.01\u{2013}0.10\u{C5D0}\u{C11C} \u{C798}\u{B9B0}\u{B2E4}.", src("appendixA_unit_root.csv")))
 # A2 diagnostics
 dg <- res$diagnostics
-TA2 <- tbl(c(th_span(c("", "Ljung\u{2013}Box Q(10)", "ARCH LM(5)", "VIF (설정 A 식)"), c(1, 2, 2, 3)),
-             tr(c("목표", "Q", "p", "LM", "p", "|kr1y_gap|", "fut3", "log VIX"), "th")),
+TA2 <- tbl(c(th_span(c("", "Ljung\u{2013}Box Q(10)", "ARCH LM(5)", "VIF (\u{C124}\u{C815} A \u{C2DD})"), c(1, 2, 2, 3)),
+             tr(c("\u{BAA9}\u{D45C}", "Q", "p", "LM", "p", "|kr1y_gap|", "fut3", "log VIX"), "th")),
   sapply(seq_len(nrow(dg)), function(i) with(dg[i, ], tr(c(tg_ko[target], f(ljung_box_q10, 2), fp(lb_p), f(arch_lm5, 1), fp(arch_p),
     f(vif_H1, 2), f(vif_H2, 2), f(vif_H3, 2))))),
-  "참고 표 R1. 잔차 진단 (설정 A, 본문 제외)",
-  paste0("잔차에 남은 자기상관은 없지만(Ljung\u{2013}Box) 조건부 이분산은 강하다(ARCH LM). 그래서 표준오차는 HAC로 구하고 변동성은 GARCH-X로 따로 본다. ",
-         "VIF는 세 조건 사이의 공선성 지표다.", src("diagnostics.csv")))
+  "\u{CC38}\u{ACE0} \u{D45C} R1. \u{C794}\u{CC28} \u{C9C4}\u{B2E8} (\u{C124}\u{C815} A, \u{BCF8}\u{BB38} \u{C81C}\u{C678})",
+  paste0("\u{C794}\u{CC28}\u{C5D0} \u{B0A8}\u{C740} \u{C790}\u{AE30}\u{C0C1}\u{AD00}\u{C740} \u{C5C6}\u{C9C0}\u{B9CC}(Ljung\u{2013}Box) \u{C870}\u{AC74}\u{BD80} \u{C774}\u{BD84}\u{C0B0}\u{C740} \u{AC15}\u{D558}\u{B2E4}(ARCH LM). \u{ADF8}\u{B798}\u{C11C} \u{D45C}\u{C900}\u{C624}\u{CC28}\u{B294} HAC\u{B85C} \u{AD6C}\u{D558}\u{ACE0} \u{BCC0}\u{B3D9}\u{C131}\u{C740} GARCH-X\u{B85C} \u{B530}\u{B85C} \u{BCF8}\u{B2E4}. ",
+         "VIF\u{B294} \u{C138} \u{C870}\u{AC74} \u{C0AC}\u{C774}\u{C758} \u{ACF5}\u{C120}\u{C131} \u{C9C0}\u{D45C}\u{B2E4}.", src("diagnostics.csv")))
 # A3 R2 decomposition (10-year, no trend, no mon)
 rb2 <- res$robustness[grepl("^R2", res$robustness$check) & res$robustness$target == "k10", ]
 r2g <- function(tp, term, col) pick_v(rb2[rb2$check == paste0("R2 split by tp_", tp) & rb2$term == term, col])
 pick_v <- function(v) if (length(v)) v[1] else NA
 terms_a3 <- c("s_exp", "s_tp", "s_exp:vix", "s_tp:vix", "s_exp:fut3_cum", "s_tp:fut3_cum", "s_exp:abs_kr1y_gap", "s_tp:abs_kr1y_gap")
-lab_a3 <- c("s_exp (기대 부분)", "s_tp (기간 프리미엄 부분)", "s_exp × log VIX", "s_tp × log VIX", "s_exp × fut3", "s_tp × fut3",
-            "s_exp × |kr1y_gap|", "s_tp × |kr1y_gap|")
-TA3 <- tbl(c(th_span(c("", "ACM 분해", "KW 분해"), c(1, 2, 2)), tr(c("항 (10년물)", "계수", "p", "계수", "p"), "th")),
+lab_a3 <- c("s_exp (\u{AE30}\u{B300} \u{BD80}\u{BD84})", "s_tp (\u{AE30}\u{AC04} \u{D504}\u{B9AC}\u{BBF8}\u{C5C4} \u{BD80}\u{BD84})", "s_exp \u{00D7} log VIX", "s_tp \u{00D7} log VIX", "s_exp \u{00D7} fut3", "s_tp \u{00D7} fut3",
+            "s_exp \u{00D7} |kr1y_gap|", "s_tp \u{00D7} |kr1y_gap|")
+TA3 <- tbl(c(th_span(c("", "ACM \u{BD84}\u{D574}", "KW \u{BD84}\u{D574}"), c(1, 2, 2)), tr(c("\u{D56D} (10\u{B144}\u{BB3C})", "\u{ACC4}\u{C218}", "p", "\u{ACC4}\u{C218}", "p"), "th")),
   sapply(seq_along(terms_a3), function(i) tr(c(lab_a3[i], f(r2g("acm", terms_a3[i], "est")), fp(r2g("acm", terms_a3[i], "p")),
                                             f(r2g("kw", terms_a3[i], "est")), fp(r2g("kw", terms_a3[i], "p"))))),
-  "표 A2. 미국 10년물 충격의 기대·기간 프리미엄 분해 (사후 점검, 5.3절)",
-  paste0("s_tp = 미국 10년물 기간 프리미엄 변화(ACM: Adrian, Crump and Moench 2013; KW: Kim and Wright 2005), s_exp = s \u{2212} s_tp. ",
-         "식 (4)에서 s를 두 부분으로 나눈 것(추세·mon 없음). 보정 없이 보고한다.", src("table6_robustness.csv (R2 행)")))
+  "\u{D45C} A2. \u{BBF8}\u{AD6D} 10\u{B144}\u{BB3C} \u{CDA9}\u{ACA9}\u{C758} \u{AE30}\u{B300}\u{00B7}\u{AE30}\u{AC04} \u{D504}\u{B9AC}\u{BBF8}\u{C5C4} \u{BD84}\u{D574} (\u{C0AC}\u{D6C4} \u{C810}\u{AC80}, 5.3\u{C808})",
+  paste0("s_tp = \u{BBF8}\u{AD6D} 10\u{B144}\u{BB3C} \u{AE30}\u{AC04} \u{D504}\u{B9AC}\u{BBF8}\u{C5C4} \u{BCC0}\u{D654}(ACM: Adrian, Crump and Moench 2013; KW: Kim and Wright 2005), s_exp = s \u{2212} s_tp. ",
+         "\u{C2DD} (4)\u{C5D0}\u{C11C} s\u{B97C} \u{B450} \u{BD80}\u{BD84}\u{C73C}\u{B85C} \u{B098}\u{B208} \u{AC83}(\u{CD94}\u{C138}\u{00B7}mon \u{C5C6}\u{C74C}). \u{BCF4}\u{C815} \u{C5C6}\u{C774} \u{BCF4}\u{ACE0}\u{D55C}\u{B2E4}.", src("table6_robustness.csv (R2 \u{D589})")))
 # A4 out-of-sample, all comparisons
 t5o <- res$table5
-cmp_ko <- c("M1 vs M0" = "M1 vs M0 (상수 예측)", "M2 vs M1" = "M2 vs M1", "M4 vs M1 (N5)" = "M4 vs M1 (N5)",
-            "M4 vs M2 (N7, non-nested)" = "M4 vs M2 (N7, 비중첩)", "M3 vs M1" = "M3 vs M1 (LASSO)", "M3 vs M2 (non-nested)" = "M3 vs M2 (비중첩)")
-TA4 <- tbl(tr(c("목표", "비교", "N", "R²_OOS", "Clark\u{2013}West p", "GW 무조건부 p", "수업 gwtest p"), "th"),
+cmp_ko <- c("M1 vs M0" = "M1 vs M0 (\u{C0C1}\u{C218} \u{C608}\u{CE21})", "M2 vs M1" = "M2 vs M1", "M4 vs M1 (N5)" = "M4 vs M1 (N5)",
+            "M4 vs M2 (N7, non-nested)" = "M4 vs M2 (N7, \u{BE44}\u{C911}\u{CCA9})", "M3 vs M1" = "M3 vs M1 (LASSO)", "M3 vs M2 (non-nested)" = "M3 vs M2 (\u{BE44}\u{C911}\u{CCA9})")
+TA4 <- tbl(tr(c("\u{BAA9}\u{D45C}", "\u{BE44}\u{AD50}", "N", "R\u{00B2}_OOS", "Clark\u{2013}West p", "GW \u{BB34}\u{C870}\u{AC74}\u{BD80} p", "\u{C218}\u{C5C5} gwtest p"), "th"),
   sapply(seq_len(nrow(t5o)), function(i) with(t5o[i, ], tr(c(tg_short_ko[target], cmp_ko[comparison], format(n, big.mark = ","),
     paste0(f(100 * r2_oos, 2), "%"), fp(cw_p), fp(p_uncond), fp(gw_course_p))))),
-  "참고 표 R2. 표본외 예측 비교 전체 (2014-01-10 ~ 2026-10, 1,000일 롤링, 본문 제외)",
-  paste0("R²_OOS = 1 \u{2212} MSFE(앞 모형)/MSFE(뒤 모형). Clark\u{2013}West는 중첩 비교에만 쓰며 단측이다. GW 무조건부 p는 양측(본문 N7은 같은 통계량의 단측). ",
-         "M0 = 상수, M3 = 롤링 LASSO(BIC, 20일마다 재추정; 후보 8개 조건과 상호작용). 전체 표본 LASSO와 Elastic Net은 두 만기 모두 상호작용 후보 8개 중 하나도 고르지 않는다(table4_lasso.csv). ",
-         "수업 gwtest p는 수업 코드 gw.test(τ = 1)의 결과로, 절대 오차 손실의 무조건부 검정(양측)이다.", src("table5_oos.csv")))
+  "\u{CC38}\u{ACE0} \u{D45C} R2. \u{D45C}\u{BCF8}\u{C678} \u{C608}\u{CE21} \u{BE44}\u{AD50} \u{C804}\u{CCB4} (2014-01-10 ~ 2026-10, 1,000\u{C77C} \u{B864}\u{B9C1}, \u{BCF8}\u{BB38} \u{C81C}\u{C678})",
+  paste0("R\u{00B2}_OOS = 1 \u{2212} MSFE(\u{C55E} \u{BAA8}\u{D615})/MSFE(\u{B4A4} \u{BAA8}\u{D615}). Clark\u{2013}West\u{B294} \u{C911}\u{CCA9} \u{BE44}\u{AD50}\u{C5D0}\u{B9CC} \u{C4F0}\u{BA70} \u{B2E8}\u{CE21}\u{C774}\u{B2E4}. GW \u{BB34}\u{C870}\u{AC74}\u{BD80} p\u{B294} \u{C591}\u{CE21}(\u{BCF8}\u{BB38} N7\u{C740} \u{AC19}\u{C740} \u{D1B5}\u{ACC4}\u{B7C9}\u{C758} \u{B2E8}\u{CE21}). ",
+         "M0 = \u{C0C1}\u{C218}, M3 = \u{B864}\u{B9C1} LASSO(BIC, 20\u{C77C}\u{B9C8}\u{B2E4} \u{C7AC}\u{CD94}\u{C815}; \u{D6C4}\u{BCF4} 8\u{AC1C} \u{C870}\u{AC74}\u{ACFC} \u{C0C1}\u{D638}\u{C791}\u{C6A9}). \u{C804}\u{CCB4} \u{D45C}\u{BCF8} LASSO\u{C640} Elastic Net\u{C740} \u{B450} \u{B9CC}\u{AE30} \u{BAA8}\u{B450} \u{C0C1}\u{D638}\u{C791}\u{C6A9} \u{D6C4}\u{BCF4} 8\u{AC1C} \u{C911} \u{D558}\u{B098}\u{B3C4} \u{ACE0}\u{B974}\u{C9C0} \u{C54A}\u{B294}\u{B2E4}(table4_lasso.csv). ",
+         "\u{C218}\u{C5C5} gwtest p\u{B294} \u{C218}\u{C5C5} \u{CF54}\u{B4DC} gw.test(\u{03C4} = 1)\u{C758} \u{ACB0}\u{ACFC}\u{B85C}, \u{C808}\u{B300} \u{C624}\u{CC28} \u{C190}\u{C2E4}\u{C758} \u{BB34}\u{C870}\u{AC74}\u{BD80} \u{AC80}\u{C815}(\u{C591}\u{CE21})\u{C774}\u{B2E4}.", src("table5_oos.csv")))
 # A5 Holm over all 14 tests
 h14 <- res$part3$holm14
-lab14 <- function(x) { mat <- ifelse(grepl(" k3$", x), " · 3년물", " · 10년물"); x <- sub(" k(3|10)$", "", x)
-  h <- c(H1 = "P1 기대", H2 = "P2 수급 (s\u{207A})", H3 = "P3 위험")
-  ifelse(grepl("^P1 spec A ", x), paste0("1부 설정 A ", h[sub("^P1 spec A ", "", x)]), paste0("3부 ", test_ko[substr(x, 1, 2)])) |> paste0(mat) }
-TA5 <- tbl(tr(c("검정", "p", "14개 Holm p"), "th"),
+lab14 <- function(x) { mat <- ifelse(grepl(" k3$", x), " \u{00B7} 3\u{B144}\u{BB3C}", " \u{00B7} 10\u{B144}\u{BB3C}"); x <- sub(" k(3|10)$", "", x)
+  h <- c(H1 = "P1 \u{AE30}\u{B300}", H2 = "P2 \u{C218}\u{AE09} (s\u{207A})", H3 = "P3 \u{C704}\u{D5D8}")
+  ifelse(grepl("^P1 spec A ", x), paste0("1\u{BD80} \u{C124}\u{C815} A ", h[sub("^P1 spec A ", "", x)]), paste0("3\u{BD80} ", test_ko[substr(x, 1, 2)])) |> paste0(mat) }
+TA5 <- tbl(tr(c("\u{AC80}\u{C815}", "p", "14\u{AC1C} Holm p"), "th"),
   sapply(seq_len(nrow(h14)), function(i) with(h14[i, ], tr(c(lab14(test), fp(p), bold_if(fp(p_holm_14), p_holm_14 < 0.05))))),
-  "참고 표 R3. 1부(설정 A) 6개와 3부 8개를 합친 14개 Holm 보정 (본문 제외)",
-  paste0("본문 판정은 묶음별(1부 6개, 3부 8개) 보정을 따른다. 이 표는 두 묶음을 합쳐도 결론이 같은지 보이는 각주용이다. 굵게 = 14개 Holm p < 0.05.",
+  "\u{CC38}\u{ACE0} \u{D45C} R3. 1\u{BD80}(\u{C124}\u{C815} A) 6\u{AC1C}\u{C640} 3\u{BD80} 8\u{AC1C}\u{B97C} \u{D569}\u{CE5C} 14\u{AC1C} Holm \u{BCF4}\u{C815} (\u{BCF8}\u{BB38} \u{C81C}\u{C678})",
+  paste0("\u{BCF8}\u{BB38} \u{D310}\u{C815}\u{C740} \u{BB36}\u{C74C}\u{BCC4}(1\u{BD80} 6\u{AC1C}, 3\u{BD80} 8\u{AC1C}) \u{BCF4}\u{C815}\u{C744} \u{B530}\u{B978}\u{B2E4}. \u{C774} \u{D45C}\u{B294} \u{B450} \u{BB36}\u{C74C}\u{C744} \u{D569}\u{CCD0}\u{B3C4} \u{ACB0}\u{B860}\u{C774} \u{AC19}\u{C740}\u{C9C0} \u{BCF4}\u{C774}\u{B294} \u{AC01}\u{C8FC}\u{C6A9}\u{C774}\u{B2E4}. \u{AD75}\u{AC8C} = 14\u{AC1C} Holm p < 0.05.",
          src("table8c_holm14_footnote.csv")))
 
 # A6 exogeneity (Granger) check
 gr <- res$granger
-TA6 <- tbl(c(th_span(c("", "", "미국 식: s(t) ← 국고채 시차", "식 (1)의 β"), c(1, 2, 4, 2)),
-             tr(c("목표", "시차 p", "N", "국고채 시차 계수 합", "Wald χ²(p)", "p", "ΔR² (%p)", "기준", "+ 국고채 시차"), "th")),
+TA6 <- tbl(c(th_span(c("", "", "\u{BBF8}\u{AD6D} \u{C2DD}: s(t) \u{2190} \u{AD6D}\u{ACE0}\u{CC44} \u{C2DC}\u{CC28}", "\u{C2DD} (1)\u{C758} \u{03B2}"), c(1, 2, 4, 2)),
+             tr(c("\u{BAA9}\u{D45C}", "\u{C2DC}\u{CC28} p", "N", "\u{AD6D}\u{ACE0}\u{CC44} \u{C2DC}\u{CC28} \u{ACC4}\u{C218} \u{D569}", "Wald \u{03C7}\u{00B2}(p)", "p", "\u{0394}R\u{00B2} (%p)", "\u{AE30}\u{C900}", "+ \u{AD6D}\u{ACE0}\u{CC44} \u{C2DC}\u{CC28}"), "th")),
   sapply(seq_len(nrow(gr)), function(i) with(gr[i, ], tr(c(tg_ko[target], lags, format(n, big.mark = ","), f(sum_kr), f(W, 2),
     bold_if(fp(p), p < 0.05), f(100 * dR2, 2), f(beta0_base), f(beta0_with_lags))))),
-  "표 A3. 미국 충격의 외생성 점검 (Granger 검정)",
-  paste0("s(t)를 자기 시차 p개와 국고채 변화 Δy(t\u{2212}1), …, Δy(t\u{2212}p)에 회귀하고 국고채 시차 계수가 모두 0인지 HAC Wald로 검정한다. ",
-         "Δy(t)는 s(t)와 시간이 겹쳐 넣지 않는다. ΔR²는 국고채 시차를 더했을 때 늘어난 R². 오른쪽 두 열은 같은 시차를 식 (1)에 넣기 전과 후의 β. 굵게 = p < 0.05.",
+  "\u{D45C} A3. \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{C758} \u{C678}\u{C0DD}\u{C131} \u{C810}\u{AC80} (Granger \u{AC80}\u{C815})",
+  paste0("s(t)\u{B97C} \u{C790}\u{AE30} \u{C2DC}\u{CC28} p\u{AC1C}\u{C640} \u{AD6D}\u{ACE0}\u{CC44} \u{BCC0}\u{D654} \u{0394}y(t\u{2212}1), \u{2026}, \u{0394}y(t\u{2212}p)\u{C5D0} \u{D68C}\u{ADC0}\u{D558}\u{ACE0} \u{AD6D}\u{ACE0}\u{CC44} \u{C2DC}\u{CC28} \u{ACC4}\u{C218}\u{AC00} \u{BAA8}\u{B450} 0\u{C778}\u{C9C0} HAC Wald\u{B85C} \u{AC80}\u{C815}\u{D55C}\u{B2E4}. ",
+         "\u{0394}y(t)\u{B294} s(t)\u{C640} \u{C2DC}\u{AC04}\u{C774} \u{ACB9}\u{CCD0} \u{B123}\u{C9C0} \u{C54A}\u{B294}\u{B2E4}. \u{0394}R\u{00B2}\u{B294} \u{AD6D}\u{ACE0}\u{CC44} \u{C2DC}\u{CC28}\u{B97C} \u{B354}\u{D588}\u{C744} \u{B54C} \u{B298}\u{C5B4}\u{B09C} R\u{00B2}. \u{C624}\u{B978}\u{CABD} \u{B450} \u{C5F4}\u{C740} \u{AC19}\u{C740} \u{C2DC}\u{CC28}\u{B97C} \u{C2DD} (1)\u{C5D0} \u{B123}\u{AE30} \u{C804}\u{ACFC} \u{D6C4}\u{C758} \u{03B2}. \u{AD75}\u{AC8C} = p < 0.05.",
          src("granger_exogeneity.csv")))
 
-# ---- 4부 (design v7): 표 7 GARCH-X·변동성 예측, 표 8 VaR, 그림 3 여러 날 전이·분산분해, 부록 표 A7 ----
+# ---- part 4 (design v7): GARCH-X and volatility forecasts, VaR, multi-horizon pass-through and FEVD ----
 P4 <- res$part4
 stopifnot(!is.null(P4))
 gxv <- function(tg, model, term, col = "est") { r <- P4$garchx[P4$garchx$target == tg & P4$garchx$model == model & P4$garchx$term == term, col]; if (length(r)) r else NA }
@@ -2129,39 +2206,39 @@ test_row <- function(code, lab, eff_fmt) {
     cells <- c(cells, eff_fmt(r$effect_value), f(ifelse(abs(r$stat) < 0.005, 0, r$stat), 2), fp(r$p), bold_if(fp(r$p_holm), r$p_holm < 0.05)) }
   tr(cells) }
 pctf <- function(x) paste0(f(100 * x, 2), "%")
-T7 <- tbl(c(th_span(c("", "3년물", "10년물"), c(1, 4, 4)),
-            tr(c("(a) 미리 정한 검정 (Holm 8개)", "효과", "통계량", "p", "Holm p", "효과", "통계량", "p", "Holm p"), "th")),
-  c(test_row("V1", "V1 d(log VIX) > 0 (LR, χ\u{0304}²)", function(x) f(x, 3)),
-    test_row("V2", "V2 c_hi = c_lo (LR, 양측)", function(x) f(x, 3)),
-    test_row("V3", "V3 G1 vs G0: 미국 충격 (QLIKE, DMW)", pctf),
+T7 <- tbl(c(th_span(c("", "3\u{B144}\u{BB3C}", "10\u{B144}\u{BB3C}"), c(1, 4, 4)),
+            tr(c("(a) \u{BBF8}\u{B9AC} \u{C815}\u{D55C} \u{AC80}\u{C815} (Holm 8\u{AC1C})", "\u{D6A8}\u{ACFC}", "\u{D1B5}\u{ACC4}\u{B7C9}", "p", "Holm p", "\u{D6A8}\u{ACFC}", "\u{D1B5}\u{ACC4}\u{B7C9}", "p", "Holm p"), "th")),
+  c(test_row("V1", "V1 d(log VIX) > 0 (LR, \u{03C7}\u{0304}\u{00B2})", function(x) f(x, 3)),
+    test_row("V2", "V2 c_hi = c_lo (LR, \u{C591}\u{CE21})", function(x) f(x, 3)),
+    test_row("V3", "V3 G1 vs G0: \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9} (QLIKE, DMW)", pctf),
     test_row("V4", "V4 G2 vs G1: + log VIX (QLIKE, DMW)", pctf),
-    tr(c("<b>(b) GARCH-X 추정 (Student t)</b>", rep("", 8)), cls = "sec")),
-  "표 7. 변동성 전이: GARCH-X와 변동성 예측 (설계 v7)",
-  paste0("분산식 h(t+1) = ω + α ε(t)² + β h(t) + c·s(t)²/100 + d·log VIX(t). V1은 d = 0을 c만 있는 GARCH-X와 비교하는 우도비 검정이며 d ≥ 0 제약 때문에 χ\u{0304}²(50:50)를 쓴다. ",
-         "V2는 c를 VIX가 중앙값보다 높은 날(c_hi)과 낮은 날(c_lo)로 나눈다(평균식에 HV, s × HV 포함). 효과 = c_hi \u{2212} c_lo. ",
-         "V3·V4는 1,000일 롤링 창(20일마다 재추정)의 1일 앞 분산 예측 3,140개를 M1 예측오차 제곱(하한 0.01)에 대해 QLIKE로 비교한 DMW 단측 검정이다. 효과 = 상대 QLIKE 개선(양수 = 큰 모형이 나음). ",
-         "설계는 결과 전에 커밋했다(docs/조건별전이_4부_변동성설계.md). 굵게 = Holm p < 0.05."))
+    tr(c("<b>(b) GARCH-X \u{CD94}\u{C815} (Student t)</b>", rep("", 8)), cls = "sec")),
+  "\u{D45C} 7. \u{BCC0}\u{B3D9}\u{C131} \u{C804}\u{C774}: GARCH-X\u{C640} \u{BCC0}\u{B3D9}\u{C131} \u{C608}\u{CE21} (\u{C124}\u{ACC4} v7)",
+  paste0("\u{BD84}\u{C0B0}\u{C2DD} h(t+1) = \u{03C9} + \u{03B1} \u{03B5}(t)\u{00B2} + \u{03B2} h(t) + c\u{00B7}s(t)\u{00B2}/100 + d\u{00B7}log VIX(t). V1\u{C740} d = 0\u{C744} c\u{B9CC} \u{C788}\u{B294} GARCH-X\u{C640} \u{BE44}\u{AD50}\u{D558}\u{B294} \u{C6B0}\u{B3C4}\u{BE44} \u{AC80}\u{C815}\u{C774}\u{BA70} d \u{2265} 0 \u{C81C}\u{C57D} \u{B54C}\u{BB38}\u{C5D0} \u{03C7}\u{0304}\u{00B2}(50:50)\u{B97C} \u{C4F4}\u{B2E4}. ",
+         "V2\u{B294} c\u{B97C} VIX\u{AC00} \u{C911}\u{C559}\u{AC12}\u{BCF4}\u{B2E4} \u{B192}\u{C740} \u{B0A0}(c_hi)\u{ACFC} \u{B0AE}\u{C740} \u{B0A0}(c_lo)\u{B85C} \u{B098}\u{B208}\u{B2E4}(\u{D3C9}\u{ADE0}\u{C2DD}\u{C5D0} HV, s \u{00D7} HV \u{D3EC}\u{D568}). \u{D6A8}\u{ACFC} = c_hi \u{2212} c_lo. ",
+         "V3\u{00B7}V4\u{B294} 1,000\u{C77C} \u{B864}\u{B9C1} \u{CC3D}(20\u{C77C}\u{B9C8}\u{B2E4} \u{C7AC}\u{CD94}\u{C815})\u{C758} 1\u{C77C} \u{C55E} \u{BD84}\u{C0B0} \u{C608}\u{CE21} 3,140\u{AC1C}\u{B97C} M1 \u{C608}\u{CE21}\u{C624}\u{CC28} \u{C81C}\u{ACF1}(\u{D558}\u{D55C} 0.01)\u{C5D0} \u{B300}\u{D574} QLIKE\u{B85C} \u{BE44}\u{AD50}\u{D55C} DMW \u{B2E8}\u{CE21} \u{AC80}\u{C815}\u{C774}\u{B2E4}. \u{D6A8}\u{ACFC} = \u{C0C1}\u{B300} QLIKE \u{AC1C}\u{C120}(\u{C591}\u{C218} = \u{D070} \u{BAA8}\u{D615}\u{C774} \u{B098}\u{C74C}). ",
+         "\u{C124}\u{ACC4}\u{B294} \u{ACB0}\u{ACFC} \u{C804}\u{C5D0} \u{CEE4}\u{BC0B}\u{D588}\u{B2E4}(docs/\u{C870}\u{AC74}\u{BCC4}\u{C804}\u{C774}_4\u{BD80}_\u{BCC0}\u{B3D9}\u{C131}\u{C124}\u{ACC4}.md). \u{AD75}\u{AC8C} = Holm p < 0.05."))
 # GARCH-X coefficient panel appended as extra rows
 T7 <- sub("</table>", paste0(
-  row7("α (ARCH)", "V1: c + d logVIX", "alpha1"), row7("β (GARCH)", "V1: c + d logVIX", "beta1"),
-  row7("c (미국 충격² / 100)", "V1: c + d logVIX", "vxreg1"), row7("d (log VIX)", "V1: c + d logVIX", "vxreg2"),
+  row7("\u{03B1} (ARCH)", "V1: c + d logVIX", "alpha1"), row7("\u{03B2} (GARCH)", "V1: c + d logVIX", "beta1"),
+  row7("c (\u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{00B2} / 100)", "V1: c + d logVIX", "vxreg1"), row7("d (log VIX)", "V1: c + d logVIX", "vxreg2"),
   "</table>"), T7, fixed = TRUE)
 T7 <- gsub("<tr class='sec'><td><b>\\(b\\)[^<]*</b></td>(<td></td>){8}</tr>",
-           "<tr class='sec'><td colspan='9'><b>(b) V1 모형의 분산식 계수 (괄호: robust 표준오차)</b></td></tr>", T7)
+           "<tr class='sec'><td colspan='9'><b>(b) V1 \u{BAA8}\u{D615}\u{C758} \u{BD84}\u{C0B0}\u{C2DD} \u{ACC4}\u{C218} (\u{AD04}\u{D638}: robust \u{D45C}\u{C900}\u{C624}\u{CC28})</b></td></tr>", T7)
 
 vr <- P4$var
 var_row <- function(m) { cells <- m
   for (tg in names(tg_ko)) for (q in c(0.01, 0.05)) { r <- vr[vr$target == tg & vr$level == q & vr$model == m, ]
     cells <- c(cells, paste0(f(100 * r$rate, 2), "%"), fp(r$kupiec_p)) }
   tr(cells) }
-model_ko <- c(RiskMetrics = "RiskMetrics (λ = 0.94)", G0 = "G0 GARCH-t", G1 = "G1 + 미국 충격", G2 = "G2 + 미국 충격 + log VIX")
-T8 <- tbl(c(th_span(c("", "3년물", "10년물"), c(1, 4, 4)),
+model_ko <- c(RiskMetrics = "RiskMetrics (\u{03BB} = 0.94)", G0 = "G0 GARCH-t", G1 = "G1 + \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}", G2 = "G2 + \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9} + log VIX")
+T8 <- tbl(c(th_span(c("", "3\u{B144}\u{BB3C}", "10\u{B144}\u{BB3C}"), c(1, 4, 4)),
             th_span(c("", "1% VaR", "5% VaR", "1% VaR", "5% VaR"), c(1, 2, 2, 2, 2)),
-            tr(c("모형", "위반율", "Kupiec p", "위반율", "Kupiec p", "위반율", "Kupiec p", "위반율", "Kupiec p"), "th")),
+            tr(c("\u{BAA8}\u{D615}", "\u{C704}\u{BC18}\u{C728}", "Kupiec p", "\u{C704}\u{BC18}\u{C728}", "Kupiec p", "\u{C704}\u{BC18}\u{C728}", "Kupiec p", "\u{C704}\u{BC18}\u{C728}", "Kupiec p"), "th")),
   sapply(names(model_ko), function(m) sub(paste0("<td>", m, "</td>"), paste0("<td>", model_ko[m], "</td>"), var_row(m), fixed = TRUE)),
-  "표 8. 국고채 금리 상승 위험의 1일 VaR (서술적 분석)",
-  paste0("국고채 금리 상승(채권 가격 하락)을 손실로 본 위쪽 꼬리 VaR. 표 7과 같은 롤링 예측 3,140일. 위반율의 기대값은 1%와 5%이고, Kupiec 검정은 위반율이 기대값과 같은지를 본다(p가 작으면 VaR가 틀림). ",
-         "RiskMetrics는 M1 예측오차의 EWMA 분산과 정규 분위수, G 모형은 Student t 분위수를 쓴다. 보정 없는 서술적 분석이다."))
+  "\u{D45C} 8. \u{AD6D}\u{ACE0}\u{CC44} \u{AE08}\u{B9AC} \u{C0C1}\u{C2B9} \u{C704}\u{D5D8}\u{C758} 1\u{C77C} VaR (\u{C11C}\u{C220}\u{C801} \u{BD84}\u{C11D})",
+  paste0("\u{AD6D}\u{ACE0}\u{CC44} \u{AE08}\u{B9AC} \u{C0C1}\u{C2B9}(\u{CC44}\u{AD8C} \u{AC00}\u{ACA9} \u{D558}\u{B77D})\u{C744} \u{C190}\u{C2E4}\u{B85C} \u{BCF8} \u{C704}\u{CABD} \u{AF2C}\u{B9AC} VaR. \u{D45C} 7\u{ACFC} \u{AC19}\u{C740} \u{B864}\u{B9C1} \u{C608}\u{CE21} 3,140\u{C77C}. \u{C704}\u{BC18}\u{C728}\u{C758} \u{AE30}\u{B300}\u{AC12}\u{C740} 1%\u{C640} 5%\u{C774}\u{ACE0}, Kupiec \u{AC80}\u{C815}\u{C740} \u{C704}\u{BC18}\u{C728}\u{C774} \u{AE30}\u{B300}\u{AC12}\u{ACFC} \u{AC19}\u{C740}\u{C9C0}\u{B97C} \u{BCF8}\u{B2E4}(p\u{AC00} \u{C791}\u{C73C}\u{BA74} VaR\u{AC00} \u{D2C0}\u{B9BC}). ",
+         "RiskMetrics\u{B294} M1 \u{C608}\u{CE21}\u{C624}\u{CC28}\u{C758} EWMA \u{BD84}\u{C0B0}\u{ACFC} \u{C815}\u{ADDC} \u{BD84}\u{C704}\u{C218}, G \u{BAA8}\u{D615}\u{C740} Student t \u{BD84}\u{C704}\u{C218}\u{B97C} \u{C4F4}\u{B2E4}. \u{BCF4}\u{C815} \u{C5C6}\u{B294} \u{C11C}\u{C220}\u{C801} \u{BD84}\u{C11D}\u{C774}\u{B2E4}."))
 
 # figure 3: (a) direct multi-horizon beta_h for the 10y pair by shock type, (b) rolling FEVD US share
 mh <- P4$multi_horizon[P4$multi_horizon$target == "k10", ]
@@ -2181,52 +2258,52 @@ svg3 <- paste0(
   paste0(sapply(seq(0, ax_a$ymax, 0.1), function(v) paste0(ln(ax_a$x0, pya(v), ax_a$x1, pya(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_a$x0 - 8, pya(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(1:10, function(h) tx(pxa(h), ax_a$y1 + 24, h, 15, 400, MUTE)), collapse = ""),
-  tx((ax_a$x0 + ax_a$x1) / 2, ax_a$y1 + 46, "h (한국 거래일)", 15, 400, MUTE),
-  tx(ax_a$x0, 24, "(a) 10년물: h일 누적 전이 β_h", 17, 700, INK, "start"),
+  tx((ax_a$x0 + ax_a$x1) / 2, ax_a$y1 + 46, "h (\u{D55C}\u{AD6D} \u{AC70}\u{B798}\u{C77C})", 15, 400, MUTE),
+  tx(ax_a$x0, 24, "(a) 10\u{B144}\u{BB3C}: h\u{C77C} \u{B204}\u{C801} \u{C804}\u{C774} \u{03B2}_h", 17, 700, INK, "start"),
   pline(pxa(mh$h), pya(mh$beta_monetary), US, 2.4), pline(pxa(mh$h), pya(mh$beta_growth), KR, 2.4), pline(pxa(mh$h), pya(mh$beta), GRY, 1.6, "5 4"),
-  tx(pxa(10) - 4, pya(mh$beta_monetary[10]) - 10, "통화정책형", 15, 700, US, "end"),
-  tx(pxa(10) - 4, pya(mh$beta_growth[10]) + 22, "성장형", 15, 700, KR, "end"),
-  tx(pxa(1) + 4, pya(mh$beta[1]) + 24, "전체", 15, 400, GRY, "start"),
+  tx(pxa(10) - 4, pya(mh$beta_monetary[10]) - 10, "\u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615}", 15, 700, US, "end"),
+  tx(pxa(10) - 4, pya(mh$beta_growth[10]) + 22, "\u{C131}\u{C7A5}\u{D615}", 15, 700, KR, "end"),
+  tx(pxa(1) + 4, pya(mh$beta[1]) + 24, "\u{C804}\u{CCB4}", 15, 400, GRY, "start"),
   paste0(sapply(seq(0, ax_b$ymax, 0.1), function(v) paste0(ln(ax_b$x0, pyb(v), ax_b$x1, pyb(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_b$x0 - 8, pyb(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxb(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_b$y1, x, ax_b$y1 + 5, MUTE, 1), tx(x, ax_b$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
-  tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "창의 끝 날짜", 15, 400, MUTE),
-  tx(ax_b$x0, 24, "(b) 국고채 예측오차 분산 중 미국 충격 비율", 17, 700, INK, "start"),
+  tx((ax_b$x0 + ax_b$x1) / 2, ax_b$y1 + 46, "\u{CC3D}\u{C758} \u{B05D} \u{B0A0}\u{C9DC}", 15, 400, MUTE),
+  tx(ax_b$x0, 24, "(b) \u{AD6D}\u{ACE0}\u{CC44} \u{C608}\u{CE21}\u{C624}\u{CC28} \u{BD84}\u{C0B0} \u{C911} \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9} \u{BE44}\u{C728}", 17, 700, INK, "start"),
   pline(pxb(rf$end_date), pyb(rf$us_share_kr3), KR, 1.8), pline(pxb(rf$end_date), pyb(rf$us_share_kr10), US, 1.8),
-  ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3년물", 15, 700, KR, "start"),
-  ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10년물", 15, 700, US, "start"),
+  ln(ax_b$x0 + 10, ax_b$y0 + 6, ax_b$x0 + 40, ax_b$y0 + 6, KR, 2.4), tx(ax_b$x0 + 46, ax_b$y0 + 11, "3\u{B144}\u{BB3C}", 15, 700, KR, "start"),
+  ln(ax_b$x0 + 110, ax_b$y0 + 6, ax_b$x0 + 140, ax_b$y0 + 6, US, 2.4), tx(ax_b$x0 + 146, ax_b$y0 + 11, "10\u{B144}\u{BB3C}", 15, 700, US, "start"),
   "</svg>")
 # (old figure 3 of design v7 is no longer written to disk; the paper figure 3 is paper_figure3_us_share.svg)
-F3 <- paste0("<figure class='fig'><figcaption>그림 3. 전이는 며칠 유지되는가, 시기에 따라 얼마인가</figcaption>",
+F3 <- paste0("<figure class='fig'><figcaption>\u{ADF8}\u{B9BC} 3. \u{C804}\u{C774}\u{B294} \u{BA70}\u{CE60} \u{C720}\u{C9C0}\u{B418}\u{B294}\u{AC00}, \u{C2DC}\u{AE30}\u{C5D0} \u{B530}\u{B77C} \u{C5BC}\u{B9C8}\u{C778}\u{AC00}</figcaption>",
              "<img src='../figures/paper_figure3_horizon_fevd.svg'><p class='note'>",
-             "(a) y(t+h) \u{2212} y(t)를 s(t)에 회귀한 직접 다단계 계수(HAC 시차 max(9, h)). 통화정책형·성장형은 s × mon을 넣은 같은 식. ",
-             "(b) 4변수 VAR[미 2년, 미 10년, 국고 3년, 국고 10년](시차 ", P4$var_model$lag_bic, ", BIC)을 1,000일 창으로 20일마다 추정해 구한 10일 예측오차 분산분해에서 미국 두 충격의 비율. Cholesky 순서는 시간 순서(미국 → 한국)다.",
+             "(a) y(t+h) \u{2212} y(t)\u{B97C} s(t)\u{C5D0} \u{D68C}\u{ADC0}\u{D55C} \u{C9C1}\u{C811} \u{B2E4}\u{B2E8}\u{ACC4} \u{ACC4}\u{C218}(HAC \u{C2DC}\u{CC28} max(9, h)). \u{D1B5}\u{D654}\u{C815}\u{CC45}\u{D615}\u{00B7}\u{C131}\u{C7A5}\u{D615}\u{C740} s \u{00D7} mon\u{C744} \u{B123}\u{C740} \u{AC19}\u{C740} \u{C2DD}. ",
+             "(b) 4\u{BCC0}\u{C218} VAR[\u{BBF8} 2\u{B144}, \u{BBF8} 10\u{B144}, \u{AD6D}\u{ACE0} 3\u{B144}, \u{AD6D}\u{ACE0} 10\u{B144}](\u{C2DC}\u{CC28} ", P4$var_model$lag_bic, ", BIC)\u{C744} 1,000\u{C77C} \u{CC3D}\u{C73C}\u{B85C} 20\u{C77C}\u{B9C8}\u{B2E4} \u{CD94}\u{C815}\u{D574} \u{AD6C}\u{D55C} 10\u{C77C} \u{C608}\u{CE21}\u{C624}\u{CC28} \u{BD84}\u{C0B0}\u{BD84}\u{D574}\u{C5D0}\u{C11C} \u{BBF8}\u{AD6D} \u{B450} \u{CDA9}\u{ACA9}\u{C758} \u{BE44}\u{C728}. Cholesky \u{C21C}\u{C11C}\u{B294} \u{C2DC}\u{AC04} \u{C21C}\u{C11C}(\u{BBF8}\u{AD6D} \u{2192} \u{D55C}\u{AD6D})\u{B2E4}.",
              src("res$part4$multi_horizon, res$part4$var_model$rolling_fevd"), "</p></figure>")
 
 # appendix A7: supplementary GARCH-X checks, diagnostics, VAR Granger, cointegration
 sp <- P4$supp; dg <- P4$diag; co <- P4$coint; gv <- P4$var_model$granger
-chk_ko4 <- c("US up vs down shock: c+ = c-" = "미 금리 상승 vs 하락 충격: c\u{207A} = c\u{207B}",
-             "P1 split: c(G high) = c(G low)" = "P1 분할: c(G 높음) = c(G 낮음)",
-             "P2 split: c+(F high) = c+(F low)" = "P2 분할: c\u{207A}(F 높음) = c\u{207A}(F 낮음)",
-             "V1 under gjrGARCH: d > 0 (chi-bar)" = "V1을 gjrGARCH로: d > 0 (χ\u{0304}²)")
-TA7 <- tbl(c(th_span(c("", "3년물", "10년물"), c(1, 3, 3)), tr(c("보조 점검 (보정 없음)", "a", "b", "p", "a", "b", "p"), "th")),
+chk_ko4 <- c("US up vs down shock: c+ = c-" = "\u{BBF8} \u{AE08}\u{B9AC} \u{C0C1}\u{C2B9} vs \u{D558}\u{B77D} \u{CDA9}\u{ACA9}: c\u{207A} = c\u{207B}",
+             "P1 split: c(G high) = c(G low)" = "P1 \u{BD84}\u{D560}: c(G \u{B192}\u{C74C}) = c(G \u{B0AE}\u{C74C})",
+             "P2 split: c+(F high) = c+(F low)" = "P2 \u{BD84}\u{D560}: c\u{207A}(F \u{B192}\u{C74C}) = c\u{207A}(F \u{B0AE}\u{C74C})",
+             "V1 under gjrGARCH: d > 0 (chi-bar)" = "V1\u{C744} gjrGARCH\u{B85C}: d > 0 (\u{03C7}\u{0304}\u{00B2})")
+TA7 <- tbl(c(th_span(c("", "3\u{B144}\u{BB3C}", "10\u{B144}\u{BB3C}"), c(1, 3, 3)), tr(c("\u{BCF4}\u{C870} \u{C810}\u{AC80} (\u{BCF4}\u{C815} \u{C5C6}\u{C74C})", "a", "b", "p", "a", "b", "p"), "th")),
   c(sapply(names(chk_ko4), function(k) { cells <- chk_ko4[k]
       for (tg in names(tg_ko)) { r <- sp[sp$check == k & sp$target == tg, ]; cells <- c(cells, f(r$a, 3), f(r$b, 3), bold_if(fp(r$p), r$p < 0.05)) }
       tr(cells) }),
-    tr(c("표준화 잔차 Ljung\u{2013}Box(10) p: z / z² (V1 모형)", "", fp(dg$lb_z[dg$target == "k3" & dg$model == "V1"]), fp(dg$lb_z2[dg$target == "k3" & dg$model == "V1"]),
+    tr(c("\u{D45C}\u{C900}\u{D654} \u{C794}\u{CC28} Ljung\u{2013}Box(10) p: z / z\u{00B2} (V1 \u{BAA8}\u{D615})", "", fp(dg$lb_z[dg$target == "k3" & dg$model == "V1"]), fp(dg$lb_z2[dg$target == "k3" & dg$model == "V1"]),
          "", fp(dg$lb_z[dg$target == "k10" & dg$model == "V1"]), fp(dg$lb_z2[dg$target == "k10" & dg$model == "V1"])), cls = "sec"),
-    tr(c("공적분: Phillips\u{2013}Ouliaris Pz (5% 임계값)", f(co$po_stat[2], 2), f(co$po_cv5[2], 2), ifelse(co$po_reject[2], "기각", "유지"),
-         f(co$po_stat[1], 2), f(co$po_cv5[1], 2), ifelse(co$po_reject[1], "기각", "유지"))),
-    tr(c("공적분: Johansen trace r = 0 (5% 임계값)", f(co$jo_r0[2], 2), f(co$jo_r0_cv5[2], 2), ifelse(co$jo_reject_r0[2], "기각", "유지"),
-         f(co$jo_r0[1], 2), f(co$jo_r0_cv5[1], 2), ifelse(co$jo_reject_r0[1], "기각", "유지"))),
-    paste0("<tr class='sec'><td colspan='7'>VAR Granger (두 만기 함께): 미국 → 국고채 F ", f(gv$F[gv$cause == "US -> KTB"], 2), ", p ", fp(gv$p[gv$cause == "US -> KTB"]),
-           " · 국고채 → 미국 F ", f(gv$F[gv$cause == "KTB -> US"], 2), ", p ", ifelse(gv$p[gv$cause == "KTB -> US"] < 1e-10, "< 1e-10", fp(gv$p[gv$cause == "KTB -> US"])), "</td></tr>")),
-  "표 A4. 4부 보조 점검: GARCH-X 변형, 진단, 공적분, VAR",
-  paste0("a, b: 상승·하락 행은 c\u{207A}, c\u{207B}; 분할 행은 조건이 높은 날과 낮은 날의 c; gjrGARCH 행은 d와 비대칭 계수 γ. 공적분 행의 a = 통계량, b = 5% 임계값, p 열 = 귀무가설(공적분 없음)의 기각 여부. ",
-         "공적분 짝은 국고 3년\u{2013}미 2년, 국고 10년\u{2013}미 10년 수준(한국 t일 종가, 그 전 마지막 미국 종가). ",
-         "VAR Granger의 국고채 → 미국 방향은 한 행의 국고채 시차 Δy(t)가 s(t)의 앞부분과 시간이 겹치는 기계적 관계를 포함한다(3.2절, 표 A3은 이를 빼고 검정)."))
+    tr(c("\u{ACF5}\u{C801}\u{BD84}: Phillips\u{2013}Ouliaris Pz (5% \u{C784}\u{ACC4}\u{AC12})", f(co$po_stat[2], 2), f(co$po_cv5[2], 2), ifelse(co$po_reject[2], "\u{AE30}\u{AC01}", "\u{C720}\u{C9C0}"),
+         f(co$po_stat[1], 2), f(co$po_cv5[1], 2), ifelse(co$po_reject[1], "\u{AE30}\u{AC01}", "\u{C720}\u{C9C0}"))),
+    tr(c("\u{ACF5}\u{C801}\u{BD84}: Johansen trace r = 0 (5% \u{C784}\u{ACC4}\u{AC12})", f(co$jo_r0[2], 2), f(co$jo_r0_cv5[2], 2), ifelse(co$jo_reject_r0[2], "\u{AE30}\u{AC01}", "\u{C720}\u{C9C0}"),
+         f(co$jo_r0[1], 2), f(co$jo_r0_cv5[1], 2), ifelse(co$jo_reject_r0[1], "\u{AE30}\u{AC01}", "\u{C720}\u{C9C0}"))),
+    paste0("<tr class='sec'><td colspan='7'>VAR Granger (\u{B450} \u{B9CC}\u{AE30} \u{D568}\u{AED8}): \u{BBF8}\u{AD6D} \u{2192} \u{AD6D}\u{ACE0}\u{CC44} F ", f(gv$F[gv$cause == "US -> KTB"], 2), ", p ", fp(gv$p[gv$cause == "US -> KTB"]),
+           " \u{00B7} \u{AD6D}\u{ACE0}\u{CC44} \u{2192} \u{BBF8}\u{AD6D} F ", f(gv$F[gv$cause == "KTB -> US"], 2), ", p ", ifelse(gv$p[gv$cause == "KTB -> US"] < 1e-10, "< 1e-10", fp(gv$p[gv$cause == "KTB -> US"])), "</td></tr>")),
+  "\u{D45C} A4. 4\u{BD80} \u{BCF4}\u{C870} \u{C810}\u{AC80}: GARCH-X \u{BCC0}\u{D615}, \u{C9C4}\u{B2E8}, \u{ACF5}\u{C801}\u{BD84}, VAR",
+  paste0("a, b: \u{C0C1}\u{C2B9}\u{00B7}\u{D558}\u{B77D} \u{D589}\u{C740} c\u{207A}, c\u{207B}; \u{BD84}\u{D560} \u{D589}\u{C740} \u{C870}\u{AC74}\u{C774} \u{B192}\u{C740} \u{B0A0}\u{ACFC} \u{B0AE}\u{C740} \u{B0A0}\u{C758} c; gjrGARCH \u{D589}\u{C740} d\u{C640} \u{BE44}\u{B300}\u{CE6D} \u{ACC4}\u{C218} \u{03B3}. \u{ACF5}\u{C801}\u{BD84} \u{D589}\u{C758} a = \u{D1B5}\u{ACC4}\u{B7C9}, b = 5% \u{C784}\u{ACC4}\u{AC12}, p \u{C5F4} = \u{ADC0}\u{BB34}\u{AC00}\u{C124}(\u{ACF5}\u{C801}\u{BD84} \u{C5C6}\u{C74C})\u{C758} \u{AE30}\u{AC01} \u{C5EC}\u{BD80}. ",
+         "\u{ACF5}\u{C801}\u{BD84} \u{C9DD}\u{C740} \u{AD6D}\u{ACE0} 3\u{B144}\u{2013}\u{BBF8} 2\u{B144}, \u{AD6D}\u{ACE0} 10\u{B144}\u{2013}\u{BBF8} 10\u{B144} \u{C218}\u{C900}(\u{D55C}\u{AD6D} t\u{C77C} \u{C885}\u{AC00}, \u{ADF8} \u{C804} \u{B9C8}\u{C9C0}\u{B9C9} \u{BBF8}\u{AD6D} \u{C885}\u{AC00}). ",
+         "VAR Granger\u{C758} \u{AD6D}\u{ACE0}\u{CC44} \u{2192} \u{BBF8}\u{AD6D} \u{BC29}\u{D5A5}\u{C740} \u{D55C} \u{D589}\u{C758} \u{AD6D}\u{ACE0}\u{CC44} \u{C2DC}\u{CC28} \u{0394}y(t)\u{AC00} s(t)\u{C758} \u{C55E}\u{BD80}\u{BD84}\u{ACFC} \u{C2DC}\u{AC04}\u{C774} \u{ACB9}\u{CE58}\u{B294} \u{AE30}\u{ACC4}\u{C801} \u{AD00}\u{ACC4}\u{B97C} \u{D3EC}\u{D568}\u{D55C}\u{B2E4}(3.2\u{C808}, \u{D45C} A3\u{C740} \u{C774}\u{B97C} \u{BE7C}\u{ACE0} \u{AC80}\u{C815})."))
 
-# ---- 설계 v8: 표 3 미국 의존도와 분해, 그림 3 롤링 분산분해와 연도별 분해 ------------------------------
+# ---- design v8: paper table 3 (US dependence and its decomposition), figure 3 (rolling FEVD, yearly decomposition) ------------------------------
 P5 <- res$part5
 stopifnot(!is.null(P5))
 ps <- P5$period_stats; t5x <- P5$tests; vf <- P5$var_fevd
@@ -2244,17 +2321,17 @@ l_row <- function(code, lab) { cells <- lab
     cells <- c(cells, if (pc) paste0("+", f(100 * r$estimate, 1), "%p") else f(r$estimate, 2), ci_txt(r$lo, r$hi, pc),
                fpb(r$p), if (is.na(r$p_holm)) "\u{2013}" else bold_if(fpb(r$p_holm), r$p_holm < 0.05)) }
   tr(c(cells, "")) }
-TD <- tbl(c(tr(c("(a) 기간별 추정", "기간", "N", "β", "σ_s (bp)", "σ_e (bp)", "분산 비율", "로짓", "VAR 의존도", "GARCH 의존도"), "th")),
+TD <- tbl(c(tr(c("(a) \u{AE30}\u{AC04}\u{BCC4} \u{CD94}\u{C815}", "\u{AE30}\u{AC04}", "N", "\u{03B2}", "\u{03C3}_s (bp)", "\u{03C3}_e (bp)", "\u{BD84}\u{C0B0} \u{BE44}\u{C728}", "\u{B85C}\u{C9D3}", "\u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}(VAR)", "\u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}(GARCH)"), "th")),
   c(per_row("k3", 1), per_row("k3", 2), per_row("k10", 1), per_row("k10", 2),
-    tr(c("<b>(b) 분해와 검정</b>", "3년물 값", "95% 구간", "p", "Holm p", "10년물 값", "95% 구간", "p", "Holm p", ""), cls = "sec"),
-    l_row("L1", "L1 의존도 증가 (확인)"), l_row("L2", "L2 충격 확대 C_s"), l_row("L3", "L3 전이 강화 C_β"),
-    l_row("L4", "L4 한국 고유 변동 C_e"), l_row("L5", "L5 C_s \u{2212} C_β")),
-  "표 3. 커진 미국 의존도: 세 가지 측정과 분해",
-  paste0("(a) 식 (1)을 기간마다 추정. σ_s = 미국 충격 표준편차, σ_e = 잔차 표준편차, 분산 비율 = β²σ²_s / (β²σ²_s + σ²_e). ",
-         "VAR 의존도 = 4변수 VAR(시차 1, Cholesky 미국 → 한국) 10일 예측오차 분산분해에서 미국 두 충격의 비율. ",
-         "GARCH 의존도 = 미국 충격과, 식 (1)에서 β와 상수항을 연도마다 둔 회귀 잔차의 GARCH(1,1)-t 조건부 분산을 연도별 β와 결합한 날마다의 분산 비율의 기간 평균(추정 전에 정한 서술적 측정, 검정 없음). ",
-         "(b) 식 (3)의 로짓 분해: C_s = Δlog σ²_s, C_β = 2Δlog|β|, C_e = \u{2212}Δlog σ²_e (2020년대 \u{2212} 2010년대). C_e < 0은 한국 고유 변동이 커져 미국 의존도를 줄였다는 뜻이다. L1은 %p, L2\u{2013}L5는 로짓 단위다. 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p. ",
-         "L2·L5는 단측, L3·L4는 양측. Holm은 L2\u{2013}L5 × 만기 2 = 8개에 적용(굵게 = Holm p < 0.05). L1은 가설을 정할 때 이미 알려진 방향(1절)의 확인이라 보정에서 뺀다.",
+    tr(c("<b>(b) \u{BD84}\u{D574}\u{C640} \u{AC80}\u{C815}</b>", "3\u{B144}\u{BB3C} \u{AC12}", "95% \u{AD6C}\u{AC04}", "p", "Holm p", "10\u{B144}\u{BB3C} \u{AC12}", "95% \u{AD6C}\u{AC04}", "p", "Holm p", ""), cls = "sec"),
+    l_row("L1", "L1 \u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4} \u{C99D}\u{AC00} (\u{D655}\u{C778})"), l_row("L2", "L2 \u{CDA9}\u{ACA9} \u{D655}\u{B300} C_s"), l_row("L3", "L3 \u{C804}\u{C774} \u{AC15}\u{D654} C_\u{03B2}"),
+    l_row("L4", "L4 \u{D55C}\u{AD6D} \u{ACE0}\u{C720} \u{BCC0}\u{B3D9} C_e"), l_row("L5", "L5 C_s \u{2212} C_\u{03B2}")),
+  "\u{D45C} 3. \u{B192}\u{C544}\u{C9C4} \u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}: \u{C138} \u{AC00}\u{C9C0} \u{CE21}\u{C815}\u{ACFC} \u{BD84}\u{D574}",
+  paste0("(a) \u{C2DD} (1)\u{C744} \u{AE30}\u{AC04}\u{B9C8}\u{B2E4} \u{CD94}\u{C815}. \u{03C3}_s = \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9} \u{D45C}\u{C900}\u{D3B8}\u{CC28}, \u{03C3}_e = \u{C794}\u{CC28} \u{D45C}\u{C900}\u{D3B8}\u{CC28}, \u{BD84}\u{C0B0} \u{BE44}\u{C728} = \u{03B2}\u{00B2}\u{03C3}\u{00B2}_s / (\u{03B2}\u{00B2}\u{03C3}\u{00B2}_s + \u{03C3}\u{00B2}_e). ",
+         "\u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}(VAR) = 4\u{BCC0}\u{C218} VAR(\u{C2DC}\u{CC28} 1, Cholesky \u{BBF8}\u{AD6D} \u{2192} \u{D55C}\u{AD6D}) 10\u{C77C} \u{C608}\u{CE21}\u{C624}\u{CC28} \u{BD84}\u{C0B0}\u{BD84}\u{D574}\u{C5D0}\u{C11C} \u{BBF8}\u{AD6D} \u{B450} \u{CDA9}\u{ACA9}\u{C758} \u{BE44}\u{C728}. ",
+         "\u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}(GARCH) = \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{ACFC}, \u{C2DD} (1)\u{C5D0}\u{C11C} \u{03B2}\u{C640} \u{C0C1}\u{C218}\u{D56D}\u{C744} \u{C5F0}\u{B3C4}\u{B9C8}\u{B2E4} \u{B454} \u{D68C}\u{ADC0} \u{C794}\u{CC28}\u{C758} GARCH(1,1)-t \u{C870}\u{AC74}\u{BD80} \u{BD84}\u{C0B0}\u{C744} \u{C5F0}\u{B3C4}\u{BCC4} \u{03B2}\u{C640} \u{ACB0}\u{D569}\u{D55C} \u{B0A0}\u{B9C8}\u{B2E4}\u{C758} \u{BD84}\u{C0B0} \u{BE44}\u{C728}\u{C758} \u{AE30}\u{AC04} \u{D3C9}\u{ADE0}(\u{CE21}\u{C815} \u{BC29}\u{C2DD}\u{C740} \u{CD94}\u{C815} \u{C804}\u{C5D0} \u{C815}\u{D588}\u{ACE0} \u{AE30}\u{AC04} \u{D3C9}\u{ADE0}\u{C740} \u{BD84}\u{D574} \u{ACB0}\u{ACFC}\u{B97C} \u{BCF8} \u{B4A4} \u{ACC4}\u{C0B0}\u{D55C} \u{C11C}\u{C220}\u{C801} \u{CE21}\u{C815}, \u{AC80}\u{C815} \u{C5C6}\u{C74C}). ",
+         "(b) \u{C2DD} (3)\u{C758} \u{B85C}\u{C9D3} \u{BD84}\u{D574}: C_s = \u{0394}log \u{03C3}\u{00B2}_s, C_\u{03B2} = 2\u{0394}log|\u{03B2}|, C_e = \u{2212}\u{0394}log \u{03C3}\u{00B2}_e (2020\u{B144}\u{B300} \u{2212} 2010\u{B144}\u{B300}). C_e < 0\u{C740} \u{D55C}\u{AD6D} \u{ACE0}\u{C720} \u{BCC0}\u{B3D9}\u{C774} \u{CEE4}\u{C838} \u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}\u{B97C} \u{C904}\u{C600}\u{B2E4}\u{B294} \u{B73B}\u{C774}\u{B2E4}. L1\u{C740} %p, L2\u{2013}L5\u{B294} \u{B85C}\u{C9D3} \u{B2E8}\u{C704}\u{B2E4}. \u{C774}\u{B3D9} \u{BE14}\u{B85D} \u{BD80}\u{D2B8}\u{C2A4}\u{D2B8}\u{B7A9}(20\u{C77C}, 1,999\u{D68C}) 95% \u{BC31}\u{BD84}\u{C704} \u{AD6C}\u{AC04}\u{ACFC} \u{ADC0}\u{BB34}\u{AC00}\u{C124}\u{B85C} \u{C62E}\u{AE34} \u{BD84}\u{D3EC}\u{C758} p. ",
+         "L2\u{00B7}L5\u{B294} \u{B2E8}\u{CE21}, L3\u{00B7}L4\u{B294} \u{C591}\u{CE21}. Holm\u{C740} L2\u{2013}L5 \u{00D7} \u{B9CC}\u{AE30} 2 = 8\u{AC1C}\u{C5D0} \u{C801}\u{C6A9}(\u{AD75}\u{AC8C} = Holm p < 0.05). L1\u{C740} \u{AC00}\u{C124}\u{C744} \u{C815}\u{D560} \u{B54C} \u{C774}\u{BBF8} \u{C54C}\u{B824}\u{C9C4} \u{BC29}\u{D5A5}(1\u{C808})\u{C758} \u{D655}\u{C778}\u{C774}\u{B77C} \u{BCF4}\u{C815}\u{C5D0}\u{C11C} \u{BE80}\u{B2E4}.",
          src("res$part5$period_stats, $tests, $var_fevd")))
 
 cy <- P5$cond_vr_year[P5$cond_vr_year$target == "k10" & P5$cond_vr_year$year >= 2011, ]
@@ -2276,32 +2353,32 @@ svgD <- paste0(
   paste0(sapply(seq(0, ax_c$ymax, 0.1), function(v) paste0(ln(ax_c$x0, pyc(v), ax_c$x1, pyc(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_c$x0 - 8, pyc(v) + 5, paste0(round(100 * v), "%"), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2014, 2026, 4), function(y) { x <- pxc(as.Date(paste0(y, "-01-01"))); paste0(ln(x, ax_c$y1, x, ax_c$y1 + 5, MUTE, 1), tx(x, ax_c$y1 + 24, y, 15, 400, MUTE)) }), collapse = ""),
-  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000일 창의 끝 날짜", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "미국 의존도"),
-  tx(ax_c$x0, 24, "(a) VAR 분산분해의 미국 의존도 (롤링)", 17, 700, INK, "start"),
+  tx((ax_c$x0 + ax_c$x1) / 2, ax_c$y1 + 46, "1,000\u{C77C} \u{CC3D}\u{C758} \u{B05D} \u{B0A0}\u{C9DC}", 15, 400, MUTE), ytx(16, (ax_c$y0 + ax_c$y1) / 2, "\u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}"),
+  tx(ax_c$x0, 24, "(a) VAR \u{BD84}\u{C0B0}\u{BD84}\u{D574}\u{C758} \u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4} (\u{B864}\u{B9C1})", 17, 700, INK, "start"),
   pline(pxc(rf$end_date), pyc(rf$us_share_kr3), KR, 1.8), pline(pxc(rf$end_date), pyc(rf$us_share_kr10), US, 1.8),
-  ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3년물", 15, 700, KR, "start"),
-  ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10년물", 15, 700, US, "start"),
+  ln(ax_c$x0 + 10, ax_c$y0 + 6, ax_c$x0 + 40, ax_c$y0 + 6, KR, 2.4), tx(ax_c$x0 + 46, ax_c$y0 + 11, "3\u{B144}\u{BB3C}", 15, 700, KR, "start"),
+  ln(ax_c$x0 + 110, ax_c$y0 + 6, ax_c$x0 + 140, ax_c$y0 + 6, US, 2.4), tx(ax_c$x0 + 146, ax_c$y0 + 11, "10\u{B144}\u{BB3C}", 15, 700, US, "start"),
   paste0(sapply(seq(ax_d$ymin, ax_d$ymax, 0.5), function(v) paste0(ln(ax_d$x0, pyd(v), ax_d$x1, pyd(v), if (v == 0) GRY else "#e4e3dd", 1),
     tx(ax_d$x0 - 8, pyd(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
   paste0(sapply(seq(2011, 2026, 3), function(y) tx(pxd(y), ax_d$y1 + 24, y, 15, 400, MUTE)), collapse = ""),
-  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "연도", 15, 400, MUTE), ytx(ax_d$x0 - 54, (ax_d$y0 + ax_d$y1) / 2, "2011\u{2013}2026년 평균 대비 로그 차이"),
-  tx(ax_d$x0, 24, "(b) 10년물 연도별 분해", 17, 700, INK, "start"),
+  tx((ax_d$x0 + ax_d$x1) / 2, ax_d$y1 + 46, "\u{C5F0}\u{B3C4}", 15, 400, MUTE), ytx(ax_d$x0 - 54, (ax_d$y0 + ax_d$y1) / 2, "2011\u{2013}2026\u{B144} \u{D3C9}\u{ADE0} \u{B300}\u{BE44} \u{B85C}\u{ADF8} \u{CC28}\u{C774}"),
+  tx(ax_d$x0, 24, "(b) 10\u{B144}\u{BB3C} \u{C5F0}\u{B3C4}\u{BCC4} \u{BD84}\u{D574}", 17, 700, INK, "start"),
   pline(pxd(cy$year), pyd(cy$c_s), US, 2.2), pline(pxd(cy$year), pyd(cy$c_beta), KR, 2.2), pline(pxd(cy$year), pyd(cy$c_e), GRN, 2.2, "6 4"),
-  ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "충격 크기", 15, 700, US, "start"),
-  ln(ax_d$x0 + 135, ax_d$y0 + 6, ax_d$x0 + 165, ax_d$y0 + 6, KR, 2.4), tx(ax_d$x0 + 171, ax_d$y0 + 11, "전이 계수", 15, 700, KR, "start"),
-  ln(ax_d$x0 + 260, ax_d$y0 + 6, ax_d$x0 + 290, ax_d$y0 + 6, GRN, 2.4, "6 4"), tx(ax_d$x0 + 296, ax_d$y0 + 11, "한국 고유 변동", 15, 700, GRN, "start"),
+  ln(ax_d$x0 + 10, ax_d$y0 + 6, ax_d$x0 + 40, ax_d$y0 + 6, US, 2.4), tx(ax_d$x0 + 46, ax_d$y0 + 11, "\u{CDA9}\u{ACA9} \u{D06C}\u{AE30}", 15, 700, US, "start"),
+  ln(ax_d$x0 + 135, ax_d$y0 + 6, ax_d$x0 + 165, ax_d$y0 + 6, KR, 2.4), tx(ax_d$x0 + 171, ax_d$y0 + 11, "\u{C804}\u{C774} \u{ACC4}\u{C218}", 15, 700, KR, "start"),
+  ln(ax_d$x0 + 260, ax_d$y0 + 6, ax_d$x0 + 290, ax_d$y0 + 6, GRN, 2.4, "6 4"), tx(ax_d$x0 + 296, ax_d$y0 + 11, "\u{D55C}\u{AD6D} \u{ACE0}\u{C720} \u{BCC0}\u{B3D9}", 15, 700, GRN, "start"),
   "</svg>")
 TD <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TD, fixed = TRUE)
 FIGD_SVG <- "output/figures/paper_figure3_us_share.svg"
 writeLines(svgD, FIGD_SVG, useBytes = TRUE)
-FD <- paste0("<figure class='fig'><figcaption>그림 3. 커진 미국 의존도와 그 구성</figcaption>",
+FD <- paste0("<figure class='fig'><figcaption>\u{ADF8}\u{B9BC} 3. \u{B192}\u{C544}\u{C9C4} \u{BBF8}\u{AD6D} \u{C758}\u{C874}\u{B3C4}\u{C640} \u{ADF8} \u{AD6C}\u{C131}</figcaption>",
              "<img src='../figures/paper_figure3_us_share.svg'><p class='note'>",
-             "(a) 4변수 VAR(시차 ", P4$var_model$lag_bic, ")를 1,000일 창으로 20일마다 추정한 10일 예측오차 분산분해에서 미국 두 충격의 비율. ",
-             "(b) 미국 충격과 식 (1) 잔차의 GARCH(1,1)-t 조건부 분산의 연평균과 연도별 전이 계수로 구한 세 요인: 충격 크기 = log(연평균 σ²_s(t) / 2011\u{2013}2026년 평균), 전이 계수 = 2 log(|β_연도| / 2011\u{2013}2026년 기하평균), 한국 고유 변동 = \u{2212}log(연평균 σ²_e(t) / 2011\u{2013}2026년 평균). ",
-             "세 값의 합은 그해 분산 비율 로짓이 2011\u{2013}2026년 평균 수준에서 떨어진 정도다(한국 고유 변동이 커지면 음수). 2010년은 10년물 전이 계수가 0에 가까워(0.02) 그림과 기준 평균에서 모두 뺐다. ±1.5에서 잘랐다.",
+             "(a) 4\u{BCC0}\u{C218} VAR(\u{C2DC}\u{CC28} ", P4$var_model$lag_bic, ")\u{B97C} 1,000\u{C77C} \u{CC3D}\u{C73C}\u{B85C} 20\u{C77C}\u{B9C8}\u{B2E4} \u{CD94}\u{C815}\u{D55C} 10\u{C77C} \u{C608}\u{CE21}\u{C624}\u{CC28} \u{BD84}\u{C0B0}\u{BD84}\u{D574}\u{C5D0}\u{C11C} \u{BBF8}\u{AD6D} \u{B450} \u{CDA9}\u{ACA9}\u{C758} \u{BE44}\u{C728}. ",
+             "(b) \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{ACFC} \u{C2DD} (1) \u{C794}\u{CC28}\u{C758} GARCH(1,1)-t \u{C870}\u{AC74}\u{BD80} \u{BD84}\u{C0B0}\u{C758} \u{C5F0}\u{D3C9}\u{ADE0}\u{ACFC} \u{C5F0}\u{B3C4}\u{BCC4} \u{C804}\u{C774} \u{ACC4}\u{C218}\u{B85C} \u{AD6C}\u{D55C} \u{C138} \u{C694}\u{C778}: \u{CDA9}\u{ACA9} \u{D06C}\u{AE30} = log(\u{C5F0}\u{D3C9}\u{ADE0} \u{03C3}\u{00B2}_s(t) / 2011\u{2013}2026\u{B144} \u{D3C9}\u{ADE0}), \u{C804}\u{C774} \u{ACC4}\u{C218} = 2 log(|\u{03B2}_\u{C5F0}\u{B3C4}| / 2011\u{2013}2026\u{B144} \u{AE30}\u{D558}\u{D3C9}\u{ADE0}), \u{D55C}\u{AD6D} \u{ACE0}\u{C720} \u{BCC0}\u{B3D9} = \u{2212}log(\u{C5F0}\u{D3C9}\u{ADE0} \u{03C3}\u{00B2}_e(t) / 2011\u{2013}2026\u{B144} \u{D3C9}\u{ADE0}). ",
+             "\u{C138} \u{AC12}\u{C758} \u{D569}\u{C740} \u{ADF8}\u{D574} \u{BD84}\u{C0B0} \u{BE44}\u{C728} \u{B85C}\u{C9D3}\u{C774} 2011\u{2013}2026\u{B144} \u{D3C9}\u{ADE0} \u{C218}\u{C900}\u{C5D0}\u{C11C} \u{B5A8}\u{C5B4}\u{C9C4} \u{C815}\u{B3C4}\u{B2E4}(\u{D55C}\u{AD6D} \u{ACE0}\u{C720} \u{BCC0}\u{B3D9}\u{C774} \u{CEE4}\u{C9C0}\u{BA74} \u{C74C}\u{C218}). 2010\u{B144}\u{C740} 10\u{B144}\u{BB3C} \u{C804}\u{C774} \u{ACC4}\u{C218}\u{AC00} 0\u{C5D0} \u{AC00}\u{AE4C}\u{C6CC}(0.02) \u{ADF8}\u{B9BC}\u{ACFC} \u{AE30}\u{C900} \u{D3C9}\u{ADE0}\u{C5D0}\u{C11C} \u{BAA8}\u{B450} \u{BE90}\u{B2E4}. \u{00B1}1.5\u{C5D0}\u{C11C} \u{C798}\u{B790}\u{B2E4}.",
              src("res$part5$cond_vr_year, res$part4$var_model$rolling_fevd"), "</p></figure>")
 
-# ---- 설계 v9: 표 4 지속성, 그림 4 기간별 누적 반응, 표 5 변동성 경로 --------------------------------
+# ---- design v9: paper table 4 (persistence), figure 4 (cumulative responses), table 5 (variance channel) --------------------------------
 P6 <- res$part6
 stopifnot(!is.null(P6))
 mt6 <- P6$tests; cr6 <- P6$cirf; dr6 <- P6$direct; gc6 <- P6$variance_channel
@@ -2316,21 +2393,21 @@ m_row <- function(lab, val, test = NULL, lp = FALSE) { cells <- lab
       cells <- c(cells, f(e, 3), f(l, 3), paste0(f(r$diff, 3), " (z ", f(r$z, 2), ")"), fpb(r$p_one))
     } else cells <- c(cells, f(e, 3), f(l, 3), f(l - e, 3), "\u{2013}") }
   tr(cells) }
-TM <- tbl(c(th_span(c("", "3년물 (← 미 2년)", "10년물 (← 미 10년)"), c(1, 4, 4)),
-            tr(c("", "2010\u{2013}19", "2020\u{2013}26", "차이 [95% 구간]", "p (Holm p)", "2010\u{2013}19", "2020\u{2013}26", "차이 [95% 구간]", "p (Holm p)"), "th")),
-  c(m_row("다음 날 반응 CIRF(1)", function(tg, k) cv6(tg, k, 1)),
-    m_row("<b>M1</b> 10일 누적 CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
-    m_row("<b>M2</b> 첫날 뒤 추가 반응 A = CIRF(10) \u{2212} CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
-    m_row("직접 다단계 회귀 10일 누적 (확인)", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
-  "표 4. 기간별 누적 반응과 지속성 검정",
-  paste0("4변수 VAR(시차 ", res$part4$var_model$lag_bic, ")를 기간마다 추정하고, 짝 미국 금리를 Cholesky 순서 맨 앞에 두어 그 금리가 첫날 1bp 움직이는 충격에 대한 국고채의 h일 누적 반응 CIRF(h)를 구한다. ",
-         "M1은 단측, M2는 양측이며 이동 블록 부트스트랩(20일, 1,999회) 95% 백분위 구간과 귀무가설로 옮긴 분포의 p다. Holm은 M1\u{2013}M2 × 만기 2 = 4개(굵게 = Holm p < 0.05). ",
-         "단위는 미국 1bp당 bp다. 마지막 행은 100·(y(t+h) \u{2212} y(t))를 식 (1)의 설명변수에 기간마다 회귀한 계수(HAC 시차 max(9, h), 기간 경계를 넘는 관측 제외)이며, z는 두 기간 차이, p는 단측이다.",
+TM <- tbl(c(th_span(c("", "3\u{B144}\u{BB3C} (\u{2190} \u{BBF8} 2\u{B144})", "10\u{B144}\u{BB3C} (\u{2190} \u{BBF8} 10\u{B144})"), c(1, 4, 4)),
+            tr(c("", "2010\u{2013}19", "2020\u{2013}26", "\u{CC28}\u{C774} [95% \u{AD6C}\u{AC04}]", "p (Holm p)", "2010\u{2013}19", "2020\u{2013}26", "\u{CC28}\u{C774} [95% \u{AD6C}\u{AC04}]", "p (Holm p)"), "th")),
+  c(m_row("\u{B2E4}\u{C74C} \u{B0A0} \u{BC18}\u{C751} CIRF(1)", function(tg, k) cv6(tg, k, 1)),
+    m_row("<b>M1</b> 10\u{C77C} \u{B204}\u{C801} CIRF(10)", function(tg, k) cv6(tg, k, 10), "M1"),
+    m_row("<b>M2</b> \u{CCAB}\u{B0A0} \u{B4A4} \u{CD94}\u{AC00} \u{BC18}\u{C751} A = CIRF(10) \u{2212} CIRF(1)", function(tg, k) cv6(tg, k, 10) - cv6(tg, k, 1), "M2"),
+    m_row("\u{C9C1}\u{C811} \u{B2E4}\u{B2E8}\u{ACC4} \u{D68C}\u{ADC0} 10\u{C77C} \u{B204}\u{C801} (\u{D655}\u{C778})", function(tg, k) dr6[dr6$target == tg & dr6$h == 10, if (k == "2010-2019") "b_early" else "b_late"], lp = TRUE)),
+  "\u{D45C} 4. \u{AE30}\u{AC04}\u{BCC4} \u{B204}\u{C801} \u{BC18}\u{C751}\u{ACFC} \u{C9C0}\u{C18D}\u{C131} \u{AC80}\u{C815}",
+  paste0("4\u{BCC0}\u{C218} VAR(\u{C2DC}\u{CC28} ", res$part4$var_model$lag_bic, ")\u{B97C} \u{AE30}\u{AC04}\u{B9C8}\u{B2E4} \u{CD94}\u{C815}\u{D558}\u{ACE0}, \u{C9DD} \u{BBF8}\u{AD6D} \u{AE08}\u{B9AC}\u{B97C} Cholesky \u{C21C}\u{C11C} \u{B9E8} \u{C55E}\u{C5D0} \u{B450}\u{C5B4} \u{ADF8} \u{AE08}\u{B9AC}\u{AC00} \u{CCAB}\u{B0A0} 1bp \u{C6C0}\u{C9C1}\u{C774}\u{B294} \u{CDA9}\u{ACA9}\u{C5D0} \u{B300}\u{D55C} \u{AD6D}\u{ACE0}\u{CC44}\u{C758} h\u{C77C} \u{B204}\u{C801} \u{BC18}\u{C751} CIRF(h)\u{B97C} \u{AD6C}\u{D55C}\u{B2E4}. ",
+         "M1\u{C740} \u{B2E8}\u{CE21}, M2\u{B294} \u{C591}\u{CE21}\u{C774}\u{BA70} \u{C774}\u{B3D9} \u{BE14}\u{B85D} \u{BD80}\u{D2B8}\u{C2A4}\u{D2B8}\u{B7A9}(20\u{C77C}, 1,999\u{D68C}) 95% \u{BC31}\u{BD84}\u{C704} \u{AD6C}\u{AC04}\u{ACFC} \u{ADC0}\u{BB34}\u{AC00}\u{C124}\u{B85C} \u{C62E}\u{AE34} \u{BD84}\u{D3EC}\u{C758} p\u{B2E4}. Holm\u{C740} M1\u{2013}M2 \u{00D7} \u{B9CC}\u{AE30} 2 = 4\u{AC1C}(\u{AD75}\u{AC8C} = Holm p < 0.05). ",
+         "\u{B2E8}\u{C704}\u{B294} \u{BBF8}\u{AD6D} 1bp\u{B2F9} bp\u{B2E4}. \u{B9C8}\u{C9C0}\u{B9C9} \u{D589}\u{C740} 100\u{00B7}(y(t+h) \u{2212} y(t))\u{B97C} \u{C2DD} (1)\u{C758} \u{C124}\u{BA85}\u{BCC0}\u{C218}\u{C5D0} \u{AE30}\u{AC04}\u{B9C8}\u{B2E4} \u{D68C}\u{ADC0}\u{D55C} \u{ACC4}\u{C218}(HAC \u{C2DC}\u{CC28} max(9, h), \u{AE30}\u{AC04} \u{ACBD}\u{ACC4}\u{B97C} \u{B118}\u{B294} \u{AD00}\u{CE21} \u{C81C}\u{C678})\u{C774}\u{BA70}, z\u{B294} \u{B450} \u{AE30}\u{AC04} \u{CC28}\u{C774}, p\u{B294} \u{B2E8}\u{CE21}\u{C774}\u{B2E4}.",
          src("res$part6$tests, $cirf, $direct")))
 TM <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TM, fixed = TRUE)
 
 W5 <- 1000; H5 <- 380
-ax5 <- list(list(x0 = 70, x1 = 470, tg = "k3", ttl = "(a) 국고 3년 ← 미 2년"), list(x0 = 575, x1 = 975, tg = "k10", ttl = "(b) 국고 10년 ← 미 10년"))
+ax5 <- list(list(x0 = 70, x1 = 470, tg = "k3", ttl = "(a) \u{AD6D}\u{ACE0} 3\u{B144} \u{2190} \u{BBF8} 2\u{B144}"), list(x0 = 575, x1 = 975, tg = "k10", ttl = "(b) \u{AD6D}\u{ACE0} 10\u{B144} \u{2190} \u{BBF8} 10\u{B144}"))
 y50 <- 50; y51 <- 320; ymx5 <- 0.6
 py5 <- function(v) y51 - v / ymx5 * (y51 - y50)
 px5 <- function(a, h) a$x0 + (h - 1) / 9 * (a$x1 - a$x0)
@@ -2343,8 +2420,8 @@ panel5 <- function(a) { dE <- cr6[cr6$target == a$tg & cr6$period == "2010-2019"
     paste0(sapply(seq(0, ymx5, 0.1), function(v) paste0(ln(a$x0, py5(v), a$x1, py5(v), if (v == 0) GRY else "#e4e3dd", 1),
       tx(a$x0 - 8, py5(v) + 5, formatC(v, format = "f", digits = 1), 15, 400, MUTE, "end"))), collapse = ""),
     paste0(sapply(1:10, function(h) tx(px5(a, h), y51 + 24, h, 15, 400, MUTE)), collapse = ""),
-    tx((a$x0 + a$x1) / 2, y51 + 46, "h (한국 거래일)", 15, 400, MUTE),
-    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"), if (a$tg == "k3") ytx(16, (y50 + y51) / 2, "누적 반응 (bp)") else "",
+    tx((a$x0 + a$x1) / 2, y51 + 46, "h (\u{D55C}\u{AD6D} \u{AC70}\u{B798}\u{C77C})", 15, 400, MUTE),
+    tx(a$x0, 24, a$ttl, 17, 700, INK, "start"), if (a$tg == "k3") ytx(16, (y50 + y51) / 2, "\u{B204}\u{C801} \u{BC18}\u{C751} (bp)") else "",
     band(a, dE, KR), band(a, dL, US),
     pline(px5(a, dE$h), py5(dE$cirf), KR, 2.4), pline(px5(a, dL$h), py5(dL$cirf), US, 2.4),
     dots(a, dd$h, dd$b_early, KR), dots(a, dd$h, dd$b_late, US)) }
@@ -2354,25 +2431,25 @@ svg5 <- paste0(
   ln(ax5[[1]]$x0 + 10, y50 + 6, ax5[[1]]$x0 + 40, y50 + 6, KR, 2.4), tx(ax5[[1]]$x0 + 46, y50 + 11, "2010\u{2013}19", 15, 700, KR, "start"),
   ln(ax5[[1]]$x0 + 130, y50 + 6, ax5[[1]]$x0 + 160, y50 + 6, US, 2.4), tx(ax5[[1]]$x0 + 166, y50 + 11, "2020\u{2013}26", 15, 700, US, "start"),
   sprintf("<circle cx='%g' cy='%g' r='4' fill='#ffffff' stroke='%s' stroke-width='1.8'/>", ax5[[1]]$x0 + 265, y50 + 6, MUTE),
-  tx(ax5[[1]]$x0 + 276, y50 + 11, "직접 다단계 회귀", 15, 400, MUTE, "start"),
+  tx(ax5[[1]]$x0 + 276, y50 + 11, "\u{C9C1}\u{C811} \u{B2E4}\u{B2E8}\u{ACC4} \u{D68C}\u{ADC0}", 15, 400, MUTE, "start"),
   "</svg>")
 FIGM_SVG <- "output/figures/paper_figure4_persistence.svg"
 writeLines(svg5, FIGM_SVG, useBytes = TRUE)
-FM <- paste0("<figure class='fig'><figcaption>그림 4. 미국 1bp 충격에 대한 국고채의 누적 반응, 기간별</figcaption>",
+FM <- paste0("<figure class='fig'><figcaption>\u{ADF8}\u{B9BC} 4. \u{BBF8}\u{AD6D} 1bp \u{CDA9}\u{ACA9}\u{C5D0} \u{B300}\u{D55C} \u{AD6D}\u{ACE0}\u{CC44}\u{C758} \u{B204}\u{C801} \u{BC18}\u{C751}, \u{AE30}\u{AC04}\u{BCC4}</figcaption>",
              "<img src='../figures/paper_figure4_persistence.svg'><p class='note'>",
-             "선 = 기간별 VAR의 누적 반응 CIRF(h), 띠 = 각 기간 CIRF(h)의 블록 부트스트랩 90% 구간(5\u{2013}95% 분위), 점 = 같은 기간의 직접 다단계 회귀 계수. 단위는 미국 1bp당 bp. 표 4의 95% 구간은 두 기간의 차이에 대한 것이라 이 띠와 다르다.",
+             "\u{C120} = \u{AE30}\u{AC04}\u{BCC4} VAR\u{C758} \u{B204}\u{C801} \u{BC18}\u{C751} CIRF(h), \u{B760} = \u{AC01} \u{AE30}\u{AC04} CIRF(h)\u{C758} \u{BE14}\u{B85D} \u{BD80}\u{D2B8}\u{C2A4}\u{D2B8}\u{B7A9} 90% \u{AD6C}\u{AC04}(5\u{2013}95% \u{BD84}\u{C704}), \u{C810} = \u{AC19}\u{C740} \u{AE30}\u{AC04}\u{C758} \u{C9C1}\u{C811} \u{B2E4}\u{B2E8}\u{ACC4} \u{D68C}\u{ADC0} \u{ACC4}\u{C218}. \u{B2E8}\u{C704}\u{B294} \u{BBF8}\u{AD6D} 1bp\u{B2F9} bp. \u{D45C} 4\u{C758} 95% \u{AD6C}\u{AC04}\u{C740} \u{B450} \u{AE30}\u{AC04}\u{C758} \u{CC28}\u{C774}\u{C5D0} \u{B300}\u{D55C} \u{AC83}\u{C774}\u{B77C} \u{C774} \u{B760}\u{C640} \u{B2E4}\u{B974}\u{B2E4}.",
              src("res$part6$cirf, $direct"), "</p></figure>")
 
 g_row <- function(i) { r <- gc6[i, ]
   tr(c(if (r$period == "2010-2019") tg_short_ko[r$target] else "", c("2010-2019" = "2010\u{2013}19", "2020-2026" = "2020\u{2013}26")[r$period],
        f(r$omega, 3), f(r$persistence, 3), paste0(f(r$c, 3), " <span class='se'>(", if (r$c < 1e-4) "\u{2013}" else f(r$se_c, 3), ")</span>"),   # no se at the boundary c = 0
        bold_if(fpb(r$lr_p), r$lr_p < 0.05), paste0(f(100 * r$VS, 1), "%"), f(r$E_h, 1), f(r$var_e_ols, 1))) }
-TG <- tbl(tr(c("", "기간", "ω (bp²)", "a + b", "c (강건 표준오차)", "c = 0 LR p", "변동성 경로 몫 VS", "함의된 장기 평균 분산 E[σ²] (bp²)", "회귀 잔차 분산 (bp²)"), "th"),
+TG <- tbl(tr(c("", "\u{AE30}\u{AC04}", "\u{03C9} (bp\u{00B2})", "a + b", "c (\u{AC15}\u{AC74} \u{D45C}\u{C900}\u{C624}\u{CC28})", "c = 0 LR p", "\u{BCC0}\u{B3D9}\u{C131} \u{ACBD}\u{B85C} \u{BAAB} VS", "\u{D568}\u{C758}\u{B41C} \u{C7A5}\u{AE30} \u{D3C9}\u{ADE0} \u{BD84}\u{C0B0} E[\u{03C3}\u{00B2}] (bp\u{00B2})", "\u{D68C}\u{ADC0} \u{C794}\u{CC28} \u{BD84}\u{C0B0} (bp\u{00B2})"), "th"),
   sapply(seq_len(nrow(gc6)), g_row),
-  "표 5. 기간별 GARCH-X: 미국 충격이 국고채 변동성에 주는 영향",
-  paste0("식 (5)를 기간마다 추정(평균식 = 식 (1), Student t). c는 다음 날 분산에 미국 충격² / 100이 더하는 크기이고, c ≥ 0 제약 때문에 LR 검정은 χ\u{0304}²(50:50)다(보정 없음, 굵게 = p < 0.05). 판정은 LR p로 하고, c = 0에 붙은 칸은 표준오차를 표시하지 않는다. ",
-         "VS = c·E[x] / (ω + c·E[x])는 정상 GARCH-X의 장기 평균 분산 가운데 미국 충격이 변동성 경로로 만든 몫(변동성 경로 몫)이다. 함의된 E[σ²] = (ω + c·E[x]) / (1 \u{2212} a \u{2212} b)를 오른쪽 열의 회귀 잔차 분산(표 3 σe의 제곱)과 비교한다. 3년물 2020\u{2013}26의 VS는 E[σ²]가 회귀 잔차 분산의 두 배여서 불안정하다. ",
-         "모든 적합이 수렴했고 표준화 잔차와 그 제곱의 Ljung\u{2013}Box(10) p ≥ 0.17.",
+  "\u{D45C} 5. \u{AE30}\u{AC04}\u{BCC4} GARCH-X: \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{C774} \u{AD6D}\u{ACE0}\u{CC44} \u{BCC0}\u{B3D9}\u{C131}\u{C5D0} \u{C8FC}\u{B294} \u{C601}\u{D5A5}",
+  paste0("\u{C2DD} (5)\u{B97C} \u{AE30}\u{AC04}\u{B9C8}\u{B2E4} \u{CD94}\u{C815}(\u{D3C9}\u{ADE0}\u{C2DD} = \u{C2DD} (1), Student t). c\u{B294} \u{B2E4}\u{C74C} \u{B0A0} \u{BD84}\u{C0B0}\u{C5D0} \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{00B2} / 100\u{C774} \u{B354}\u{D558}\u{B294} \u{D06C}\u{AE30}\u{C774}\u{ACE0}, c \u{2265} 0 \u{C81C}\u{C57D} \u{B54C}\u{BB38}\u{C5D0} LR \u{AC80}\u{C815}\u{C740} \u{03C7}\u{0304}\u{00B2}(50:50)\u{B2E4}(\u{BCF4}\u{C815} \u{C5C6}\u{C74C}, \u{AD75}\u{AC8C} = p < 0.05). \u{D310}\u{C815}\u{C740} LR p\u{B85C} \u{D558}\u{ACE0}, c = 0\u{C5D0} \u{BD99}\u{C740} \u{CE78}\u{C740} \u{D45C}\u{C900}\u{C624}\u{CC28}\u{B97C} \u{D45C}\u{C2DC}\u{D558}\u{C9C0} \u{C54A}\u{B294}\u{B2E4}. ",
+         "VS = c\u{00B7}E[x] / (\u{03C9} + c\u{00B7}E[x])\u{B294} \u{C815}\u{C0C1} GARCH-X\u{C758} \u{C7A5}\u{AE30} \u{D3C9}\u{ADE0} \u{BD84}\u{C0B0} \u{AC00}\u{C6B4}\u{B370} \u{BBF8}\u{AD6D} \u{CDA9}\u{ACA9}\u{C774} \u{BCC0}\u{B3D9}\u{C131} \u{ACBD}\u{B85C}\u{B85C} \u{B9CC}\u{B4E0} \u{BAAB}(\u{BCC0}\u{B3D9}\u{C131} \u{ACBD}\u{B85C} \u{BAAB})\u{C774}\u{B2E4}. \u{D568}\u{C758}\u{B41C} E[\u{03C3}\u{00B2}] = (\u{03C9} + c\u{00B7}E[x]) / (1 \u{2212} a \u{2212} b)\u{B97C} \u{C624}\u{B978}\u{CABD} \u{C5F4}\u{C758} \u{D68C}\u{ADC0} \u{C794}\u{CC28} \u{BD84}\u{C0B0}(\u{D45C} 3 \u{03C3}e\u{C758} \u{C81C}\u{ACF1})\u{ACFC} \u{BE44}\u{AD50}\u{D55C}\u{B2E4}. 3\u{B144}\u{BB3C} 2020\u{2013}26\u{C758} VS\u{B294} E[\u{03C3}\u{00B2}]\u{AC00} \u{D68C}\u{ADC0} \u{C794}\u{CC28} \u{BD84}\u{C0B0}\u{C758} \u{B450} \u{BC30}\u{C5EC}\u{C11C} \u{BD88}\u{C548}\u{C815}\u{D558}\u{B2E4}. ",
+         "\u{BAA8}\u{B4E0} \u{C801}\u{D569}\u{C774} \u{C218}\u{B834}\u{D588}\u{ACE0} \u{D45C}\u{C900}\u{D654} \u{C794}\u{CC28}\u{C640} \u{ADF8} \u{C81C}\u{ACF1}\u{C758} Ljung\u{2013}Box(10) p \u{2265} 0.17.",
          src("res$part6$variance_channel")))
 TG <- sub("<figure class='tbl'>", "<figure class='tbl tight'>", TG, fixed = TRUE)
 
@@ -2382,21 +2459,21 @@ gcell <- function(tg, col) paste(f(gcx[[col]][gcx$target == tg & gcx$period == "
                                  f(gcx[[col]][gcx$target == tg & gcx$period == "2020-2026"], 3), sep = " / ")
 gpz <- function(tg) paste(sapply(c("2010-2019", "2020-2026"), function(k) {
   r <- gcx[gcx$target == tg & gcx$period == k, ]; paste0(fp(r$lb_z), ", ", fp(r$lb_z2)) }), collapse = " / ")
-cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "기각", "유지"), ")")
+cocell <- function(i, st, cv, rj) paste0(f(cox[[st]][i], 2), " (", f(cox[[cv]][i], 2), ", ", ifelse(cox[[rj]][i], "\u{AE30}\u{AC01}", "\u{C720}\u{C9C0}"), ")")
 vr1 <- vrt[vrt$lag == 1, ]; vr2 <- vrt[vrt$lag == 2, ]
-TDX <- tbl(tr(c("점검", "3년물", "10년물"), "th"),
-  c(tr(c("식 (1) 잔차 Ljung\u{2013}Box Q(10) p", fp(dgm$eq1_lb_p[dgm$target == "k3"]), fp(dgm$eq1_lb_p[dgm$target == "k10"]))),
-    tr(c("식 (1) 잔차 ARCH LM(5) 통계량 (p)", paste0(f(dgm$eq1_arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k3"]), ")"),
+TDX <- tbl(tr(c("\u{C810}\u{AC80}", "3\u{B144}\u{BB3C}", "10\u{B144}\u{BB3C}"), "th"),
+  c(tr(c("\u{C2DD} (1) \u{C794}\u{CC28} Ljung\u{2013}Box Q(10) p", fp(dgm$eq1_lb_p[dgm$target == "k3"]), fp(dgm$eq1_lb_p[dgm$target == "k10"]))),
+    tr(c("\u{C2DD} (1) \u{C794}\u{CC28} ARCH LM(5) \u{D1B5}\u{ACC4}\u{B7C9} (p)", paste0(f(dgm$eq1_arch_lm5[dgm$target == "k3"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k3"]), ")"),
          paste0(f(dgm$eq1_arch_lm5[dgm$target == "k10"], 1), " (", fp(dgm$eq1_arch_p[dgm$target == "k10"]), ")"))),
-    tr(c("GARCH-X 표준화 잔차 Ljung\u{2013}Box(10) p: u, u² (2010년대 / 2020년대)", gpz("k3"), gpz("k10")), cls = "sec"),
-    tr(c("GARCH-X 지속성 a + b (2010년대 / 2020년대)", gcell("k3", "persistence"), gcell("k10", "persistence"))),
-    tr(c("공적분 Phillips\u{2013}Ouliaris Pz (5% 임계값, 판정)", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
-    tr(c("공적분 Johansen trace r = 0 (5% 임계값, 판정)", cocell(2, "jo_r0", "jo_r0_cv5", "jo_reject_r0"), cocell(1, "jo_r0", "jo_r0_cv5", "jo_reject_r0"))),
-    paste0("<tr class='sec'><td colspan='3'>VAR 안정성(4변수, 두 만기 공통): 동반행렬 고유값의 최대 절댓값 · 시차 1: 2010년대 ", f(vr1$early, 3), ", 2020년대 ", f(vr1$late, 3),
-           " · 시차 2: 2010년대 ", f(vr2$early, 3), ", 2020년대 ", f(vr2$late, 3), "</td></tr>")),
-  "표 A3. 모형 진단",
-  paste0("식 (1)은 전체 표본, GARCH-X는 식 (5)의 기간별 추정(2010\u{2013}2019년, 2020\u{2013}2026년)이다. u는 표준화 잔차다. Ljung\u{2013}Box와 ARCH LM의 귀무가설은 자기상관 없음, ARCH 효과 없음이다. ",
-         "공적분의 귀무가설은 공적분 없음이고, 짝은 국고 3년\u{2013}미 2년, 국고 10년\u{2013}미 10년 금리 수준이다. VAR는 고유값 절댓값이 모두 1보다 작으면 안정이다.",
+    tr(c("GARCH-X \u{D45C}\u{C900}\u{D654} \u{C794}\u{CC28} Ljung\u{2013}Box(10) p: u, u\u{00B2} (2010\u{B144}\u{B300} / 2020\u{B144}\u{B300})", gpz("k3"), gpz("k10")), cls = "sec"),
+    tr(c("GARCH-X \u{C9C0}\u{C18D}\u{C131} a + b (2010\u{B144}\u{B300} / 2020\u{B144}\u{B300})", gcell("k3", "persistence"), gcell("k10", "persistence"))),
+    tr(c("\u{ACF5}\u{C801}\u{BD84} Phillips\u{2013}Ouliaris Pz (5% \u{C784}\u{ACC4}\u{AC12}, \u{D310}\u{C815})", cocell(2, "po_stat", "po_cv5", "po_reject"), cocell(1, "po_stat", "po_cv5", "po_reject")), cls = "sec"),
+    tr(c("\u{ACF5}\u{C801}\u{BD84} Johansen trace r = 0 (5% \u{C784}\u{ACC4}\u{AC12}, \u{D310}\u{C815})", cocell(2, "jo_r0", "jo_r0_cv5", "jo_reject_r0"), cocell(1, "jo_r0", "jo_r0_cv5", "jo_reject_r0"))),
+    paste0("<tr class='sec'><td colspan='3'>VAR \u{C548}\u{C815}\u{C131}(4\u{BCC0}\u{C218}, \u{B450} \u{B9CC}\u{AE30} \u{ACF5}\u{D1B5}): \u{B3D9}\u{BC18}\u{D589}\u{B82C} \u{ACE0}\u{C720}\u{AC12}\u{C758} \u{CD5C}\u{B300} \u{C808}\u{B313}\u{AC12} \u{00B7} \u{C2DC}\u{CC28} 1: 2010\u{B144}\u{B300} ", f(vr1$early, 3), ", 2020\u{B144}\u{B300} ", f(vr1$late, 3),
+           " \u{00B7} \u{C2DC}\u{CC28} 2: 2010\u{B144}\u{B300} ", f(vr2$early, 3), ", 2020\u{B144}\u{B300} ", f(vr2$late, 3), "</td></tr>")),
+  "\u{D45C} A3. \u{BAA8}\u{D615} \u{C9C4}\u{B2E8}",
+  paste0("\u{C2DD} (1)\u{C740} \u{C804}\u{CCB4} \u{D45C}\u{BCF8}, GARCH-X\u{B294} \u{C2DD} (5)\u{C758} \u{AE30}\u{AC04}\u{BCC4} \u{CD94}\u{C815}(2010\u{2013}2019\u{B144}, 2020\u{2013}2026\u{B144})\u{C774}\u{B2E4}. u\u{B294} \u{D45C}\u{C900}\u{D654} \u{C794}\u{CC28}\u{B2E4}. Ljung\u{2013}Box\u{C640} ARCH LM\u{C758} \u{ADC0}\u{BB34}\u{AC00}\u{C124}\u{C740} \u{C790}\u{AE30}\u{C0C1}\u{AD00} \u{C5C6}\u{C74C}, ARCH \u{D6A8}\u{ACFC} \u{C5C6}\u{C74C}\u{C774}\u{B2E4}. ",
+         "\u{ACF5}\u{C801}\u{BD84}\u{C758} \u{ADC0}\u{BB34}\u{AC00}\u{C124}\u{C740} \u{ACF5}\u{C801}\u{BD84} \u{C5C6}\u{C74C}\u{C774}\u{ACE0}, \u{C9DD}\u{C740} \u{AD6D}\u{ACE0} 3\u{B144}\u{2013}\u{BBF8} 2\u{B144}, \u{AD6D}\u{ACE0} 10\u{B144}\u{2013}\u{BBF8} 10\u{B144} \u{AE08}\u{B9AC} \u{C218}\u{C900}\u{C774}\u{B2E4}. VAR\u{B294} \u{ACE0}\u{C720}\u{AC12} \u{C808}\u{B313}\u{AC12}\u{C774} \u{BAA8}\u{B450} 1\u{BCF4}\u{B2E4} \u{C791}\u{C73C}\u{BA74} \u{C548}\u{C815}\u{C774}\u{B2E4}.",
          src("diagnostics.csv", "table11e_part6_variance_channel.csv", "table11f_part6_var_roots.csv", "table9j_part4_cointegration.csv")))
 
 css <- "
@@ -2422,13 +2499,13 @@ tr.main td { background: #f3f3f0; } tr.ref td { color: #52514e; border-top: 0.5p
 "
 # paper order and numbering (tables built under older numbers get their caption number replaced)
 relabel <- function(b, k, from = NULL, to = NULL) {
-  b <- sub("<figcaption>(표|그림) [^.]+\\.", paste0("<figcaption>", k, "."), b)
+  b <- sub("<figcaption>(\u{D45C}|\u{ADF8}\u{B9BC}) [^.]+\\.", paste0("<figcaption>", k, "."), b)
   if (!is.null(from)) for (i in seq_along(from)) b <- gsub(from[i], to[i], b, fixed = TRUE)
   b }
-html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>논문 표·그림</title><style>", css, "</style></head><body>",
-  "<h1>논문 표·그림 (본문 순서)</h1>",
-  "<p class='sub'>수치는 결과 파일(res)에서 자동 생성 · ", format(Sys.Date()), "</p>",
-  F1, T1, T2, F2, TD, FD, TM, FM, TG, TA1, relabel(TA6, "표 A2"), TDX, relabel(T3, "표 B1", "식 (4)", "식 (B1)"),
+html <- paste0("<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>\u{B17C}\u{BB38} \u{D45C}\u{00B7}\u{ADF8}\u{B9BC}</title><style>", css, "</style></head><body>",
+  "<h1>\u{B17C}\u{BB38} \u{D45C}\u{00B7}\u{ADF8}\u{B9BC} (\u{BCF8}\u{BB38} \u{C21C}\u{C11C})</h1>",
+  "<p class='sub'>\u{C218}\u{CE58}\u{B294} \u{ACB0}\u{ACFC} \u{D30C}\u{C77C}(res)\u{C5D0}\u{C11C} \u{C790}\u{B3D9} \u{C0DD}\u{C131} \u{00B7} ", format(Sys.Date()), "</p>",
+  F1, T1, T2, F2, TD, FD, TM, FM, TG, TA1, relabel(TA6, "\u{D45C} A2"), TDX, relabel(T3, "\u{D45C} B1", "\u{C2DD} (4)", "\u{C2DD} (B1)"),
   "</body></html>")
 writeLines(html, OUT_HTML, useBytes = TRUE)
 message("wrote ", OUT_HTML)
