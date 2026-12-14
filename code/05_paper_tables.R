@@ -11,6 +11,7 @@ stopifnot(!is.null(res$paper))
 pt <- res$paper
 OUT_HTML <- "output/report/paper_tables.html"
 dir.create(dirname(OUT_HTML), recursive = TRUE, showWarnings = FALSE)
+dir.create("output/figures", recursive = TRUE, showWarnings = FALSE)
 
 f  <- function(x, d = 3) ifelse(is.na(x), "\u{2013}", formatC(x, format = "f", digits = d))
 fp <- function(p) ifelse(is.na(p), "\u{2013}", ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3)))
@@ -87,7 +88,7 @@ T3 <- tbl(c(th_span(c("", "설정 1: 추세 있음", "설정 2: 추세 없음", ""), c(1, 3,
          "판정 규칙: 설정 1·2 모두 통과하면 '유의', 하나만 통과하면 '설정 의존'. ",
          "결합 Wald 행의 계수 칸은 χ² 통계량이고, Holm은 만기 2개에 적용한다.", src("paper_tableB1.csv", "paper_tableB1_joint.csv")))
 
-# ---- old table 4 --------------------------------------------------------------------------
+# ---- old table 4 (not in the paper; kept for the earlier draft, not written to the html) --------------------------------------------------------------------------
 t4 <- pt$table4; n3 <- pt$table4_n3
 test_ko <- c(N2 = "N2 s × FLAT > 0 (단측 t)", N3 = "N3 c_m > c_g (부호 붙인 LR)",
              N5 = "N5 M4 vs M1 (Clark\u{2013}West)", N7 = "N7 M4 vs M2 (GW 무조건부, 단측)")
@@ -113,7 +114,7 @@ T4 <- tbl(c(th_span(c("", "", "3년물", "10년물"), c(1, 1, 4, 4)),
          ")와 N5(", fp(t4$p_holm_14[substr(t4$test, 1, 2) == "N5" & t4$target == "k10"]), ")는 통과한다.",
          src("paper_table4.csv", "paper_table4_n3.csv")))
 
-# ---- old table 5 --------------------------------------------------------------------------
+# ---- old table 5 (not in the paper; kept for the earlier draft, not written to the html) --------------------------------------------------------------------------
 t5 <- pt$table5
 item_ko <- c("baseline: 10 bp US shock" = "기준 전이 (미 10bp 충격)",
              "change per +1 s.d. of H1 (spec A)" = "P1 |kr1y_gap| +1 표준편차일 때 변화",
@@ -129,7 +130,7 @@ T5 <- tbl(tr(c("미국 금리 10bp 충격일 때 다음 날 국고채 변화 (bp)", "3년물", "10
          "조건 행 = 10 × 상호작용 계수(설정 A, 표 4). 조건 효과와 성격 효과의 크기 비교는 검정이 아니다(직접 비교 N7은 표 5).",
          src("paper_table5.csv")))
 
-# ---- old table 6 --------------------------------------------------------------------------
+# ---- old table 6 (not in the paper; kept for the earlier draft, not written to the html) --------------------------------------------------------------------------
 t6 <- pt$table6
 chk_ko <- function(x) {
   m <- c("Part 1 spec A" = "본 설정 A (trend)", "Part 1 spec B" = "설정 B (trend 없음)",

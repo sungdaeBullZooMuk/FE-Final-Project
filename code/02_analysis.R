@@ -9,7 +9,7 @@
 #   Rscript -e 'source("code/02_analysis.R", encoding = "EUC-KR")'            # everything
 #
 # Outputs: output/Team_result.RData (rename to <team>_result.RData),
-#          output/tables/*.csv, output/figures/*.png
+#          output/tables/*.csv, output/figures/*.png (supporting plots; the paper's figures are svg, Part 3)
 #
 # Decisions fixed before estimation (see the data preprocessing note in docs/ and the data review):
 #   - All tests are two-sided. The outline's predicted signs are reported next to
@@ -51,6 +51,7 @@ if (getRversion() < "4.1.0") stop("R 4.1 or later is needed (the code uses the |
 PKGS <- c("sandwich", "lmtest", "zoo", "urca", "tseries", "glmnet", "strucchange", "rugarch", "ggplot2", "vars")
 miss <- PKGS[!vapply(PKGS, requireNamespace, logical(1), quietly = TRUE)]
 if (length(miss)) stop("Install the missing packages first: install.packages(c(\"", paste(miss, collapse = "\", \""), "\"))")
+if (packageVersion("ggplot2") < "3.4.0") stop("ggplot2 3.4.0 or later is needed (linewidth argument): install.packages(\"ggplot2\")")
 if (!file.exists("data/Data_team.csv"))
   stop("data/Data_team.csv not found in ", getwd(), ". Set the working directory to the folder that holds this file and the csv.")
 
@@ -280,6 +281,23 @@ sd_period <- do.call(rbind, lapply(names(TARGETS), function(tg) {
   data.frame(target = tg, same_day_2010_2019 = e$est, t_2010_2019 = e$t, same_day_2020_2026 = l$est, t_2020_2026 = l$t,
              diff = di$est, t_diff = di$t, p_diff = di$p, row.names = NULL) }))
 res$same_day_period <- sd_period; save_tab(sd_period, "table2c_same_day_by_period")
+# checks on the rise in the next-day beta (post-hoc, added after review 12-15, paper section 6).
+# One pooled regression per row: beta_2010_2019 = coef on s, beta_2020_2026 = s + s:late, t_diff = HAC t of s:late.
+# baseline: controls as in eq. (1); without dy0: drop the same-day change, which overlaps part of s;
+# small shocks: only days with |s| at or below the 90th percentile of |s| in 2010-2019;
+# with s|s| term: a common term s*|s| absorbs a stronger response to large shocks.
+beta_chk <- do.call(rbind, lapply(names(TARGETS), function(tg) {
+  D <- prep(tg, conds = character(0)); D$late <- 1 * (D$date >= as.Date("2020-01-01")); D$sabs <- D$s * abs(D$s)
+  q90 <- unname(quantile(abs(D$s[D$late == 0]), 0.9)); ctl <- paste(DUMMIES, collapse = " + ")
+  specs <- list("baseline" = list(f = paste("dy ~ s * late + dy0 +", ctl), d = D),
+                "without dy0" = list(f = paste("dy ~ s * late +", ctl), d = D),
+                "small shocks (|s| <= 2010s 90th pct)" = list(f = paste("dy ~ s * late + dy0 +", ctl), d = D[abs(D$s) <= q90, ]),
+                "with s|s| term" = list(f = paste("dy ~ s * late + sabs + dy0 +", ctl), d = D))
+  do.call(rbind, lapply(names(specs), function(k) {
+    m <- lm(as.formula(specs[[k]]$f), specs[[k]]$d); cf <- coefs(m, V_nw(m)); g <- function(v) cf[cf$term == v, ]
+    data.frame(target = tg, check = k, n = nobs(m), beta_2010_2019 = g("s")$est, beta_2020_2026 = g("s")$est + g("s:late")$est,
+               diff = g("s:late")$est, t_diff = g("s:late")$t, p_diff = g("s:late")$p, q90 = q90, row.names = NULL) })) }))
+res$beta_checks <- beta_chk; save_tab(beta_chk, "table2d_beta_rise_checks")
 # exogeneity check (Granger, the US equation of a VAR): do past Korean changes predict the US shock?
 # s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is dy(t-1), which ends at the Korean close
 # t-1, before any part of s(t); dy(t) itself is left out because it overlaps s(t) (same-day check).
@@ -737,6 +755,21 @@ if (STAGE >= 2) {
     data.frame(target = tg, supW = Wt[j], break_date = D$date[grid[j]],
                p = strucchange:::pvalue.Fstats(Wt[j], type = "supF", k = 1, lambda = lam)) }))
   res$supwald <- supw; save_tab(supw, "R4_supwald")
+  # R4 check (post-hoc, review 12-15): how fragile the break date is. Wald path on a 5%-95% grid; report the
+  # maximum with 5% trimming, the maximum within 15% trimming, and the largest Wald value from 2015 on.
+  supw_chk <- do.call(rbind, lapply(names(TARGETS), function(tg) {
+    D <- prep(tg, conds = character(0)); Tn <- nrow(D); grid <- seq(floor(0.05 * Tn), ceiling(0.95 * Tn), by = 5)
+    Wt <- sapply(grid, function(b) { D$post <- 1 * (seq_len(Tn) > b)
+      m <- lm(dy ~ s + post + s:post + dy0 + hol + nous + fomc_d + mpc_d, D); V <- V_nw(m)
+      coef(m)["s:post"]^2 / V["s:post", "s:post"] })
+    in15 <- grid >= floor(0.15 * Tn) & grid <= ceiling(0.85 * Tn); late <- D$date[grid] >= as.Date("2015-01-01")
+    pick <- function(ok, lab, lam) { j <- which(ok)[which.max(Wt[ok])]
+      data.frame(target = tg, window = lab, supW = Wt[j], break_date = D$date[grid[j]],
+                 p = if (is.na(lam)) NA else strucchange:::pvalue.Fstats(Wt[j], type = "supF", k = 1, lambda = lam)) }
+    rbind(pick(rep(TRUE, length(grid)), "5% trimming", (0.95 * 0.95) / (0.05 * 0.05)),
+          pick(in15, "15% trimming (R4)", (0.85 * 0.85) / (0.15 * 0.15)),
+          pick(in15 & late, "largest Wald from 2015 on (15% grid, no p-value)", NA)) }))
+  res$supwald_check <- supw_chk; save_tab(supw_chk, "R4b_supwald_trimming")
 }
 
 # ---- 4-8. GARCH-X (volatility spillover) ------------------------------------------
@@ -1024,7 +1057,7 @@ if (STAGE >= 3) {
   p_two <- function(th, bt) (1 + sum(abs(bt - th) >= abs(th))) / (length(bt) + 1)
   mk <- function(D) { X <- cbind("(Intercept)" = 1, as.matrix(D[, XCOLS])); list(X = X, y = D$dy) }
 
-  dec_tab <- list(); stats_tab <- list(); tests <- list(); rob <- list(); boots <- list(); early2 <- list()
+  dec_tab <- list(); stats_tab <- list(); tests <- list(); rob <- list(); boots <- list(); early2 <- list(); ph_ci <- list()
   for (tg in names(TARGETS)) {
     D <- prep(tg, conds = character(0))
     E <- mk(D[D$date < SPLIT, ]); Lt <- mk(D[D$date >= SPLIT, ])
@@ -1073,6 +1106,9 @@ if (STAGE >= 3) {
     for (lab in names(ph)) {
       Ex <- mk(D[ph[[lab]]$e, ]); Lx <- mk(D[ph[[lab]]$l, ])
       dx <- dec(vr_stats(Ex$X, Ex$y), vr_stats(Lx$X, Lx$y)); set.seed(2026); bb <- boot_dec(Ex$X, Ex$y, Lx$X, Lx$y, 20, B5)
+      tm <- c("d_vr", "C_s", "C_beta", "C_e")
+      ph_ci[[paste(tg, lab)]] <- data.frame(target = tg, check = lab, term = tm, estimate = unname(dx[tm]),
+        lo = sapply(tm, function(v) ci(bb[, v])[1]), hi = sapply(tm, function(v) ci(bb[, v])[2]), row.names = NULL)
       rob[[paste(tg, lab)]] <- data.frame(target = tg, check = lab, t(dx),
         p_L1 = p_one(dx[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(dx[["C_s"]], bb[, "C_s"]), p_L3 = p_two(dx[["C_beta"]], bb[, "C_beta"]),
         p_L4 = p_two(dx[["C_e"]], bb[, "C_e"]), p_L5 = p_one(dx[["C_s"]] - dx[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
@@ -1093,8 +1129,8 @@ if (STAGE >= 3) {
   tst$verdict <- ifelse(!fam, ifelse(tst$p < 0.05, "confirmed (direction seen before)", "not confirmed"),
                         ifelse(tst$p_holm < 0.05, "confirmed", ifelse(tst$p < 0.05, "significant before correction", "not confirmed")))
   P5$period_stats <- do.call(rbind, stats_tab); P5$decomposition <- do.call(rbind, dec_tab)
-  P5$tests <- tst; P5$robustness <- do.call(rbind, rob)
-  # partial counterfactuals for section 7.2 of the paper: put one term back at its 2010-2019 value,
+  P5$tests <- tst; P5$robustness <- do.call(rbind, rob); P5$posthoc_ci <- do.call(rbind, ph_ci)
+  # partial counterfactuals for section 5.2 of the paper: put one term back at its 2010-2019 value,
   # keep the other two at 2020-2026 values, and recompute eq. (2)
   cfv <- function(b, vs, ve) b^2 * vs / (b^2 * vs + ve)
   cf_row <- function(tg, e, l, lab)
@@ -1162,7 +1198,7 @@ if (STAGE >= 3) {
 
   res$part5 <- P5
   save_tab(P5$tests, "table10_part5_confirmatory"); save_tab(P5$period_stats, "table10b_part5_period_stats")
-  save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$counterfactual, "table10g_part5_counterfactual"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
+  save_tab(P5$robustness, "table10c_part5_robustness"); save_tab(P5$posthoc_ci, "table10i_part5_posthoc_ci"); save_tab(P5$counterfactual, "table10g_part5_counterfactual"); save_tab(P5$var_fevd, "table10d_part5_var_fevd")
   save_tab(P5$cond_vr_year, "table10e_part5_conditional_vr_year"); save_tab(P5$supwald_s2, "table10f_part5_supwald_s2")
   save_tab(P5$year_decomp, "table10h_part5_year_decomposition")
   save(res, file = file.path(OUT, "Team_result.RData"))   # interim save (overwritten at the end)
@@ -1288,12 +1324,12 @@ if (STAGE >= 3) {
       pers <- al + bh; ok <- pers < 0.999
       vs <- if (ok) cc * m / (om + cc * m) else NA
       st <- ps[ps$target == tg & ps$period == k, ]
-      us <- st$beta^2 * st$var_s
+      us_var <- st$beta^2 * st$var_s
       z <- as.numeric(residuals(g1$fit, standardize = TRUE))
       gtab[[paste(tg, k)]] <- data.frame(target = tg, period = k, n = nrow(Dk), omega = om, alpha = al, beta_h = bh,
         persistence = pers, c = cc, se_c = rc["vxreg1", 2], lr_c = lr, lr_p = 0.5 * pchisq(max(lr, 0), 1, lower.tail = FALSE),
         mean_x = m, E_h = if (ok) (om + cc * m) / (1 - pers) else NA, var_e_ols = st$var_e, VS = vs,
-        VR = st$vr, VR_star = if (ok) (us + vs * st$var_e) / (us + st$var_e) else NA,
+        VR = st$vr, VR_star = if (ok) (us_var + vs * st$var_e) / (us_var + st$var_e) else NA,
         lb_z = Box.test(z, 10, "Ljung-Box")$p.value, lb_z2 = Box.test(z^2, 10, "Ljung-Box")$p.value,
         solver = g1$solver, solver_null = g0$solver, row.names = NULL)
     }
