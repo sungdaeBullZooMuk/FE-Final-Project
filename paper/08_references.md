@@ -13,7 +13,7 @@
 
 - 강규호·서영경 (2022). 외국인 국채선물투자의 영향과 시사점. *한국경제포럼*, 15(3), 27–52.
 - 강현주·이효섭 (2023). 국채시장의 외국인 투자자 행태분석 및 시사점. 자본시장연구원 연구보고서 23-09.
-- 한국은행 (2024). 최근 글로벌 통화긴축기 중 미국 국채금리의 국내파급영향 확대 배경 및 평가. BOK 이슈노트 제2024-8호.
+- 한국은행(구병수·지성민·윤지유) (2024). 최근 글로벌 통화긴축기 중 미국 국채금리의 국내파급영향 확대 배경 및 평가. BOK 이슈노트 제2024-8호.
 - Albagli, E., Ceballos, L., Claro, S., and Romero, D. (2019). Channels of US monetary policy spillovers to international bond markets. *Journal of Financial Economics*, 134(2), 447–473.
 - Andrews, D. W. K. (1993). Tests for parameter instability and structural change with unknown change point. *Econometrica*, 61(4), 821–856.
 - Andrews, D. W. K. (2001). Testing when a parameter is on the boundary of the maintained hypothesis. *Econometrica*, 69(3), 683–734.
