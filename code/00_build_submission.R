@@ -92,6 +92,7 @@ out <- c(
   "#   Sec. 5.1 beta break (sup-Wald)        R4_supwald.csv, R4b_supwald_trimming.csv, table10f_part5_supwald_s2.csv",
   "#   Sec. 6  table10c_part5_robustness.csv (sample and block checks), table10i_part5_posthoc_ci.csv (95% intervals",
   "#           of the post-hoc sample checks), table10h_part5_year_decomposition.csv, table2d_beta_rise_checks.csv,",
+  "#           table2e_beta_by_phase.csv,",
   "#           table11c_part6_robustness.csv",
   "#   Tab. A1 appendixA_unit_root.csv  Tab. A2 granger_exogeneity.csv",
   "#   Tab. A3 diagnostics.csv, table11e_part6_variance_channel.csv, table11f_part6_var_roots.csv,",

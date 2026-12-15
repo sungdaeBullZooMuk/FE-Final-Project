@@ -60,6 +60,7 @@
 #   Sec. 5.1 beta break (sup-Wald)        R4_supwald.csv, R4b_supwald_trimming.csv, table10f_part5_supwald_s2.csv
 #   Sec. 6  table10c_part5_robustness.csv (sample and block checks), table10i_part5_posthoc_ci.csv (95% intervals
 #           of the post-hoc sample checks), table10h_part5_year_decomposition.csv, table2d_beta_rise_checks.csv,
+#           table2e_beta_by_phase.csv,
 #           table11c_part6_robustness.csv
 #   Tab. A1 appendixA_unit_root.csv  Tab. A2 granger_exogeneity.csv
 #   Tab. A3 diagnostics.csv, table11e_part6_variance_channel.csv, table11f_part6_var_roots.csv,
@@ -439,15 +440,17 @@ message("Wrote ", OUT_CSV, " (", nrow(df), " rows)")
 #     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
 #     GARCH-X by period and the variance-channel share VS (descriptive).
 #   - Robustness set in the designs before running (reported only, outside the Holm families):
-#     block length 10 / 60 days and the late period without 2020 (v8), VAR lag 2 (v9), and the
-#     US 3y shock for the 3y target (added 11-30 before running).
+#     block length 10 / 60 days and the late period without 2020 (v8), VAR lag 2 (v9). The US 3y
+#     shock for the 3y target was added on 11-30, after the main results (11-26) but with its
+#     reading rule written down before it was run.
 #   - Post-hoc checks, added after seeing results (reported only, outside the Holm families,
 #     marked 'post-hoc' where they are computed; paper section in brackets):
 #     same-day coefficient by period [3.2]; sup-Wald with 5% trimming and the largest Wald
 #     from 2015 on [5.1]; early period without 2010 (written down 11-30 before running) [6];
 #     early period from 2012-01 or from the 10y beta break, and late period without 2022-2024
 #     [6]; yearly GARCH decomposition averaged by period [6]; checks on the rise in beta:
-#     without dy0, small shocks only, with s|s| [6]; US credit spread with VIX [appendix B].
+#     without dy0, small shocks only, with s|s| [6]; beta by phase (2020-21, 2022-24, 2025,
+#     2026) against the 2010s [6]; US credit spread with VIX [appendix B].
 # =============================================================================
 
 # ---- checks before running: R >= 4.1, packages, data file in the working directory ----
@@ -702,6 +705,20 @@ beta_chk <- do.call(rbind, lapply(names(TARGETS), function(tg) {
     data.frame(target = tg, check = k, n = nobs(m), beta_2010_2019 = g("s")$est, beta_2020_2026 = g("s")$est + g("s:late")$est,
                diff = g("s:late")$est, t_diff = g("s:late")$t, p_diff = g("s:late")$p, q90 = q90, row.names = NULL) })) }))
 res$beta_checks <- beta_chk; save_tab(beta_chk, "table2d_beta_rise_checks")
+# when was the next-day beta high? (post-hoc, added 12-15, paper section 6). One pooled regression per row
+# set: own intercept and own coef on s for the 2010s, 2020-21, 2022-24, 2025 and 2026; diff = phase minus
+# 2010s with HAC standard errors and a normal 95% interval; the 2010s start in 2010, 2011 or 2012.
+PHASES <- c("2010s", "2020-2021", "2022-2024", "2025", "2026")
+beta_ph <- do.call(rbind, lapply(names(TARGETS), function(tg) do.call(rbind, lapply(c(2010, 2011, 2012), function(y0) {
+  D <- prep(tg, conds = character(0)); D$yr <- as.integer(format(D$date, "%Y")); D <- D[D$yr >= y0, ]
+  D$ph <- cut(D$yr, c(0, 2019, 2021, 2024, 2025, 9999), labels = PHASES)
+  m <- lm(as.formula(paste("dy ~ 0 + ph + s:ph + dy0 +", paste(DUMMIES, collapse = " + "))), D)
+  V <- V_nw(m); cf <- coef(m); nm <- paste0("ph", PHASES, ":s"); stopifnot(nm %in% names(cf))
+  d <- cf[nm] - cf[nm[1]]; se <- sqrt(pmax(0, diag(V)[nm] + V[nm[1], nm[1]] - 2 * V[nm, nm[1]])); se[1] <- NA
+  data.frame(target = tg, start_2010s = y0, phase = PHASES, n = as.integer(table(D$ph)), beta = unname(cf[nm]),
+             diff = unname(d), lo = unname(d - qnorm(0.975) * se), hi = unname(d + qnorm(0.975) * se),
+             t = unname(d / se), p = unname(2 * pnorm(-abs(d / se))), row.names = NULL) }))))
+res$beta_by_phase <- beta_ph; save_tab(beta_ph, "table2e_beta_by_phase")
 # exogeneity check (Granger, the US equation of a VAR): do past Korean changes predict the US shock?
 # s(t) on its own lags and lags of dy_KR. Lag 1 of dy0 is dy(t-1), which ends at the Korean close
 # t-1, before any part of s(t); dy(t) itself is left out because it overlaps s(t) (same-day check).
@@ -1517,7 +1534,7 @@ if (STAGE >= 3) {
         p_L1 = p_one(dx[["d_vr"]], bb[, "d_vr"]), p_L2 = p_one(dx[["C_s"]], bb[, "C_s"]), p_L3 = p_two(dx[["C_beta"]], bb[, "C_beta"]),
         p_L4 = p_two(dx[["C_e"]], bb[, "C_e"]), p_L5 = p_one(dx[["C_s"]] - dx[["C_beta"]], bb[, "C_s"] - bb[, "C_beta"]), row.names = NULL)
     }
-    # same-maturity shock for the 3y target (pre-registered 11-30, reported only)
+    # same-maturity shock for the 3y target (added 11-30 after the main results, rule written before running, reported only)
     if (tg == "k3") {
       D3 <- prep(tg, conds = character(0), shock = "us3y")
       E3 <- mk(D3[D3$date < SPLIT, ]); L3 <- mk(D3[D3$date >= SPLIT, ])
