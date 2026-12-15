@@ -44,6 +44,16 @@
 #     VAR cumulative responses to a 1 bp US move by period, M1-M2 x 2 maturities, Holm over 4,
 #     same block bootstrap (P5_B draws); direct multi-horizon regressions by period as a check;
 #     GARCH-X by period and the variance-channel share VS (descriptive).
+#   - Robustness set in the designs before running (reported only, outside the Holm families):
+#     block length 10 / 60 days and the late period without 2020 (v8), VAR lag 2 (v9), and the
+#     US 3y shock for the 3y target (added 11-30 before running).
+#   - Post-hoc checks, added after seeing results (reported only, outside the Holm families,
+#     marked 'post-hoc' where they are computed; paper section in brackets):
+#     same-day coefficient by period [3.2]; sup-Wald with 5% trimming and the largest Wald
+#     from 2015 on [5.1]; early period without 2010 (written down 11-30 before running) [6];
+#     early period from 2012-01 or from the 10y beta break, and late period without 2022-2024
+#     [6]; yearly GARCH decomposition averaged by period [6]; checks on the rise in beta:
+#     without dy0, small shocks only, with s|s| [6]; US credit spread with VIX [appendix B].
 # =============================================================================
 
 # ---- checks before running: R >= 4.1, packages, data file in the working directory ----
